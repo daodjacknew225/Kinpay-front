@@ -49,12 +49,12 @@ jobs:
     # L'environnement « production » doit exiger une approbation (Settings → Environments → Required reviewers).
     environment:
       name: ${{ github.ref_name == 'main' && 'production' || 'recette' }}
-      url: ${{ github.ref_name == 'main' && 'https://prod-kinpay.cd' || 'https://recette-kinpay.cd' }}
+      url: ${{ github.ref_name == 'main' && 'https://admin.kinpay.cd' || 'https://recette.kinpay.cd' }}
     concurrency:
       group: deploy-web-${{ github.ref_name }}
       cancel-in-progress: false
     env:
-      TARGET: ${{ github.ref_name == 'main' && 'prod' || 'recette' }}
+      DOMAIN: ${{ github.ref_name == 'main' && 'admin.kinpay.cd' || 'recette.kinpay.cd' }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -66,12 +66,13 @@ jobs:
           printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-      - name: Copie et bascule de version
+      - name: Copie et publication de la version
         run: |
           RELEASE="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
-          BASE="/srv/kinpay/web/$TARGET"
+          SITE="/var/www/$DOMAIN"
           SSH="ssh -i ~/.ssh/id_deploy -p ${{ vars.SSH_PORT || 22 }}"
           DEST="${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
-          rsync -az --delete -e "$SSH" release/ "$DEST:$BASE/releases/$RELEASE/"
-          # Bascule atomique du lien « current », puis on garde les 5 dernières versions
-          $SSH "$DEST" "ln -sfn $BASE/releases/$RELEASE $BASE/current && ls -1dt $BASE/releases/* | tail -n +6 | xargs -r rm -rf"
+          rsync -az --delete -e "$SSH" release/ "$DEST:$SITE/private/front/releases/$RELEASE/"
+          # Publication dans la racine web du site ISPConfig (sans toucher aux dossiers gérés par ISPConfig),
+          # puis on garde les 5 dernières versions pour pouvoir revenir en arrière.
+          $SSH "$DEST" "rsync -a --delete --exclude=error/ --exclude=stats/ --exclude=.well-known/ $SITE/private/front/releases/$RELEASE/ $SITE/web/ && ls -1dt $SITE/private/front/releases/* | tail -n +6 | xargs -r rm -rf"

@@ -44,10 +44,10 @@ src/app/
 
 ## Déploiement
 
-| Branche   | Environnement                                           |
-| --------- | ------------------------------------------------------- |
-| `develop` | Recette — https://recette-kinpay.cd (automatique)       |
-| `main`    | Production — https://prod-kinpay.cd (après approbation) |
+| Branche   | Environnement                                            |
+| --------- | -------------------------------------------------------- |
+| `develop` | Recette — https://recette.kinpay.cd (automatique)        |
+| `main`    | Production — https://admin.kinpay.cd (après approbation) |
 
-GitHub Actions construit l'application puis copie `dist/web/browser` sur le VPS ; nginx la sert et relaie `/api` vers l'API.
+GitHub Actions construit l'application puis publie `dist/web/browser` dans le dossier `web/` du site ISPConfig ; Apache le sert et relaie `/api` vers l'API.
 Le guide complet est dans le dépôt API : `docs/DEPLOIEMENT.md`.
