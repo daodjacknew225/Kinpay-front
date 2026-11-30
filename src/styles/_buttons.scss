@@ -1,0 +1,118 @@
+// Boutons — principal bleu, secondaire bordé, danger bordé rouge, succès vert (design/DESIGN.md)
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+  }
+
+  &--secondary {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--text);
+
+    &:hover:not(:disabled) {
+      background: var(--bg);
+      color: var(--text);
+    }
+  }
+
+  &--danger {
+    background: var(--surface);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+
+    &:hover:not(:disabled) {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+  }
+
+  &--success {
+    background: var(--success-btn);
+    border-color: var(--success-btn);
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+      background: var(--success-text);
+      color: #ffffff;
+    }
+  }
+
+  &--sm {
+    height: 36px;
+    padding: 0 14px;
+    font-weight: 600;
+  }
+
+  &--lg {
+    height: 44px;
+    padding: 0 18px;
+  }
+
+  &--xl {
+    height: 46px;
+    font-size: 15px;
+  }
+
+  &--block {
+    width: 100%;
+  }
+
+  &--plain {
+    font-weight: 400;
+  }
+}
+
+// Bouton qui ressemble à un lien
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+  }
+
+  &--danger {
+    color: var(--danger-text);
+  }
+}

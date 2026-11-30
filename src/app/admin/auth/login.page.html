@@ -1,0 +1,47 @@
+<kp-auth-shell>
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="auth-form__head">
+      <h2 class="auth-form__title">Connexion</h2>
+      <p class="auth-form__intro">Saisissez vos identifiants d'administrateur.</p>
+    </div>
+
+    @if (info() && infoMessages[info()!]) {
+      <p class="alert alert--success" role="status">{{ infoMessages[info()!] }}</p>
+    }
+    @if (error()) {
+      <p class="alert alert--error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="field">
+      <label for="email" class="field__label">Adresse e-mail</label>
+      <input
+        id="email"
+        type="email"
+        class="input input--lg"
+        formControlName="email"
+        autocomplete="username"
+        [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+      />
+    </div>
+
+    <div class="field">
+      <div class="field__row">
+        <label for="pwd" class="field__label">Mot de passe</label>
+        <a routerLink="/admin/mot-de-passe-oublie">Mot de passe oublié ?</a>
+      </div>
+      <input
+        id="pwd"
+        type="password"
+        class="input input--lg"
+        formControlName="password"
+        autocomplete="current-password"
+        [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+      />
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--xl btn--block" [disabled]="submitting()">
+      {{ submitting() ? 'Connexion…' : 'Se connecter' }}
+    </button>
+    <p class="auth-form__note">Après 5 essais incorrects, le compte est bloqué 30 minutes.</p>
+  </form>
+</kp-auth-shell>

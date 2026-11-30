@@ -1,0 +1,163 @@
+<kp-page-header
+  title="Rôles et permissions"
+  subtitle="Chaque administrateur n'a accès qu'à ce que son rôle autorise"
+>
+  @if (canEditRoles()) {
+    <button type="button" class="btn btn--primary" (click)="newRole()">+ Nouveau rôle</button>
+  }
+</kp-page-header>
+
+<div class="page-body page-body--compact">
+  @if (message(); as m) {
+    <p
+      class="alert"
+      [class.alert--success]="m.kind === 'success'"
+      [class.alert--error]="m.kind === 'error'"
+      role="status"
+    >
+      {{ m.text }}
+    </p>
+  }
+
+  <div class="roles-layout">
+    <section class="role-list" aria-label="Rôles">
+      @if (loading() && roles().length === 0) {
+        <p class="role-list__empty">Chargement…</p>
+      }
+      @for (role of roles(); track role.id) {
+        <button
+          type="button"
+          class="role-list__item"
+          [class.is-selected]="role.id === selectedId()"
+          [attr.aria-pressed]="role.id === selectedId()"
+          (click)="select(role.id)"
+        >
+          <span>{{ role.name }}</span>
+          <span
+            class="role-list__count"
+            [attr.aria-label]="role.adminCount + ' administrateur(s)'"
+            >{{ role.adminCount }}</span
+          >
+        </button>
+      }
+    </section>
+
+    @if (selected(); as role) {
+      <div class="roles-main">
+        <section class="card card--roomy">
+          <div class="card__head">
+            <div class="roles-main__titles">
+              <h2 class="card__title card__title--lg">{{ role.name }}</h2>
+              @if (role.description) {
+                <span class="card__subtitle">{{ role.description }}</span>
+              }
+            </div>
+            @if (canEditRoles() && !isSuperAdminRole()) {
+              <button
+                type="button"
+                class="btn btn--primary"
+                [disabled]="!dirty() || saving()"
+                (click)="save()"
+              >
+                {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            }
+          </div>
+
+          @if (isSuperAdminRole()) {
+            <p class="alert alert--info">
+              Le rôle Super Admin a toutes les permissions ; elles ne peuvent pas être modifiées.
+            </p>
+          }
+
+          <div class="table-scroll">
+            <table class="table table--compact matrix">
+              <caption class="visually-hidden">
+                Permissions du rôle
+                {{
+                  role.name
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Écran</th>
+                  @for (action of actions; track action) {
+                    <th scope="col" class="center">{{ actionLabels[action] }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (screen of screens; track screen) {
+                  <tr>
+                    <th scope="row" class="matrix__screen">{{ screenLabels[screen] }}</th>
+                    @for (action of actions; track action) {
+                      <td class="center">
+                        <input
+                          type="checkbox"
+                          class="checkbox"
+                          [attr.aria-label]="actionLabels[action] + ' : ' + screenLabels[screen]"
+                          [checked]="isChecked(screen, action)"
+                          [disabled]="matrixLocked()"
+                          (change)="toggle(screen, action, $any($event.target).checked)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        @if (store.can('ADMINS')) {
+          <section class="card">
+            <div class="card__head">
+              <h2 class="card__title">Administrateurs avec ce rôle</h2>
+              @if (canEditAdmins()) {
+                <button type="button" class="btn btn--secondary btn--sm" (click)="invite()">
+                  Inviter un administrateur
+                </button>
+              }
+            </div>
+            <ul class="admin-list">
+              @for (admin of admins(); track admin.id) {
+                <li class="admin-list__row">
+                  <span
+                    ><strong>{{ admin.shortName }}</strong> · {{ admin.email }}</span
+                  >
+                  <span class="admin-list__meta">
+                    <kp-badge [variant]="statusVariant(admin.status)">{{
+                      statusLabels[admin.status]
+                    }}</kp-badge>
+                    <span class="text-muted">{{ activity(admin) }}</span>
+                    @if (canEditAdmins() && admin.id !== store.me()?.id) {
+                      @if (admin.status === 'DISABLED') {
+                        <button
+                          type="button"
+                          class="link-button"
+                          (click)="setStatus(admin, 'ACTIVE')"
+                        >
+                          Réactiver
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="link-button link-button--danger"
+                          (click)="setStatus(admin, 'DISABLED')"
+                        >
+                          Désactiver
+                        </button>
+                      }
+                    }
+                  </span>
+                </li>
+              } @empty {
+                <li class="admin-list__row text-muted">Aucun administrateur n'a ce rôle.</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  </div>
+</div>

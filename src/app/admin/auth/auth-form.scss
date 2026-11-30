@@ -1,0 +1,38 @@
+// Styles communs aux formulaires des écrans d'accès (Login.dc.html)
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth-form__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-form__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.auth-form__intro {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.auth-form__note {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.auth-form__links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KinPay Admin · Validation KYC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F5F7FB;color:#0F172A}
+a{color:#1D5BD6}a:hover{color:#1747A8}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; background: #F5F7FB; font-family: Inter, system-ui, sans-serif; color: #0F172A">
+
+<nav aria-label="Menu principal" style="flex: 1 1 240px; background: #0B1F44; padding: 24px 16px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 8px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px">K</div>
+<span style="color: #FFFFFF; font-weight: 700; font-size: 18px">KinPay</span>
+<span style="font-size: 11px; color: #C9D3E6; border: 1px solid #2E4677; border-radius: 6px; padding: 2px 6px">Admin</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Pilotage</span>
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Tableau de bord</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Comptes</span>
+<a href="Comptes.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Clients, agents, marchands</a>
+<a href="KYC.dc.html" style="display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #FFFFFF; background: #1D5BD6; text-decoration: none"><span>Validation KYC</span><span style="background: #F59E0B; color: #0B1F44; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px">17</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Paramètres</span>
+<a href="Frais.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Devises, taux et frais</a>
+<a href="Frais.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Modules</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Administration</span>
+<a href="Roles.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Rôles et permissions</a>
+<a href="Audit.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Journal d'audit</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Autres</span>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Support</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Contenu du site</a>
+</div>
+<div style="margin-top: auto; padding: 16px 8px 0; border-top: 1px solid #2E4677; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">CK</div>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-size: 14px; font-weight: 600; color: #FFFFFF">Chadrack KALUME</span>
+<span style="font-size: 12px; color: #C9D3E6">Super Admin</span>
+</div>
+</div>
+<a href="Login.dc.html" style="display: block; padding: 9px 12px; border-radius: 8px; border: 1px solid #2E4677; font-size: 14px; color: #C9D3E6; text-decoration: none; text-align: center">Se déconnecter</a>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column"><header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 20px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Validation KYC</h1>
+<span style="font-size: 13px; color: #5B6474">17 dossiers en attente · le plus ancien depuis 3 jours · données d'exemple</span>
+</div>
+</header>
+
+<div style="padding: 24px 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-label="File d'attente" style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 12px; display: flex; flex-direction: column">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #EEF1F6">
+<label for="f" style="font-size: 13px; font-weight: 600">Filtrer par type</label>
+<select id="f" style="height: 40px; border: 1px solid #CBD3E1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #FFFFFF"><option>Tous (17)</option><option>Clients (12)</option><option>Agents (2)</option><option>Marchands (3)</option></select>
+</div>
+<a href="#" style="display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; background: #E8EFFD; text-decoration: none; color: #0F172A; border-bottom: 1px solid #EEF1F6"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 14px">Grâce Mbuyi</strong><span style="font-size: 12px; color: #5B6474">Client · niveau 1 demandé</span></span><span style="font-size: 12px; color: #A31F14; font-weight: 600">3 j</span></a>
+<a href="#" style="display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; text-decoration: none; color: #0F172A; border-bottom: 1px solid #EEF1F6"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 14px">Ets Kabeya Services</strong><span style="font-size: 12px; color: #5B6474">Marchand · RCCM + identité</span></span><span style="font-size: 12px; color: #A31F14; font-weight: 600">2 j</span></a>
+<a href="#" style="display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; text-decoration: none; color: #0F172A; border-bottom: 1px solid #EEF1F6"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 14px">Patrick Ilunga</strong><span style="font-size: 12px; color: #5B6474">Agent · niveau agent</span></span><span style="font-size: 12px; color: #5B6474">20 h</span></a>
+<a href="#" style="display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; text-decoration: none; color: #0F172A; border-bottom: 1px solid #EEF1F6"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 14px">Sarah Tshibanda</strong><span style="font-size: 12px; color: #5B6474">Client · niveau 2 demandé</span></span><span style="font-size: 12px; color: #5B6474">6 h</span></a>
+<a href="#" style="display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; text-decoration: none; color: #0F172A"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 14px">Joël Mutombo</strong><span style="font-size: 12px; color: #5B6474">Client · niveau 1 demandé</span></span><span style="font-size: 12px; color: #5B6474">2 h</span></a>
+</section>
+
+<section aria-label="Dossier sélectionné" style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Grâce Mbuyi</h2>
+<span style="font-size: 14px; color: #5B6474">+243 81 234 5678 · client inscrit le 25/11/2026 · demande le niveau 1</span>
+</div>
+<a href="FicheCompte.dc.html" style="font-size: 14px; font-weight: 600">Ouvrir la fiche du compte</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px"><div style="height: 150px; border-radius: 8px; background: #EEF1F6; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6474">Photo de la pièce</div><figcaption style="font-size: 12px; color: #5B6474">Carte d'électeur · recto</figcaption></figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px"><div style="height: 150px; border-radius: 8px; background: #EEF1F6; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6474">Photo de la pièce</div><figcaption style="font-size: 12px; color: #5B6474">Carte d'électeur · verso</figcaption></figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px"><div style="height: 150px; border-radius: 8px; background: #EEF1F6; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6474">Selfie</div><figcaption style="font-size: 12px; color: #5B6474">Selfie avec la pièce</figcaption></figure>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Informations déclarées</h3>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; font-size: 14px">
+<div><dt style="font-size: 12px; color: #5B6474">Nom complet</dt><dd style="margin: 2px 0 0">Grâce Mbuyi Kanku</dd></div>
+<div><dt style="font-size: 12px; color: #5B6474">Date de naissance</dt><dd style="margin: 2px 0 0">02/08/1996</dd></div>
+<div><dt style="font-size: 12px; color: #5B6474">N° de pièce</dt><dd style="margin: 2px 0 0">•••• 4821</dd></div>
+<div><dt style="font-size: 12px; color: #5B6474">Commune</dt><dd style="margin: 2px 0 0">Lingwala, Kinshasa</dd></div>
+</dl>
+</div>
+<fieldset style="flex: 1 1 240px; min-width: 0; border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-size: 14px; font-weight: 600; padding: 0 0 8px">Points de contrôle</legend>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px">Photos lisibles et non retouchées</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px">Nom identique sur la pièce</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px">Pièce en cours de validité</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px">Le selfie correspond à la pièce</label>
+</fieldset>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding-top: 16px; border-top: 1px solid #EEF1F6">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px">
+<label for="motif" style="font-size: 13px; font-weight: 600">Motif (si refus ou complément)</label>
+<select id="motif" style="height: 40px; border: 1px solid #CBD3E1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #FFFFFF"><option>Choisir un motif…</option><option>Photo illisible</option><option>Pièce expirée</option><option>Selfie non conforme</option><option>Informations incohérentes</option></select>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<button type="button" style="height: 44px; padding: 0 18px; border: 1px solid #E8A39C; background: #FFFFFF; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: #A31F14">Refuser</button>
+<button type="button" style="height: 44px; padding: 0 18px; border: 1px solid #CBD3E1; background: #FFFFFF; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: #0F172A">Demander un complément</button>
+<button type="button" style="height: 44px; padding: 0 18px; border: 0; background: #0F7B4B; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: #FFFFFF">Valider le niveau 1</button>
+</div>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5B6474">La décision est envoyée au client par SMS et enregistrée dans le journal d'audit.</p>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<nav class="sidebar" aria-label="Menu principal">
+  <div class="sidebar__brand">
+    <div class="sidebar__logo" aria-hidden="true">K</div>
+    <span class="sidebar__name">KinPay</span>
+    <span class="sidebar__tag">Admin</span>
+  </div>
+
+  @for (group of groups(); track group.label) {
+    <div class="sidebar__group">
+      <span class="sidebar__group-label" [id]="'nav-' + $index">{{ group.label }}</span>
+      <ul class="sidebar__list" [attr.aria-labelledby]="'nav-' + $index">
+        @for (item of group.items; track item.label) {
+          <li>
+            @if (item.noActive) {
+              <a class="sidebar__link" [routerLink]="item.path" [fragment]="item.fragment">{{
+                item.label
+              }}</a>
+            } @else {
+              <a
+                class="sidebar__link"
+                [routerLink]="item.path"
+                routerLinkActive="is-active"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: item.path === '/admin' }"
+              >
+                <span>{{ item.label }}</span>
+                @if (badgeValue(item); as count) {
+                  <span class="sidebar__count" [attr.aria-label]="count + ' en attente'">{{
+                    count
+                  }}</span>
+                }
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (me(); as user) {
+    <div class="sidebar__user">
+      <div class="sidebar__identity">
+        <div class="sidebar__avatar" aria-hidden="true">{{ user.initials }}</div>
+        <div class="sidebar__who">
+          <span class="sidebar__fullname">{{ user.fullName }}</span>
+          <span class="sidebar__role">{{ user.role.name }}</span>
+        </div>
+      </div>
+      <button type="button" class="sidebar__logout" (click)="logout()">Se déconnecter</button>
+    </div>
+  }
+</nav>

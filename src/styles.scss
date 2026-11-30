@@ -1,0 +1,12 @@
+// Styles globaux KinPay. Les composants utilisent ces classes et les variables de _tokens.scss.
+@use '@angular/cdk' as cdk;
+@use 'styles/tokens';
+@use 'styles/base';
+@use 'styles/buttons';
+@use 'styles/forms';
+@use 'styles/tables';
+@use 'styles/cards';
+
+// Styles structurels du CDK (menus, dialogues)
+@include cdk.overlay();
+@include cdk.a11y-visually-hidden();

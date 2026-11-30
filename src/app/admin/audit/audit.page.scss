@@ -1,0 +1,18 @@
+.audit {
+  gap: 20px;
+
+  &__table {
+    min-width: 900px;
+  }
+
+  &__type {
+    display: inline-block;
+    background: var(--divider);
+    color: var(--text-body);
+    border-radius: var(--radius-pill);
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

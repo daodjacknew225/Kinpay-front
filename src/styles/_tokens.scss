@@ -1,0 +1,53 @@
+// Jetons de design KinPay — design/DESIGN.md (« Jetons de design »)
+// Toutes les couleurs, rayons et polices du front passent par ces variables.
+
+:root {
+  --font: Inter, system-ui, sans-serif;
+
+  // Bleu principal
+  --primary: #1d5bd6;
+  --primary-hover: #1747a8;
+  --primary-soft: #e8effd;
+
+  // Bleu nuit (menu latéral, pied de page)
+  --navy: #0b1f44;
+  --navy-border: #2e4677;
+  --navy-text: #c9d3e6;
+  --navy-heading: #8fa3c7;
+
+  // Surfaces
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --border: #e3e8f0;
+  --divider: #eef1f6;
+  --input-border: #cbd3e1;
+  --table-head-bg: #f8fafd;
+  --placeholder-border: #a9b6cc;
+
+  // Texte
+  --text: #0f172a;
+  --text-muted: #5b6474;
+  --text-body: #3d4656;
+
+  // États
+  --success-text: #0f6b41;
+  --success-bg: #e6f4ec;
+  --success-btn: #0f7b4b;
+  --warning-text: #7a4500;
+  --warning-bg: #fff4e0;
+  --warning-dot: #f59e0b;
+  --warning-border: #f3d19c;
+  --danger-text: #a31f14;
+  --danger-bg: #fdecea;
+  --danger-border: #e8a39c;
+  --danger-strong: #b42318;
+
+  // Rayons
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  // Mise en page
+  --sidebar-width: 240px;
+  --shadow-menu: 0 12px 32px rgba(11, 31, 68, 0.14);
+}

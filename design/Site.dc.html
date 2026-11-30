@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KinPay · Site public</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#FFFFFF;color:#0F172A}
+a{color:#1D5BD6}a:hover{color:#1747A8}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0F172A; background: #FFFFFF">
+
+<header style="border-bottom: 1px solid #E3E8F0; background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0F172A">
+<span style="width: 36px; height: 36px; border-radius: 9px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px">K</span>
+<span style="font-weight: 800; font-size: 20px">KinPay</span>
+</a>
+<nav aria-label="Navigation du site" style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 15px">
+<a href="#particuliers" style="color: #0F172A; text-decoration: none">Particuliers</a>
+<a href="#marchands" style="color: #0F172A; text-decoration: none">Marchands</a>
+<a href="#agents" style="color: #0F172A; text-decoration: none">Agents</a>
+<a href="#tarifs" style="color: #0F172A; text-decoration: none">Tarifs</a>
+<a href="#aide" style="color: #0F172A; text-decoration: none">Aide</a>
+</nav>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<div style="position: relative">
+<button type="button" onClick="{{ toggle }}" aria-haspopup="menu" aria-expanded="{{ open }}" style="display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 16px; border: 1px solid #CBD3E1; border-radius: 8px; background: #FFFFFF; color: #0F172A; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Connexion
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+<div role="menu" aria-label="Se connecter en tant que" style="position: absolute; right: 0; top: 50px; z-index: 10; width: 260px; background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 12px; box-shadow: 0 12px 32px rgba(11, 31, 68, 0.14); padding: 6px; display: flex; flex-direction: column; box-sizing: border-box">
+<a role="menuitem" href="Login.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #0F172A"><span style="font-weight: 600; font-size: 14px">Admin</span><span style="font-size: 12px; color: #5B6474">Équipe KinPay</span></a>
+<a role="menuitem" href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #0F172A"><span style="font-weight: 600; font-size: 14px">Agent</span><span style="font-size: 12px; color: #5B6474">Dépôts, retraits et commissions</span></a>
+<a role="menuitem" href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #0F172A"><span style="font-weight: 600; font-size: 14px">Client</span><span style="font-size: 12px; color: #5B6474">Mon portefeuille KinPay</span></a>
+</div>
+</sc-if>
+</div>
+<a href="#telecharger" style="display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 8px; background: #1D5BD6; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600">Ouvrir un compte</a>
+</div>
+</div>
+</header>
+
+<section id="particuliers" style="background: #F5F7FB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<span style="align-self: flex-start; background: #E8EFFD; color: #1747A8; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600">Portefeuille mobile · CDF et USD</span>
+<h1 style="margin: 0; font-size: 52px; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em">Envoyez, recevez et payez en scannant un QR code.</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3D4656; max-width: 540px">KinPay relie votre mobile money à un portefeuille simple : transferts entre proches, paiements chez les commerçants, factures et crédit téléphonique, en francs congolais ou en dollars.</p>
+<div id="telecharger" style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#" style="display: inline-flex; flex-direction: column; justify-content: center; height: 56px; padding: 0 20px; border-radius: 10px; background: #0B1F44; color: #FFFFFF; text-decoration: none"><span style="font-size: 11px; color: #C9D3E6">Bientôt sur</span><span style="font-size: 16px; font-weight: 700">Google Play</span></a>
+<a href="#" style="display: inline-flex; flex-direction: column; justify-content: center; height: 56px; padding: 0 20px; border-radius: 10px; background: #0B1F44; color: #FFFFFF; text-decoration: none"><span style="font-size: 11px; color: #C9D3E6">Bientôt sur</span><span style="font-size: 16px; font-weight: 700">App Store</span></a>
+</div>
+</div>
+<div aria-hidden="true" style="flex: 1 1 360px; min-width: 0; display: flex; justify-content: center">
+<div style="width: 300px; border-radius: 36px; background: #0B1F44; padding: 14px; box-sizing: border-box">
+<div style="border-radius: 26px; background: #FFFFFF; padding: 24px 20px; display: flex; flex-direction: column; gap: 18px; align-items: center">
+<span style="font-size: 13px; color: #5B6474">Payer Boutique Mama Ngalula</span>
+<div style="width: 180px; height: 180px; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; padding: 10px; border: 1px solid #E3E8F0; border-radius: 12px; box-sizing: border-box">
+<sc-for list="{{ qr }}" as="c" hint-placeholder-count="81"><div style="border-radius: 2px; background: {{ c.fill }}"></div></sc-for>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: center">
+<span style="font-size: 12px; color: #5B6474">Montant</span>
+<span style="font-size: 28px; font-weight: 800">25 000 FC</span>
+</div>
+<div style="width: 100%; height: 46px; border-radius: 10px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600">Confirmer avec mon code PIN</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 640px">
+<h2 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.01em">Tout votre argent au même endroit</h2>
+<p style="margin: 0; font-size: 17px; color: #3D4656; line-height: 1.6">Les services disponibles au lancement, puis ceux qui arrivent ensuite.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+<div style="border: 1px solid #E3E8F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Transferts par QR</h3>
+<p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Scannez le code d'un proche ou partagez le vôtre. L'argent arrive en quelques secondes.</p>
+</div>
+<div style="border: 1px solid #E3E8F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Dépôt et retrait mobile money</h3>
+<p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Alimentez ou videz votre portefeuille depuis M-Pesa, Airtel Money, Orange Money ou Afrimoney.</p>
+</div>
+<div style="border: 1px solid #E3E8F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Factures et recharge</h3>
+<p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Électricité, eau, abonnement TV et crédit téléphonique, sans faire la queue.</p>
+</div>
+<div style="border: 1px solid #E3E8F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">CDF et USD</h3>
+<p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Deux soldes dans un même compte, et le change entre les deux au taux affiché.</p>
+</div>
+</div>
+</section>
+
+<section style="background: #F5F7FB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 32px">
+<h2 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.01em">Ouvrir un compte en 3 étapes</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px">
+<li style="background: #FFFFFF; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 999px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">1</span><h3 style="margin: 0; font-size: 18px; font-weight: 700">Inscrivez-vous avec votre numéro</h3><p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Un code par SMS confirme votre téléphone, puis vous choisissez votre code PIN.</p></li>
+<li style="background: #FFFFFF; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 999px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">2</span><h3 style="margin: 0; font-size: 18px; font-weight: 700">Vérifiez votre identité</h3><p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Photographiez votre pièce d'identité et prenez un selfie pour relever vos plafonds.</p></li>
+<li style="background: #FFFFFF; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 999px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">3</span><h3 style="margin: 0; font-size: 18px; font-weight: 700">Alimentez et payez</h3><p style="margin: 0; font-size: 15px; color: #3D4656; line-height: 1.6">Déposez depuis votre mobile money et commencez à envoyer ou payer par QR.</p></li>
+</ol>
+</div>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 24px">
+<div id="marchands" style="flex: 1 1 420px; min-width: 0; border-radius: 16px; background: #0B1F44; color: #FFFFFF; padding: 36px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 800">Commerçants</h2>
+<p style="margin: 0; font-size: 16px; color: #C9D3E6; line-height: 1.6">Encaissez par QR code ou par lien de paiement, suivez vos ventes et retirez vers votre mobile money. Une API est disponible pour les sites marchands.</p>
+<a href="#contact" style="align-self: flex-start; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 8px; background: #FFFFFF; color: #0B1F44; text-decoration: none; font-weight: 600; font-size: 14px">Devenir marchand</a>
+</div>
+<div id="agents" style="flex: 1 1 420px; min-width: 0; border-radius: 16px; background: #E8EFFD; padding: 36px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 800">Agents</h2>
+<p style="margin: 0; font-size: 16px; color: #3D4656; line-height: 1.6">Proposez dépôts et retraits d'espèces à vos clients et touchez une commission sur chaque opération.</p>
+<a href="#contact" style="align-self: flex-start; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 8px; background: #1D5BD6; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px">Devenir agent</a>
+</div>
+</section>
+
+<section id="tarifs" style="background: #F5F7FB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.01em">Sécurité et transparence</h2>
+<p style="margin: 0; font-size: 16px; color: #3D4656; line-height: 1.6">Chaque opération est confirmée par votre code PIN. Les frais sont affichés avant validation et la grille complète est publiée ici.</p>
+</div>
+<ul style="flex: 1 1 420px; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="background: #FFFFFF; border-radius: 12px; padding: 18px 20px; font-size: 15px"><strong style="font-weight: 700">Code PIN</strong> pour chaque paiement et chaque transfert</li>
+<li style="background: #FFFFFF; border-radius: 12px; padding: 18px 20px; font-size: 15px"><strong style="font-weight: 700">Frais affichés</strong> avant de confirmer : [GRILLE TARIFAIRE À PUBLIER]</li>
+<li style="background: #FFFFFF; border-radius: 12px; padding: 18px 20px; font-size: 15px"><strong style="font-weight: 700">Autorisation :</strong> [RÉFÉRENCE DE L'AGRÉMENT BANQUE CENTRALE DU CONGO]</li>
+</ul>
+</div>
+</section>
+
+<section id="aide" style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 2 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.01em">Questions fréquentes</h2>
+<details style="border: 1px solid #E3E8F0; border-radius: 12px; padding: 16px 20px"><summary style="font-weight: 600; font-size: 16px">Combien coûte un transfert ?</summary><p style="margin: 10px 0 0; color: #3D4656; line-height: 1.6">Les frais sont affichés avant chaque opération et publiés dans la grille tarifaire.</p></details>
+<details style="border: 1px solid #E3E8F0; border-radius: 12px; padding: 16px 20px"><summary style="font-weight: 600; font-size: 16px">Quels opérateurs mobile money sont acceptés ?</summary><p style="margin: 10px 0 0; color: #3D4656; line-height: 1.6">M-Pesa, Airtel Money, Orange Money et Afrimoney.</p></details>
+<details style="border: 1px solid #E3E8F0; border-radius: 12px; padding: 16px 20px"><summary style="font-weight: 600; font-size: 16px">Que faire si j'ai perdu mon téléphone ?</summary><p style="margin: 10px 0 0; color: #3D4656; line-height: 1.6">Contactez le support pour bloquer votre compte ; votre argent reste en sécurité.</p></details>
+</div>
+<div id="contact" style="flex: 1 1 300px; min-width: 0; border: 1px solid #E3E8F0; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start">
+<h2 style="margin: 0; font-size: 22px; font-weight: 800">Nous contacter</h2>
+<p style="margin: 0; font-size: 15px; color: #3D4656">[ADRESSE À KINSHASA]</p>
+<p style="margin: 0; font-size: 15px; color: #3D4656">[TÉLÉPHONE DU SUPPORT]</p>
+<p style="margin: 0; font-size: 15px; color: #3D4656">[E-MAIL DU SUPPORT]</p>
+</div>
+</section>
+
+<footer style="background: #0B1F44; color: #C9D3E6">
+<div style="max-width: 1200px; margin: 0 auto; padding: 40px 24px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center">
+<span style="font-size: 14px">© 2026 KinPay · Kinshasa, RDC</span>
+<nav aria-label="Liens de bas de page" style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px">
+<a href="#" style="color: #C9D3E6">Conditions d'utilisation</a>
+<a href="#" style="color: #C9D3E6">Confidentialité</a>
+<a href="#" style="color: #C9D3E6">Remboursement</a>
+<a href="Login.dc.html" style="color: #FFFFFF; font-weight: 600">Connexion admin →</a>
+</nav>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"menuOuvert":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":3400}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { open: props.menuOuvert ?? true };
+}
+renderVals() {
+const p = '111111101100010101101011010000111101111101100101100101001000101001101011101101110';
+return {
+qr: p.split('').map((b) => ({ fill: b === '1' ? '#0B1F44' : 'transparent' })),
+open: this.state.open,
+toggle: () => this.setState({ open: !this.state.open })
+};
+}
+}
+</script>
+</body>
+</html>

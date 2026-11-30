@@ -1,59 +1,53 @@
-# KinPayFront
+# KinPay — front (site public et console d'administration)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.27.
+Application Angular 21 (composants standalone, signals, `@if` / `@for`, SCSS, lazy loading), sans rendu serveur.
+L'API est dans un dépôt séparé : [Kinpay-api](https://github.com/daodjacknew225/Kinpay-api)
+(cahier des charges, décisions, contrat OpenAPI et guide de déploiement dans son dossier `docs/`).
 
-## Development server
+- Maquettes validées et correspondance écrans → routes : [design/DESIGN.md](design/DESIGN.md)
 
-To start a local development server, run:
+## Démarrer en local
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Prérequis : Node.js ≥ 20.19 et l'API lancée sur http://localhost:3000 (voir le README de Kinpay-api).
 
 ```bash
-ng generate component component-name
+npm install
+npm start          # http://localhost:4200 — /api est relayé vers http://localhost:3000
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Console : http://localhost:4200/admin/connexion.
 
-```bash
-ng generate --help
+## Commandes
+
+| Commande            | Rôle                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `npm start`         | Serveur de développement (proxy `/api` → API locale)                               |
+| `npm run lint`      | ESLint (TypeScript + templates, règles d'accessibilité) et Prettier                |
+| `npm test`          | Tests de composants (Vitest)                                                       |
+| `npm run build`     | Build de production dans `dist/web/browser`                                        |
+| `npm run api:types` | Régénère `src/app/core/api/api-schema.ts` depuis `../Kinpay-api/docs/openapi.yaml` |
+
+Après toute évolution du contrat d'API, lancez `npm run api:types` et committez le fichier généré.
+
+## Structure
+
+```
+design/            maquettes validées (*.dc.html) et DESIGN.md
+src/styles/        jetons de design (_tokens.scss) et styles communs (boutons, champs, tableaux, cartes)
+src/app/
+  domain/          libellés français, permissions, formatage (heure de Kinshasa, montants fr-CD), types d'API
+  core/            AuthStore (signals), intercepteur HTTP, guards, appels API, types générés
+  shared/ui/       BadgeComponent, PageHeaderComponent
+  admin/           gabarit (menu latéral), écrans d'accès, rôles, journal d'audit…
+  public/          pages publiques
 ```
 
-## Building
+## Déploiement
 
-To build the project run:
+| Branche   | Environnement                                           |
+| --------- | ------------------------------------------------------- |
+| `develop` | Recette — https://recette-kinpay.cd (automatique)       |
+| `main`    | Production — https://prod-kinpay.cd (après approbation) |
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+GitHub Actions construit l'application puis copie `dist/web/browser` sur le VPS ; nginx la sert et relaie `/api` vers l'API.
+Le guide complet est dans le dépôt API : `docs/DEPLOIEMENT.md`.

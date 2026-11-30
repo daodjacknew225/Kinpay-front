@@ -1,0 +1,170 @@
+// Menu latéral — reproduit le bloc <nav> des maquettes admin (Main.dc.html, etc.)
+
+:host {
+  display: flex;
+  flex: 1 1 var(--sidebar-width);
+  background: var(--navy);
+}
+
+.sidebar {
+  flex: 1;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 8px;
+  }
+
+  &__logo {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  &__name {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  &__tag {
+    font-size: 11px;
+    color: var(--navy-text);
+    border: 1px solid var(--navy-border);
+    border-radius: 6px;
+    padding: 2px 6px;
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__group-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--navy-heading);
+    padding: 0 12px 6px;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--navy-text);
+    text-decoration: none;
+
+    &:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    &.is-active {
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--primary);
+    }
+  }
+
+  &__count {
+    background: var(--warning-dot);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: var(--radius-pill);
+    padding: 1px 8px;
+  }
+
+  &__user {
+    margin-top: auto;
+    padding: 16px 8px 0;
+    border-top: 1px solid var(--navy-border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  &__who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__fullname {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+  }
+
+  &__role {
+    font-size: 12px;
+    color: var(--navy-text);
+  }
+
+  &__logout {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--navy-border);
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: var(--navy-text);
+    text-align: center;
+    cursor: pointer;
+
+    &:hover {
+      color: #ffffff;
+      border-color: var(--navy-text);
+    }
+  }
+}

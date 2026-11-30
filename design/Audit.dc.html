@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KinPay Admin · Journal d'audit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F5F7FB;color:#0F172A}
+a{color:#1D5BD6}a:hover{color:#1747A8}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; background: #F5F7FB; font-family: Inter, system-ui, sans-serif; color: #0F172A">
+
+<nav aria-label="Menu principal" style="flex: 1 1 240px; background: #0B1F44; padding: 24px 16px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 8px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px">K</div>
+<span style="color: #FFFFFF; font-weight: 700; font-size: 18px">KinPay</span>
+<span style="font-size: 11px; color: #C9D3E6; border: 1px solid #2E4677; border-radius: 6px; padding: 2px 6px">Admin</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Pilotage</span>
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Tableau de bord</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Comptes</span>
+<a href="Comptes.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Clients, agents, marchands</a>
+<a href="KYC.dc.html" style="display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none"><span>Validation KYC</span><span style="background: #F59E0B; color: #0B1F44; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px">17</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Paramètres</span>
+<a href="Frais.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Devises, taux et frais</a>
+<a href="Frais.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Modules</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Administration</span>
+<a href="Roles.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Rôles et permissions</a>
+<a href="Audit.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #FFFFFF; background: #1D5BD6; text-decoration: none">Journal d'audit</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8FA3C7; padding: 0 12px 6px">Autres</span>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Support</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #C9D3E6; text-decoration: none">Contenu du site</a>
+</div>
+<div style="margin-top: auto; padding: 16px 8px 0; border-top: 1px solid #2E4677; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: #1D5BD6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">CK</div>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-size: 14px; font-weight: 600; color: #FFFFFF">Chadrack KALUME</span>
+<span style="font-size: 12px; color: #C9D3E6">Super Admin</span>
+</div>
+</div>
+<a href="Login.dc.html" style="display: block; padding: 9px 12px; border-radius: 8px; border: 1px solid #2E4677; font-size: 14px; color: #C9D3E6; text-decoration: none; text-align: center">Se déconnecter</a>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column"><header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 20px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Journal d'audit</h1>
+<span style="font-size: 13px; color: #5B6474">Toutes les actions des administrateurs · ne peut être ni modifié ni supprimé</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border: 1px solid #CBD3E1; background: #FFFFFF; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: #0F172A">Exporter (CSV)</button>
+</header>
+
+<div style="padding: 24px 32px; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="adm" style="font-size: 13px; font-weight: 600">Administrateur</label>
+<select id="adm" style="height: 40px; border: 1px solid #CBD3E1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #FFFFFF"><option>Tous</option><option>C. Kalume</option><option>M. Lukusa</option><option>D. Kalala</option></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="act" style="font-size: 13px; font-weight: 600">Type d'action</label>
+<select id="act" style="height: 40px; border: 1px solid #CBD3E1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #FFFFFF"><option>Toutes</option><option>Connexion</option><option>KYC</option><option>Compte</option><option>Paramètres</option><option>Rôles</option></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="per" style="font-size: 13px; font-weight: 600">Période</label>
+<select id="per" style="height: 40px; border: 1px solid #CBD3E1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #FFFFFF"><option>7 derniers jours</option><option>Aujourd'hui</option><option>30 derniers jours</option></select>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 12px; overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px">
+<thead>
+<tr style="text-align: left; color: #5B6474; font-size: 12px; background: #F8FAFD">
+<th style="padding: 12px 16px; font-weight: 600">Date et heure</th>
+<th style="padding: 12px 16px; font-weight: 600">Administrateur</th>
+<th style="padding: 12px 16px; font-weight: 600">Action</th>
+<th style="padding: 12px 16px; font-weight: 600">Cible</th>
+<th style="padding: 12px 16px; font-weight: 600">Détail</th>
+<th style="padding: 12px 16px; font-weight: 600">Adresse IP</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{ logs }}" as="l" hint-placeholder-count="8">
+<tr style="border-top: 1px solid #EEF1F6">
+<td style="padding: 12px 16px; white-space: nowrap">{{ l.date }}</td>
+<td style="padding: 12px 16px">{{ l.who }}</td>
+<td style="padding: 12px 16px"><span style="background: #EEF1F6; color: #3D4656; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap">{{ l.type }}</span> {{ l.action }}</td>
+<td style="padding: 12px 16px">{{ l.target }}</td>
+<td style="padding: 12px 16px; color: #5B6474">{{ l.detail }}</td>
+<td style="padding: 12px 16px; color: #5B6474; font-variant-numeric: tabular-nums">{{ l.ip }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: #5B6474">
+<span>8 actions affichées · données d'exemple</span>
+<div style="display: flex; gap: 8px">
+<button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #CBD3E1; background: #FFFFFF; border-radius: 8px; font: inherit; font-size: 14px; color: #0F172A">Précédent</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #CBD3E1; background: #FFFFFF; border-radius: 8px; font: inherit; font-size: 14px; color: #0F172A">Suivant</button>
+</div>
+</div>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+logs: [
+{ date: '28/11/2026 10:42', who: 'M. Lukusa', type: 'KYC', action: 'Dossier validé', target: 'Jonathan Kasongo', detail: 'Niveau 1 → niveau 2', ip: '197.157.x.x' },
+{ date: '28/11/2026 09:15', who: 'C. Kalume', type: 'Paramètres', action: 'Taux modifié', target: 'USD → CDF', detail: 'Ancien et nouveau taux conservés', ip: '41.243.x.x' },
+{ date: '28/11/2026 08:58', who: 'C. Kalume', type: 'Connexion', action: 'Connexion réussie', target: '—', detail: 'Identifiants corrects', ip: '41.243.x.x' },
+{ date: '27/11/2026 17:31', who: 'D. Kalala', type: 'Compte', action: 'Compte bloqué', target: '+243 97 000 1122', detail: 'Motif : suspicion de fraude', ip: '197.157.x.x' },
+{ date: '27/11/2026 16:05', who: 'M. Lukusa', type: 'KYC', action: 'Complément demandé', target: 'Ets Kabeya Services', detail: 'Motif : photo illisible', ip: '197.157.x.x' },
+{ date: '27/11/2026 11:20', who: 'C. Kalume', type: 'Rôles', action: 'Permission ajoutée', target: 'Rôle Conformité', detail: 'Support : créer / modifier', ip: '41.243.x.x' },
+{ date: '27/11/2026 09:02', who: 'Inconnu', type: 'Connexion', action: 'Échec de connexion', target: 'r.nsimba@kinpay.cd', detail: '3e essai incorrect', ip: '102.68.x.x' },
+{ date: '26/11/2026 14:47', who: 'C. Kalume', type: 'Rôles', action: 'Administrateur invité', target: 'R. Nsimba', detail: 'Rôle : Conformité', ip: '41.243.x.x' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
