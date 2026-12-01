@@ -13,7 +13,6 @@ const PUBLIC_AUTH = [
   '/api/admin/auth/logout',
   '/api/admin/auth/forgot-password',
   '/api/admin/auth/reset-password',
-  '/api/admin/auth/accept-invite',
 ];
 /** Routes qui utilisent le cookie de rafraîchissement : en-tête CSRF obligatoire. */
 const COOKIE_ROUTES = ['/api/admin/auth/refresh', '/api/admin/auth/logout'];

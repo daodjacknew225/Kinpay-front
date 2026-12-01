@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
  * Gabarit des écrans d'accès (Login.dc.html) : panneau bleu nuit à gauche, carte de formulaire à droite.
- * Utilisé par la connexion, le mot de passe oublié, la réinitialisation, l'invitation et le changement forcé.
+ * Utilisé par la connexion, le mot de passe oublié, la réinitialisation et le changement forcé.
  */
 @Component({
   selector: 'kp-auth-shell',

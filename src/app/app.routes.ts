@@ -43,13 +43,6 @@ export const routes: Routes = [
   {
     path: 'admin/reinitialiser',
     title: 'KinPay Admin · Nouveau mot de passe',
-    data: { mode: 'reset' },
-    loadComponent: () => import('./admin/auth/set-password.page').then((m) => m.SetPasswordPage),
-  },
-  {
-    path: 'admin/invitation',
-    title: 'KinPay Admin · Activer votre compte',
-    data: { mode: 'invite' },
     loadComponent: () => import('./admin/auth/set-password.page').then((m) => m.SetPasswordPage),
   },
   {

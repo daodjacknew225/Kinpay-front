@@ -295,7 +295,7 @@ export class ManageAdminDialog {
       switch (action.key) {
         case 'resend':
           await this.api.resendInvite(id);
-          return `Nouvelle invitation envoyée à ${email}.`;
+          return `Nouvelle invitation envoyée à ${email}, avec un nouveau mot de passe temporaire.`;
         case 'unlock':
           await this.api.unlockAdmin(id);
           return `Le compte de ${this.name} est débloqué.`;
@@ -361,7 +361,7 @@ export class ManageAdminDialog {
         key: 'cancel',
         label: "Annuler l'invitation",
         danger: true,
-        confirm: `Le lien envoyé à ${a.email} ne fonctionnera plus et ${this.name} sera retiré de la liste des administrateurs. Cette action est définitive.`,
+        confirm: `Le mot de passe temporaire envoyé à ${a.email} ne fonctionnera plus et ${this.name} sera retiré de la liste des administrateurs. Cette action est définitive.`,
         confirmLabel: "Annuler l'invitation",
       });
     }

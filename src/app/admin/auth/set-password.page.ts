@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AdminApi } from '../../core/api/admin-api.service';
@@ -7,9 +7,9 @@ import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/pas
 import { AuthShellComponent } from './auth-shell.component';
 
 /**
- * Choix d'un mot de passe depuis un lien reçu par e-mail :
- * - /admin/reinitialiser?token=… (mot de passe oublié)
- * - /admin/invitation?token=…   (activation d'un compte invité, lien valable 48 h)
+ * Choix d'un nouveau mot de passe depuis le lien de réinitialisation reçu par e-mail :
+ * /admin/reinitialiser?token=… (mot de passe oublié, ou lien envoyé par un administrateur).
+ * Les invités, eux, reçoivent un mot de passe temporaire (D22).
  */
 @Component({
   selector: 'kp-set-password-page',
@@ -89,22 +89,14 @@ export class SetPasswordPage {
   private readonly api = inject(AdminApi);
   private readonly router = inject(Router);
 
-  /** Défini dans les données de route. */
-  readonly mode = input<'reset' | 'invite'>('reset');
   readonly token = input<string>();
 
   readonly hint = PASSWORD_HINT;
-  readonly title = computed(() =>
-    this.mode() === 'invite' ? 'Activer votre compte' : 'Choisir un nouveau mot de passe',
+  readonly title = signal('Choisir un nouveau mot de passe');
+  readonly intro = signal(
+    'Choisissez un nouveau mot de passe. Vos sessions ouvertes seront fermées.',
   );
-  readonly intro = computed(() =>
-    this.mode() === 'invite'
-      ? 'Bienvenue dans la console KinPay. Choisissez le mot de passe de votre compte administrateur.'
-      : 'Choisissez un nouveau mot de passe. Vos sessions ouvertes seront fermées.',
-  );
-  readonly action = computed(() =>
-    this.mode() === 'invite' ? 'Activer mon compte' : 'Enregistrer',
-  );
+  readonly action = signal('Enregistrer');
 
   readonly form = inject(NonNullableFormBuilder).group({
     password: ['', [Validators.required, passwordPolicy]],
@@ -123,13 +115,9 @@ export class SetPasswordPage {
     this.error.set(null);
     try {
       const { password } = this.form.getRawValue();
-      if (this.mode() === 'invite') {
-        await this.api.acceptInvite(this.token()!, password);
-      } else {
-        await this.api.resetPassword(this.token()!, password);
-      }
+      await this.api.resetPassword(this.token()!, password);
       await this.router.navigate(['/admin/connexion'], {
-        queryParams: { info: this.mode() === 'invite' ? 'compte-active' : 'mot-de-passe-modifie' },
+        queryParams: { info: 'mot-de-passe-modifie' },
       });
     } catch (err) {
       this.error.set(toApiError(err).message);

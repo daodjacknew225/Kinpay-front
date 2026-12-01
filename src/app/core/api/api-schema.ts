@@ -208,45 +208,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/admin/auth/accept-invite': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Activation d'un compte invité (lien à usage unique, 48 h) */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['TokenPassword'];
-        };
-      };
-      responses: {
-        /** @description Compte activé */
-        204: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-        400: components['responses']['ValidationError'];
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/admin/auth/change-password': {
     parameters: {
       query?: never;
@@ -484,7 +445,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Invitation par e-mail (lien à usage unique valable 48 h) */
+    /** Invitation par e-mail (mot de passe temporaire valable 48 h, à changer à la première connexion) */
     post: {
       parameters: {
         query?: never;
@@ -528,7 +489,7 @@ export interface paths {
     post?: never;
     /**
      * Annule une invitation jamais acceptée (supprime l'administrateur)
-     * @description Possible uniquement si l'administrateur n'a jamais choisi de mot de passe (`canDelete`). Un administrateur qui s'est déjà connecté n'est jamais supprimé : il est désactivé.
+     * @description Possible uniquement si l'invité ne s'est jamais connecté (`canDelete`). Un administrateur qui s'est déjà connecté n'est jamais supprimé : il est désactivé.
      */
     delete: {
       parameters: {
@@ -597,7 +558,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Renvoie l'invitation (nouveau lien de 48 h, l'ancien est invalidé) */
+    /** Renvoie l'invitation (nouveau mot de passe temporaire de 48 h, l'ancien ne fonctionne plus) */
     post: {
       parameters: {
         query?: never;
@@ -991,10 +952,10 @@ export interface components {
       lockedUntil: string | null;
       /**
        * Format: date-time
-       * @description Expiration du dernier lien d'invitation valable (statut INVITED)
+       * @description Expiration du mot de passe temporaire de l'invitation (statut INVITED)
        */
       invitationExpiresAt: string | null;
-      /** @description Vrai tant que l'invitation n'a pas été acceptée */
+      /** @description Vrai tant que l'invité ne s'est jamais connecté */
       canDelete: boolean;
     };
     /** @enum {string} */

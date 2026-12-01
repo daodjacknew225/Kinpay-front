@@ -68,12 +68,6 @@ export class AdminApi {
     );
   }
 
-  acceptInvite(token: string, password: string) {
-    return firstValueFrom(
-      this.http.post<void>('/api/admin/auth/accept-invite', { token, password }),
-    );
-  }
-
   // ── Rôles ──
   roles() {
     return firstValueFrom(this.http.get<RoleDto[]>('/api/admin/roles'));

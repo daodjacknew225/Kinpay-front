@@ -30,7 +30,6 @@ export class LoginPage {
   readonly submitting = signal(false);
 
   readonly infoMessages: Record<string, string> = {
-    'compte-active': 'Votre compte est activé. Connectez-vous avec votre nouveau mot de passe.',
     'mot-de-passe-modifie': 'Votre mot de passe a été modifié. Connectez-vous avec le nouveau.',
   };
 

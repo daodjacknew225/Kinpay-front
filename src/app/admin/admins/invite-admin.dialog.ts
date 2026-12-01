@@ -12,7 +12,7 @@ export interface InviteAdminData {
   roleId?: string;
 }
 
-/** Fenêtre « Inviter un administrateur » : e-mail d'invitation avec lien à usage unique valable 48 h. */
+/** Fenêtre « Inviter un administrateur » : e-mail avec un mot de passe temporaire valable 48 h (D22). */
 @Component({
   selector: 'kp-invite-admin-dialog',
   imports: [ReactiveFormsModule],
@@ -21,7 +21,8 @@ export interface InviteAdminData {
     <form class="dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2 class="dialog__title" id="invite-title">Inviter un administrateur</h2>
       <p class="dialog__text">
-        Un e-mail d'invitation est envoyé avec un lien à usage unique, valable 48 heures.
+        L'invité reçoit par e-mail un mot de passe temporaire, valable 48 heures. Il devra en
+        choisir un nouveau à sa première connexion.
       </p>
       @if (error()) {
         <p class="alert alert--error" role="alert">{{ error() }}</p>

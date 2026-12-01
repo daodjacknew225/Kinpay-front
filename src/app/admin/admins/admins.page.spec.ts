@@ -63,7 +63,7 @@ describe('AdminsPage', () => {
     expect(rows[0]!.textContent).toContain('Actif');
     expect(rows[0]!.textContent).toMatch(/Bloqué jusqu'à \d{2}:\d{2}/);
     expect(rows[1]!.textContent).toContain('Invitation envoyée');
-    expect(rows[1]!.querySelector('.admins__hint--danger')?.textContent).toBe('Lien expiré');
+    expect(rows[1]!.querySelector('.admins__hint--danger')?.textContent).toBe('Invitation expirée');
     expect(el.textContent).toContain('2 administrateurs');
 
     const manage = rows[0]!.querySelector('button')!;
