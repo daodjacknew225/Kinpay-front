@@ -1,7 +1,7 @@
 import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { PASSWORD_HINT, passwordProblem } from '../../domain';
 
-/** Même politique que l'API (fonction partagée) : 12 caractères, une lettre, un chiffre. */
+/** Même politique que l'API (fonction partagée) : 4 caractères minimum, une lettre, un chiffre. */
 export const passwordPolicy: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const value: unknown = control.value;
   if (typeof value !== 'string' || value === '') return null;

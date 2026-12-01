@@ -55,8 +55,9 @@ describe('montants fr-CD', () => {
 });
 
 describe('politique de mot de passe', () => {
-  it('exige 12 caractères, une lettre et un chiffre', () => {
-    expect(passwordProblem('court1')).toMatch(/12 caractères/);
+  it('exige 4 caractères, une lettre et un chiffre', () => {
+    expect(passwordProblem('ab1')).toMatch(/4 caractères/);
+    expect(passwordProblem('ab12')).toBeNull();
     expect(passwordProblem('sanschiffreaucun')).toMatch(/chiffre/);
     expect(passwordProblem('Kinshasa-2026!')).toBeNull();
   });
