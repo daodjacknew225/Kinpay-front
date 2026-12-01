@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
       <div class="soon__card">
         <a routerLink="/" class="soon__brand">
           <span class="soon__logo" aria-hidden="true">K</span>
-          <span class="soon__name">KinPay</span>
+          <span class="soon__name">KinPay Cash</span>
         </a>
         <span class="soon__tag">{{ space() }}</span>
         <h1 class="soon__title">Bientôt disponible</h1>

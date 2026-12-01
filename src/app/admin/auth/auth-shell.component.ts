@@ -12,16 +12,16 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       <aside class="auth__aside">
         <div class="auth__brand">
           <div class="auth__logo" aria-hidden="true">K</div>
-          <span class="auth__name">KinPay</span>
+          <span class="auth__name">KinPay Cash</span>
         </div>
         <div class="auth__pitch">
           <h1 class="auth__title">Espace d'administration</h1>
           <p class="auth__text">
-            Accès réservé au personnel de KinPay. Chaque connexion et chaque action sont
+            Accès réservé au personnel de KinPay Cash. Chaque connexion et chaque action sont
             enregistrées dans le journal d'audit.
           </p>
         </div>
-        <span class="auth__copy">© 2026 KinPay · Kinshasa, RDC</span>
+        <span class="auth__copy">© 2026 KinPay Cash · Kinshasa, RDC</span>
       </aside>
       <main class="auth__main">
         <section class="auth__card">
