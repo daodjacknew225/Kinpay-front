@@ -108,63 +108,6 @@
             </table>
           </div>
         </section>
-
-        @if (store.can('ADMINS')) {
-          <section class="card">
-            <div class="card__head">
-              <h2 class="card__title">Administrateurs avec ce rôle</h2>
-              <div class="admin-list__head-actions">
-                <a
-                  class="link-button"
-                  routerLink="/admin/administrateurs"
-                  [queryParams]="{ role: role.id }"
-                  >Gérer les administrateurs</a
-                >
-                @if (canEditAdmins()) {
-                  <button type="button" class="btn btn--secondary btn--sm" (click)="invite()">
-                    Inviter un administrateur
-                  </button>
-                }
-              </div>
-            </div>
-            <ul class="admin-list">
-              @for (admin of admins(); track admin.id) {
-                <li class="admin-list__row">
-                  <span
-                    ><strong>{{ admin.shortName }}</strong> · {{ admin.email }}</span
-                  >
-                  <span class="admin-list__meta">
-                    <kp-badge [variant]="statusVariant(admin.status)">{{
-                      statusLabels[admin.status]
-                    }}</kp-badge>
-                    <span class="text-muted">{{ activity(admin) }}</span>
-                    @if (canEditAdmins() && admin.id !== store.me()?.id) {
-                      @if (admin.status === 'DISABLED') {
-                        <button
-                          type="button"
-                          class="link-button"
-                          (click)="setStatus(admin, 'ACTIVE')"
-                        >
-                          Réactiver
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="link-button link-button--danger"
-                          (click)="setStatus(admin, 'DISABLED')"
-                        >
-                          Désactiver
-                        </button>
-                      }
-                    }
-                  </span>
-                </li>
-              } @empty {
-                <li class="admin-list__row text-muted">Aucun administrateur n'a ce rôle.</li>
-              }
-            </ul>
-          </section>
-        }
       </div>
     }
   </div>
