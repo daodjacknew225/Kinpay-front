@@ -7,33 +7,26 @@ import {
   SCREENS,
   SCREEN_LABELS,
   SUPER_ADMIN_ROLE_KEY,
-  formatRelative,
   parsePermissionKey,
   permissionKey,
 } from '../../domain';
-import type {
-  AdminDto,
-  AdminStatus,
-  PermissionAction,
-  PermissionKey,
-  RoleDto,
-  Screen,
-} from '../../domain';
+import type { AdminDto, PermissionAction, PermissionKey, RoleDto, Screen } from '../../domain';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
-import type { BadgeVariant } from '../../shared/ui/badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
-import { InviteAdminDialog } from './invite-admin.dialog';
-import type { InviteAdminData } from './invite-admin.dialog';
+import { adminActivityLabel, adminStatusVariant } from '../admins/admin-display';
+import { InviteAdminDialog } from '../admins/invite-admin.dialog';
+import type { InviteAdminData } from '../admins/invite-admin.dialog';
 import { NewRoleDialog } from './new-role.dialog';
 
 /** /admin/roles — maquette Roles.dc.html. */
 @Component({
   selector: 'kp-roles-page',
-  imports: [PageHeaderComponent, BadgeComponent],
+  imports: [PageHeaderComponent, BadgeComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './roles.page.html',
   styleUrl: './roles.page.scss',
@@ -95,7 +88,7 @@ export class RolesPage {
     this.draft.set(new Set(role?.permissions ?? []));
     this.message.set(null);
     try {
-      this.admins.set(this.store.can('ADMINS') ? await this.api.admins(id) : []);
+      this.admins.set(this.store.can('ADMINS') ? await this.api.admins({ roleId: id }) : []);
     } catch (err) {
       this.message.set({ kind: 'error', text: toApiError(err).message });
     }
@@ -183,17 +176,6 @@ export class RolesPage {
     }
   }
 
-  statusVariant(status: AdminStatus): BadgeVariant {
-    return status === 'ACTIVE' ? 'success' : status === 'INVITED' ? 'warning' : 'neutral';
-  }
-
-  activity(admin: AdminDto): string {
-    if (admin.status === 'INVITED') return capitalize(formatRelative(admin.createdAt));
-    if (admin.status === 'DISABLED') return '—';
-    return admin.lastActiveAt ? `Actif ${formatRelative(admin.lastActiveAt)}` : 'Jamais connecté';
-  }
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);
+  readonly statusVariant = adminStatusVariant;
+  readonly activity = adminActivityLabel;
 }

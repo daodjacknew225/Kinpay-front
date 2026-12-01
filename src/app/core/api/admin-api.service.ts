@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   AdminDto,
+  AdminStatus,
   AuditListResponse,
   AuditType,
   CreateRoleInput,
@@ -12,6 +13,13 @@ import type {
   UpdateAdminInput,
 } from '../../domain';
 import { firstValueFrom } from 'rxjs';
+
+export interface AdminFilters {
+  roleId?: string;
+  status?: AdminStatus;
+  /** Recherche sur le prénom, le nom ou l'e-mail. */
+  q?: string;
+}
 
 export interface AuditFilters {
   adminId?: string;
@@ -30,7 +38,7 @@ function params(filters: object): HttpParams {
   return p;
 }
 
-/** Appels à l'API d'administration (sprint 1 : profil, rôles, administrateurs, audit). */
+/** Appels à l'API d'administration (profil, rôles, administrateurs, audit). */
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
   private readonly http = inject(HttpClient);
@@ -82,9 +90,9 @@ export class AdminApi {
   }
 
   // ── Administrateurs ──
-  admins(roleId?: string) {
+  admins(filters: AdminFilters = {}) {
     return firstValueFrom(
-      this.http.get<AdminDto[]>('/api/admin/admins', { params: params({ roleId }) }),
+      this.http.get<AdminDto[]>('/api/admin/admins', { params: params(filters) }),
     );
   }
 
@@ -94,6 +102,25 @@ export class AdminApi {
 
   updateAdmin(id: string, input: UpdateAdminInput) {
     return firstValueFrom(this.http.patch<AdminDto>(`/api/admin/admins/${id}`, input));
+  }
+
+  resendInvite(id: string) {
+    return firstValueFrom(this.http.post<AdminDto>(`/api/admin/admins/${id}/resend-invite`, null));
+  }
+
+  /** Annule une invitation jamais acceptée (l'administrateur est supprimé). */
+  cancelInvite(id: string) {
+    return firstValueFrom(this.http.delete<void>(`/api/admin/admins/${id}`));
+  }
+
+  unlockAdmin(id: string) {
+    return firstValueFrom(this.http.post<AdminDto>(`/api/admin/admins/${id}/unlock`, null));
+  }
+
+  sendPasswordReset(id: string) {
+    return firstValueFrom(
+      this.http.post<AdminDto>(`/api/admin/admins/${id}/send-password-reset`, null),
+    );
   }
 
   // ── Journal d'audit ──

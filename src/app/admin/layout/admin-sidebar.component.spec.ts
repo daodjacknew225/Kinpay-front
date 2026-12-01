@@ -41,6 +41,7 @@ describe('AdminSidebarComponent', () => {
       'Validation KYC',
       'Devises, taux et frais',
       'Modules',
+      'Administrateurs',
       'Rôles et permissions',
       "Journal d'audit",
       'Support',

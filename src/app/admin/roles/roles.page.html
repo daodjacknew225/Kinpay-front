@@ -113,11 +113,19 @@
           <section class="card">
             <div class="card__head">
               <h2 class="card__title">Administrateurs avec ce rôle</h2>
-              @if (canEditAdmins()) {
-                <button type="button" class="btn btn--secondary btn--sm" (click)="invite()">
-                  Inviter un administrateur
-                </button>
-              }
+              <div class="admin-list__head-actions">
+                <a
+                  class="link-button"
+                  routerLink="/admin/administrateurs"
+                  [queryParams]="{ role: role.id }"
+                  >Gérer les administrateurs</a
+                >
+                @if (canEditAdmins()) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="invite()">
+                    Inviter un administrateur
+                  </button>
+                }
+              </div>
             </div>
             <ul class="admin-list">
               @for (admin of admins(); track admin.id) {

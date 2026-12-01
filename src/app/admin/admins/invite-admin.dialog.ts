@@ -6,8 +6,10 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 
 export interface InviteAdminData {
+  /** Rôles proposés (sans Super Admin si l'auteur n'est pas Super Admin). */
   roles: RoleDto[];
-  roleId: string;
+  /** Rôle présélectionné (par défaut : le premier de la liste). */
+  roleId?: string;
 }
 
 /** Fenêtre « Inviter un administrateur » : e-mail d'invitation avec lien à usage unique valable 48 h. */
@@ -74,7 +76,7 @@ export class InviteAdminDialog {
     firstName: ['', Validators.required],
     lastName: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    roleId: [this.data.roleId, Validators.required],
+    roleId: [this.data.roleId ?? this.data.roles[0]?.id ?? '', Validators.required],
   });
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);

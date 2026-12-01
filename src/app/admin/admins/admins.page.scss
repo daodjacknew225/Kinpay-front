@@ -1,0 +1,42 @@
+.admins {
+  gap: 20px;
+
+  .filters > .admins__search {
+    flex: 2 1 260px;
+  }
+
+  &__table {
+    min-width: 820px;
+  }
+
+  &__name {
+    font-weight: 600;
+  }
+
+  &__email {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  &__status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+
+    &--danger {
+      color: var(--danger-text);
+    }
+  }
+
+  &__count {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+}

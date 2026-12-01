@@ -110,6 +110,12 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'administrateurs',
+        title: 'KinPay Admin · Administrateurs',
+        canActivate: [permissionGuard('ADMINS')],
+        loadComponent: () => import('./admin/admins/admins.page').then((m) => m.AdminsPage),
+      },
+      {
         path: 'roles',
         title: 'KinPay Admin · Rôles et permissions',
         canActivate: [permissionGuard('ROLES')],

@@ -48,6 +48,10 @@
   box-shadow: var(--shadow-menu);
 }
 
+.kp-dialog-panel--wide {
+  width: min(560px, calc(100vw - 32px));
+}
+
 .dialog {
   padding: 24px;
   display: flex;

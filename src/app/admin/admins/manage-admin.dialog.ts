@@ -1,0 +1,370 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  ADMIN_STATUS_LABELS,
+  SUPER_ADMIN_ROLE_KEY,
+  formatDate,
+  formatDateTime,
+  formatTime,
+  fullName,
+} from '../../domain';
+import type { AdminDto, RoleDto, UpdateAdminInput } from '../../domain';
+import { AdminApi } from '../../core/api/admin-api.service';
+import { toApiError } from '../../core/api/api-error';
+import { BadgeComponent } from '../../shared/ui/badge.component';
+import { adminStatusVariant, invitationExpired, invitationLabel } from './admin-display';
+
+export interface ManageAdminData {
+  admin: AdminDto;
+  /** Tous les rôles (pour retrouver celui de l'administrateur). */
+  roles: RoleDto[];
+  /** Rôles que l'auteur peut attribuer. */
+  assignableRoles: RoleDto[];
+  meId: string | null;
+  actorIsSuperAdmin: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+type ActionKey = 'resend' | 'unlock' | 'reset' | 'disable' | 'enable' | 'cancel';
+
+interface ActionDef {
+  key: ActionKey;
+  label: string;
+  danger?: boolean;
+  /** Texte de confirmation : l'action n'est lancée qu'après validation. */
+  confirm?: string;
+  confirmLabel?: string;
+}
+
+/**
+ * Fenêtre « Gérer l'administrateur » : informations, modification du prénom, du nom et du rôle,
+ * et actions sur le compte. Se ferme avec le message de succès à afficher sur la page.
+ */
+@Component({
+  selector: 'kp-manage-admin-dialog',
+  imports: [ReactiveFormsModule, BadgeComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './manage-admin.dialog.scss',
+  template: `
+    <div class="dialog manage">
+      <div class="manage__head">
+        <h2 class="dialog__title" id="manage-admin-title">{{ name }}</h2>
+        <span class="dialog__text">{{ admin.email }}</span>
+        <div class="manage__badges">
+          <kp-badge [variant]="statusVariant(admin.status)">{{
+            statusLabels[admin.status]
+          }}</kp-badge>
+          @if (admin.lockedUntil) {
+            <kp-badge variant="danger">Bloqué jusqu'à {{ formatTime(admin.lockedUntil) }}</kp-badge>
+          }
+          @if (isSelf) {
+            <kp-badge variant="info">Vous</kp-badge>
+          }
+        </div>
+      </div>
+
+      <dl class="manage__facts">
+        <div>
+          <dt>Rôle</dt>
+          <dd>{{ admin.role.name }}</dd>
+        </div>
+        <div>
+          <dt>Dernière connexion</dt>
+          <dd>{{ admin.lastLoginAt ? formatDateTime(admin.lastLoginAt) : 'Jamais' }}</dd>
+        </div>
+        <div>
+          <dt>Ajouté le</dt>
+          <dd>{{ formatDate(admin.createdAt) }}</dd>
+        </div>
+        @if (invitation) {
+          <div>
+            <dt>Invitation</dt>
+            <dd [class.manage__expired]="expired">{{ invitation }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (protectedTarget) {
+        <p class="alert alert--info">Seul un Super Admin peut modifier un Super Admin.</p>
+      }
+
+      @if (error()) {
+        <p class="alert alert--error" role="alert">{{ error() }}</p>
+      }
+
+      @if (confirming(); as action) {
+        <div class="manage__confirm">
+          <h3 class="manage__section-title" id="manage-confirm-title" tabindex="-1" #confirmTitle>
+            {{ action.label }}
+          </h3>
+          <p class="dialog__text">{{ action.confirm }}</p>
+          <div class="dialog__actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              [disabled]="busy()"
+              (click)="confirming.set(null)"
+            >
+              Retour
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [class.btn--danger]="action.danger"
+              [class.btn--primary]="!action.danger"
+              [disabled]="busy()"
+              (click)="run(action)"
+            >
+              {{ busy() ? 'Patientez…' : action.confirmLabel }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        @if (editable) {
+          <form class="manage__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+            <h3 class="manage__section-title">Identité et rôle</h3>
+            <div class="manage__row">
+              <div class="field">
+                <label for="mng-first" class="field__label">Prénom</label>
+                <input
+                  id="mng-first"
+                  class="input"
+                  formControlName="firstName"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label for="mng-last" class="field__label">Nom</label>
+                <input id="mng-last" class="input" formControlName="lastName" autocomplete="off" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="mng-role" class="field__label">Rôle</label>
+              <select
+                id="mng-role"
+                class="select"
+                formControlName="roleId"
+                [attr.aria-describedby]="isSelf ? 'mng-role-hint' : null"
+              >
+                @for (role of roleOptions; track role.id) {
+                  <option [value]="role.id">{{ role.name }}</option>
+                }
+              </select>
+              @if (isSelf) {
+                <span class="field__hint" id="mng-role-hint"
+                  >Vous ne pouvez pas modifier votre propre rôle.</span
+                >
+              }
+            </div>
+            <div class="manage__form-actions">
+              <button
+                type="submit"
+                class="btn btn--primary btn--sm"
+                [disabled]="!dirty() || busy()"
+              >
+                {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (actions.length > 0) {
+          <section class="manage__actions" aria-labelledby="manage-actions-title">
+            <h3 class="manage__section-title" id="manage-actions-title">Actions sur le compte</h3>
+            <ul>
+              @for (action of actions; track action.key) {
+                <li>
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    [class.manage__danger]="action.danger"
+                    [disabled]="busy()"
+                    (click)="start(action)"
+                  >
+                    {{ action.label }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
+      <div class="dialog__actions">
+        <button type="button" class="btn btn--secondary" (click)="ref.close()">Fermer</button>
+      </div>
+    </div>
+  `,
+})
+export class ManageAdminDialog {
+  readonly ref = inject<DialogRef<string>>(DialogRef);
+  private readonly data = inject<ManageAdminData>(DIALOG_DATA);
+  private readonly api = inject(AdminApi);
+  private readonly injector = inject(Injector);
+  private readonly confirmTitle = viewChild<ElementRef<HTMLElement>>('confirmTitle');
+
+  readonly admin = this.data.admin;
+  readonly name = fullName(this.admin.firstName, this.admin.lastName);
+  readonly statusLabels = ADMIN_STATUS_LABELS;
+  readonly statusVariant = adminStatusVariant;
+  readonly formatDate = formatDate;
+  readonly formatDateTime = formatDateTime;
+  readonly formatTime = formatTime;
+  readonly invitation = invitationLabel(this.admin);
+  readonly expired = invitationExpired(this.admin);
+
+  readonly isSelf = this.admin.id === this.data.meId;
+  readonly protectedTarget =
+    this.data.roles.find((r) => r.id === this.admin.role.id)?.key === SUPER_ADMIN_ROLE_KEY &&
+    !this.data.actorIsSuperAdmin;
+  readonly editable = this.data.canEdit && !this.protectedTarget;
+  /** Le rôle actuel reste toujours dans la liste, même s'il n'est pas attribuable. */
+  readonly roleOptions = this.data.assignableRoles.some((r) => r.id === this.admin.role.id)
+    ? this.data.assignableRoles
+    : [...this.data.roles.filter((r) => r.id === this.admin.role.id), ...this.data.assignableRoles];
+  readonly actions = this.buildActions();
+
+  readonly form = inject(NonNullableFormBuilder).group({
+    firstName: [this.admin.firstName, Validators.required],
+    lastName: [this.admin.lastName, Validators.required],
+    roleId: [{ value: this.admin.role.id, disabled: this.isSelf }, Validators.required],
+  });
+  private readonly formValue = signal(this.form.getRawValue());
+  readonly dirty = computed(() => {
+    const v = this.formValue();
+    return (
+      v.firstName.trim() !== this.admin.firstName ||
+      v.lastName.trim() !== this.admin.lastName ||
+      v.roleId !== this.admin.role.id
+    );
+  });
+
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly confirming = signal<ActionDef | null>(null);
+
+  constructor() {
+    this.form.valueChanges.subscribe(() => this.formValue.set(this.form.getRawValue()));
+  }
+
+  async save(): Promise<void> {
+    const v = this.form.getRawValue();
+    if (!v.firstName.trim() || !v.lastName.trim()) {
+      this.error.set('Renseignez le prénom et le nom.');
+      return;
+    }
+    const input: UpdateAdminInput = {};
+    if (v.firstName.trim() !== this.admin.firstName) input.firstName = v.firstName.trim();
+    if (v.lastName.trim() !== this.admin.lastName) input.lastName = v.lastName.trim();
+    if (!this.isSelf && v.roleId !== this.admin.role.id) input.roleId = v.roleId;
+    await this.execute(async () => {
+      const updated = await this.api.updateAdmin(this.admin.id, input);
+      return `Les informations de ${fullName(updated.firstName, updated.lastName)} sont enregistrées.`;
+    });
+  }
+
+  start(action: ActionDef): void {
+    this.error.set(null);
+    if (!action.confirm) {
+      void this.run(action);
+      return;
+    }
+    this.confirming.set(action);
+    // Le focus suit le passage à l'étape de confirmation (lecteurs d'écran, clavier)
+    afterNextRender(() => this.confirmTitle()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  async run(action: ActionDef): Promise<void> {
+    const id = this.admin.id;
+    const email = this.admin.email;
+    await this.execute(async () => {
+      switch (action.key) {
+        case 'resend':
+          await this.api.resendInvite(id);
+          return `Nouvelle invitation envoyée à ${email}.`;
+        case 'unlock':
+          await this.api.unlockAdmin(id);
+          return `Le compte de ${this.name} est débloqué.`;
+        case 'reset':
+          await this.api.sendPasswordReset(id);
+          return `Lien de réinitialisation envoyé à ${email}.`;
+        case 'disable':
+          await this.api.updateAdmin(id, { status: 'DISABLED' });
+          return `Le compte de ${this.name} est désactivé.`;
+        case 'enable': {
+          const updated = await this.api.updateAdmin(id, { status: 'ACTIVE' });
+          return updated.status === 'INVITED'
+            ? `Le compte de ${this.name} est réactivé. Renvoyez l'invitation pour qu'il puisse être activé.`
+            : `Le compte de ${this.name} est réactivé.`;
+        }
+        case 'cancel':
+          await this.api.cancelInvite(id);
+          return `L'invitation de ${this.name} est annulée.`;
+      }
+    });
+  }
+
+  private async execute(task: () => Promise<string>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      this.ref.close(await task());
+    } catch (err) {
+      this.error.set(toApiError(err).message);
+      this.confirming.set(null);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private buildActions(): ActionDef[] {
+    const a = this.admin;
+    const list: ActionDef[] = [];
+    if (this.editable) {
+      if (a.status === 'INVITED') list.push({ key: 'resend', label: "Renvoyer l'invitation" });
+      if (a.lockedUntil) list.push({ key: 'unlock', label: 'Débloquer le compte' });
+      if (a.status === 'ACTIVE' && !this.isSelf) {
+        list.push({
+          key: 'reset',
+          label: 'Envoyer un lien de réinitialisation',
+          confirm: `${this.name} recevra à ${a.email} un lien valable 1 heure pour choisir un nouveau mot de passe. Ses sessions ouvertes seront fermées.`,
+          confirmLabel: 'Envoyer le lien',
+        });
+      }
+      if (a.status === 'DISABLED') list.push({ key: 'enable', label: 'Réactiver le compte' });
+      else if (!this.isSelf) {
+        list.push({
+          key: 'disable',
+          label: 'Désactiver le compte',
+          danger: true,
+          confirm: `${this.name} ne pourra plus se connecter et ses sessions ouvertes seront fermées immédiatement. Vous pourrez réactiver le compte plus tard.`,
+          confirmLabel: 'Désactiver',
+        });
+      }
+    }
+    if (this.data.canDelete && a.canDelete && !this.protectedTarget) {
+      list.push({
+        key: 'cancel',
+        label: "Annuler l'invitation",
+        danger: true,
+        confirm: `Le lien envoyé à ${a.email} ne fonctionnera plus et ${this.name} sera retiré de la liste des administrateurs. Cette action est définitive.`,
+        confirmLabel: "Annuler l'invitation",
+      });
+    }
+    return list;
+  }
+}

@@ -446,6 +446,9 @@ export interface paths {
       parameters: {
         query?: {
           roleId?: string;
+          status?: components['schemas']['AdminStatus'];
+          /** @description Recherche sur le prénom, le nom ou l'e-mail */
+          q?: string;
         };
         header?: never;
         path?: never;
@@ -523,12 +526,37 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Annule une invitation jamais acceptée (supprime l'administrateur)
+     * @description Possible uniquement si l'administrateur n'a jamais choisi de mot de passe (`canDelete`). Un administrateur qui s'est déjà connecté n'est jamais supprimé : il est désactivé.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Invitation annulée */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        403: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
     options?: never;
     head?: never;
     /**
-     * Modifie le statut ou le rôle d'un administrateur
-     * @description Interdit de modifier son propre rôle ou de se désactiver. Un Super Admin n'est modifiable que par un Super Admin.
+     * Modifie le prénom, le nom, le rôle ou le statut d'un administrateur
+     * @description Interdit de modifier son propre rôle ou de se désactiver. Un Super Admin n'est modifiable que par un Super Admin. Réactiver un compte dont l'invitation n'a jamais été acceptée le remet au statut INVITED.
      */
     patch: {
       parameters: {
@@ -558,6 +586,129 @@ export interface paths {
         409: components['responses']['Error'];
       };
     };
+    trace?: never;
+  };
+  '/admin/admins/{id}/resend-invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Renvoie l'invitation (nouveau lien de 48 h, l'ancien est invalidé) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Invitation renvoyée */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Admin'];
+          };
+        };
+        403: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/admins/{id}/unlock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Lève le blocage de 30 minutes posé après 5 essais incorrects */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Compte débloqué */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Admin'];
+          };
+        };
+        403: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/admins/{id}/send-password-reset': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Envoie un lien de réinitialisation du mot de passe (1 h) et ferme les sessions ouvertes
+     * @description Administrateur actif uniquement, et jamais pour son propre compte.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Lien envoyé */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Admin'];
+          };
+        };
+        403: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/admin/audit': {
@@ -833,6 +984,18 @@ export interface components {
       lastActiveAt: string | null;
       /** Format: date-time */
       createdAt: string;
+      /**
+       * Format: date-time
+       * @description Fin du blocage après 5 essais incorrects ; null si le compte n'est pas bloqué
+       */
+      lockedUntil: string | null;
+      /**
+       * Format: date-time
+       * @description Expiration du dernier lien d'invitation valable (statut INVITED)
+       */
+      invitationExpiresAt: string | null;
+      /** @description Vrai tant que l'invitation n'a pas été acceptée */
+      canDelete: boolean;
     };
     /** @enum {string} */
     AuditType: 'AUTH' | 'KYC' | 'ACCOUNT' | 'SETTINGS' | 'ROLES';
@@ -896,7 +1059,10 @@ export interface components {
       /** Format: uuid */
       roleId: string;
     };
+    /** @description Au moins un champ */
     UpdateAdminInput: {
+      firstName?: string;
+      lastName?: string;
       /** @enum {string} */
       status?: 'ACTIVE' | 'DISABLED';
       /** Format: uuid */

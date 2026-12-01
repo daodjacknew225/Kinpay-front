@@ -49,6 +49,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: 'Administration',
     items: [
+      { label: 'Administrateurs', path: '/admin/administrateurs', screens: ['ADMINS'] },
       { label: 'Rôles et permissions', path: '/admin/roles', screens: ['ROLES'] },
       { label: "Journal d'audit", path: '/admin/audit', screens: ['AUDIT'] },
     ],

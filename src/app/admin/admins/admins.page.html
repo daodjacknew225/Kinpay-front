@@ -1,0 +1,146 @@
+<kp-page-header
+  title="Administrateurs"
+  subtitle="Comptes d'accès à la console · chaque action est inscrite au journal d'audit"
+>
+  @if (canEdit()) {
+    <button type="button" class="btn btn--primary" (click)="invite()">
+      + Inviter un administrateur
+    </button>
+  }
+</kp-page-header>
+
+<div class="page-body page-body--compact admins">
+  @if (message(); as m) {
+    <p class="alert alert--success" role="status">{{ m }}</p>
+  }
+
+  <div class="filters" role="search" aria-label="Filtrer les administrateurs">
+    <div class="field admins__search">
+      <label for="adm-q" class="field__label">Rechercher</label>
+      <input
+        id="adm-q"
+        type="search"
+        class="input"
+        placeholder="Nom, prénom ou e-mail…"
+        autocomplete="off"
+        [ngModel]="q()"
+        (ngModelChange)="onSearch($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="adm-role" class="field__label">Rôle</label>
+      <select
+        id="adm-role"
+        class="select"
+        [ngModel]="roleId()"
+        (ngModelChange)="roleId.set($event); onFilter()"
+      >
+        <option value="">Tous</option>
+        @for (role of roles(); track role.id) {
+          <option [value]="role.id">{{ role.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="adm-status" class="field__label">Statut</label>
+      <select
+        id="adm-status"
+        class="select"
+        [ngModel]="status()"
+        (ngModelChange)="status.set($event); onFilter()"
+      >
+        <option value="">Tous</option>
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ statusLabels[s] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="table-frame">
+    <table class="table admins__table" [attr.aria-busy]="loading()">
+      <caption class="visually-hidden">
+        Administrateurs de la console
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Administrateur</th>
+          <th scope="col">Rôle</th>
+          <th scope="col">Statut</th>
+          <th scope="col">Dernière activité</th>
+          <th scope="col">Ajouté le</th>
+          <th scope="col" class="actions">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (admin of admins(); track admin.id) {
+          <tr>
+            <td>
+              <strong class="admins__name">{{
+                fullName(admin.firstName, admin.lastName)
+              }}</strong><br />
+              <span class="admins__email">{{ admin.email }}</span>
+            </td>
+            <td>{{ admin.role.name }}</td>
+            <td>
+              <div class="admins__status">
+                <kp-badge [variant]="statusVariant(admin.status)">{{
+                  statusLabels[admin.status]
+                }}</kp-badge>
+                @if (admin.lockedUntil) {
+                  <kp-badge variant="danger"
+                    >Bloqué jusqu'à {{ formatTime(admin.lockedUntil) }}</kp-badge
+                  >
+                }
+              </div>
+              @if (invitation(admin); as inv) {
+                <span
+                  class="admins__hint"
+                  [class.admins__hint--danger]="invitationExpired(admin)"
+                  >{{ inv }}</span
+                >
+              }
+            </td>
+            <td class="muted">{{ activity(admin) }}</td>
+            <td class="nowrap">{{ formatDate(admin.createdAt) }}</td>
+            <td class="actions">
+              <button
+                type="button"
+                class="link-button"
+                [attr.aria-label]="
+                  (canEdit() ? 'Gérer ' : 'Voir ') + fullName(admin.firstName, admin.lastName)
+                "
+                (click)="manage(admin)"
+              >
+                {{ canEdit() ? 'Gérer' : 'Voir' }}
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="table__empty">
+              @if (loading()) {
+                Chargement…
+              } @else if (filtered()) {
+                Aucun administrateur pour ces filtres.
+                <button type="button" class="link-button" (click)="resetFilters()">
+                  Effacer les filtres
+                </button>
+              } @else {
+                Aucun administrateur.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (countLabel()) {
+    <p class="admins__count" aria-live="polite">{{ countLabel() }}</p>
+  }
+</div>
