@@ -69,6 +69,7 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
         data: {
           title: 'Tableau de bord',
+          icon: 'dashboard',
           text: 'Les indicateurs et la file KYC arrivent au sprint 3.',
         },
       },
@@ -79,6 +80,7 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
         data: {
           title: 'Comptes',
+          icon: 'users',
           subtitle: 'Clients, agents et marchands',
           text: 'La liste et la fiche des comptes arrivent au sprint 2.',
         },
@@ -90,6 +92,7 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
         data: {
           title: 'Validation KYC',
+          icon: 'id-card',
           text: 'La file d’attente et l’examen des dossiers arrivent au sprint 2.',
         },
       },
@@ -123,14 +126,14 @@ export const routes: Routes = [
         title: 'KinPay Cash Admin · Support',
         canActivate: [permissionGuard('SUPPORT')],
         loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
-        data: { title: 'Support' },
+        data: { title: 'Support', icon: 'headset' },
       },
       {
         path: 'contenu',
         title: 'KinPay Cash Admin · Contenu du site',
         canActivate: [permissionGuard('SITE_CONTENT')],
         loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
-        data: { title: 'Contenu du site' },
+        data: { title: 'Contenu du site', icon: 'file' },
       },
       {
         path: 'aucun-acces',

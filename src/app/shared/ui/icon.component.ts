@@ -1,0 +1,143 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+export type IconName =
+  | 'dashboard'
+  | 'users'
+  | 'id-card'
+  | 'coins'
+  | 'toggles'
+  | 'user-cog'
+  | 'shield'
+  | 'list'
+  | 'headset'
+  | 'file'
+  | 'user'
+  | 'user-plus'
+  | 'currency'
+  | 'check'
+  | 'alert'
+  | 'lock'
+  | 'clock'
+  | 'logout';
+
+/**
+ * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
+ */
+@Component({
+  selector: 'kp-icon',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'aria-hidden': 'true' },
+  template: `
+    <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none">
+      <g
+        stroke="currentColor"
+        [attr.stroke-width]="stroke()"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        @switch (name()) {
+          @case ('dashboard') {
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          }
+          @case ('users') {
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20v-.5A5.5 5.5 0 0 1 8 14h2a5.5 5.5 0 0 1 5.5 5.5v.5" />
+            <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14a5 5 0 0 1 3 4.6v1.4" />
+          }
+          @case ('id-card') {
+            <rect x="2.5" y="5" width="19" height="14" rx="2" />
+            <circle cx="8.5" cy="11" r="2.2" />
+            <path d="M5.5 16.2c.6-1.4 1.7-2.1 3-2.1s2.4.7 3 2.1M14.5 9.5h4M14.5 13h4" />
+          }
+          @case ('coins') {
+            <ellipse cx="9" cy="7" rx="6" ry="2.8" />
+            <path d="M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7" />
+            <path
+              d="M9 16.6c-3.3 0-6-1.3-6-2.8M15 11.2c3.4 0 6 1.3 6 2.8v3.2c0 1.5-2.6 2.8-6 2.8-1.6 0-3-.3-4.1-.8"
+            />
+          }
+          @case ('toggles') {
+            <rect x="2.5" y="4" width="19" height="7" rx="3.5" />
+            <circle cx="17.5" cy="7.5" r="1.8" />
+            <rect x="2.5" y="13" width="19" height="7" rx="3.5" />
+            <circle cx="6.5" cy="16.5" r="1.8" />
+          }
+          @case ('user-cog') {
+            <circle cx="10" cy="8" r="4" />
+            <path d="M3 20v-1a6 6 0 0 1 6-6h1.5" />
+            <circle cx="17.5" cy="17" r="2.2" />
+            <path
+              d="M17.5 13.3v1.5M17.5 19.2v1.5M14.3 15.2l1.3.7M19.4 18.1l1.3.7M14.3 18.8l1.3-.7M19.4 15.9l1.3-.7"
+            />
+          }
+          @case ('shield') {
+            <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z" />
+            <path d="M9 12l2 2 4-4" />
+          }
+          @case ('list') {
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="M8 8h8M8 12h8M8 16h5" />
+          }
+          @case ('headset') {
+            <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+            <rect x="3" y="14" width="4" height="6" rx="1.5" />
+            <rect x="17" y="14" width="4" height="6" rx="1.5" />
+            <path d="M19 20c0 1-1.5 1.5-4 1.5h-2" />
+          }
+          @case ('file') {
+            <path d="M6 3h8l4 4v14H6V3Z" />
+            <path d="M14 3v4h4M9 12h6M9 16h6" />
+          }
+          @case ('user') {
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1" />
+          }
+          @case ('user-plus') {
+            <circle cx="9" cy="8" r="4" />
+            <path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6" />
+          }
+          @case ('currency') {
+            <circle cx="12" cy="12" r="9" />
+            <path
+              d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"
+            />
+          }
+          @case ('check') {
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 12.5l2.5 2.5L16 9.5" />
+          }
+          @case ('alert') {
+            <path d="M12 3 2 20h20L12 3Z" />
+            <path d="M12 10v4M12 17.5v.01" />
+          }
+          @case ('lock') {
+            <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+            <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5" />
+          }
+          @case ('clock') {
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          }
+          @case ('logout') {
+            <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" />
+            <path d="M15 8l4 4-4 4M19 12H9" />
+          }
+        }
+      </g>
+    </svg>
+  `,
+  styles: `
+    :host {
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+  `,
+})
+export class IconComponent {
+  readonly name = input.required<IconName>();
+  readonly size = input(20);
+  readonly stroke = input(1.8);
+}

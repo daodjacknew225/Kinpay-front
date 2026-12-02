@@ -1,0 +1,311 @@
+// Finition de la console d'administration (D26) : relief doux, dans l'esprit des fenêtres.
+// Tout est limité à la zone de contenu (.admin-main) et aux fenêtres (overlay du CDK) :
+// les pages de connexion gardent leur style d'origine.
+
+$soft-shadow:
+  0 1px 2px rgba(11, 31, 68, 0.04),
+  0 8px 24px rgba(11, 31, 68, 0.06);
+$soft-shadow-hover:
+  0 2px 4px rgba(11, 31, 68, 0.05),
+  0 12px 28px rgba(11, 31, 68, 0.09);
+
+.admin-main {
+  background:
+    radial-gradient(60% 40% at 100% 0%, rgba(29, 91, 214, 0.05) 0%, transparent 70%), var(--bg);
+
+  // ── Cartes ─────────────────────────────────────────────────
+  .card {
+    border-radius: 16px;
+    border-color: rgba(11, 31, 68, 0.07);
+    box-shadow: $soft-shadow;
+  }
+
+  .card__title--lg {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  // ── Tableaux ───────────────────────────────────────────────
+  .table-frame {
+    border-radius: 16px;
+    border-color: rgba(11, 31, 68, 0.07);
+    box-shadow: $soft-shadow;
+  }
+
+  .table {
+    thead tr {
+      background: linear-gradient(180deg, #f9fbfe 0%, #f3f6fb 100%);
+    }
+
+    th[scope='col'] {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #6b7486;
+    }
+
+    tbody tr {
+      transition: background-color 0.12s;
+    }
+
+    tbody tr:hover {
+      background: #f8faff;
+    }
+  }
+
+  // Tableau dans une carte (matrice des rôles, frais, plafonds) : pas de double cadre
+  .card .table-frame,
+  .card .table-scroll {
+    box-shadow: none;
+  }
+
+  .table-scroll {
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+  }
+
+  // ── Barre de filtres : un panneau ──────────────────────────
+  .filters {
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid rgba(11, 31, 68, 0.07);
+    border-radius: 16px;
+    box-shadow: $soft-shadow;
+  }
+
+  // ── Alertes ────────────────────────────────────────────────
+  .alert {
+    border-radius: 12px;
+    padding: 12px 14px;
+    border-left: 4px solid transparent;
+
+    &--error {
+      border-left-color: var(--danger-strong);
+    }
+
+    &--success {
+      border-left-color: var(--success-btn);
+    }
+
+    &--info {
+      border-left-color: var(--primary);
+    }
+  }
+
+  // ── États vides (« Bientôt disponible », accès limité) ─────
+  .empty-state {
+    max-width: 560px;
+    margin: 24px auto;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid rgba(11, 31, 68, 0.07);
+    border-radius: 20px;
+    box-shadow: $soft-shadow;
+
+    &__icon {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 6px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px rgba(29, 91, 214, 0.12);
+    }
+
+    &__tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-radius: var(--radius-pill);
+      padding: 3px 10px;
+    }
+
+    &__title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    &__text {
+      margin: 0;
+      max-width: 420px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    &--warning .empty-state__icon {
+      color: var(--warning-text);
+      background: var(--warning-bg);
+      box-shadow: inset 0 0 0 1px var(--warning-border);
+    }
+  }
+
+  // ── Liste des rôles ────────────────────────────────────────
+  .role-list {
+    border-radius: 16px;
+    border-color: rgba(11, 31, 68, 0.07);
+    box-shadow: $soft-shadow;
+    gap: 2px;
+
+    &__item {
+      border-radius: 10px;
+      transition: background-color 0.12s;
+
+      &.is-selected {
+        background: linear-gradient(135deg, var(--primary-soft) 0%, #dfe9fd 100%);
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
+    }
+
+    &__count {
+      min-width: 26px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--divider);
+      border-radius: var(--radius-pill);
+      padding: 1px 8px;
+    }
+
+    &__item.is-selected .role-list__count {
+      background: #ffffff;
+    }
+  }
+
+  // ── Paramètres : devises, sélecteur, modules ───────────────
+  .currency-list__item {
+    border-radius: 12px;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+
+    &:hover {
+      border-color: #cfdaf0;
+      box-shadow: 0 4px 12px rgba(11, 31, 68, 0.05);
+    }
+  }
+
+  .segmented {
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(11, 31, 68, 0.05);
+
+    &__item {
+      transition:
+        background-color 0.15s,
+        color 0.15s;
+
+      &.is-selected {
+        background: linear-gradient(135deg, #2c6ae6 0%, var(--primary) 100%);
+      }
+    }
+  }
+
+  .modules__tile {
+    border-radius: 12px;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s,
+      box-shadow 0.15s;
+
+    &:hover:not(.is-disabled) {
+      border-color: #cfdaf0;
+      box-shadow: 0 4px 12px rgba(11, 31, 68, 0.05);
+    }
+
+    &:has(input:checked) {
+      border-color: rgba(29, 91, 214, 0.45);
+      background: linear-gradient(135deg, #f4f8ff 0%, var(--primary-soft) 100%);
+    }
+  }
+}
+
+// ── Boutons et champs : console et fenêtres ───────────────────
+.admin-main,
+.cdk-overlay-container {
+  .btn {
+    border-radius: 10px;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+
+  .btn--primary {
+    background: linear-gradient(135deg, #2c6ae6 0%, var(--primary) 100%);
+    border-color: transparent;
+    box-shadow:
+      0 6px 14px rgba(29, 91, 214, 0.26),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+    &:hover:not(:disabled) {
+      background: linear-gradient(135deg, #245fd8 0%, var(--primary-hover) 100%);
+      box-shadow: 0 8px 18px rgba(29, 91, 214, 0.32);
+      transform: translateY(-1px);
+    }
+
+    &:disabled {
+      box-shadow: none;
+    }
+  }
+
+  .btn--secondary {
+    box-shadow: 0 1px 2px rgba(11, 31, 68, 0.06);
+
+    &:hover:not(:disabled) {
+      border-color: #aebbd2;
+      box-shadow: 0 3px 8px rgba(11, 31, 68, 0.08);
+    }
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .input,
+  .select,
+  .textarea {
+    border-radius: 10px;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+
+    &:hover:not(:disabled) {
+      border-color: #aebbd2;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 91, 214, 0.16);
+    }
+
+    &[aria-invalid='true']:focus {
+      box-shadow: 0 0 0 3px rgba(163, 31, 20, 0.14);
+    }
+  }
+
+  .checkbox {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-main .btn--primary:hover:not(:disabled),
+  .cdk-overlay-container .btn--primary:hover:not(:disabled) {
+    transform: none;
+  }
+}

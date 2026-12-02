@@ -115,8 +115,9 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
         gap: 12px;
         height: 56px;
         padding: 0 12px;
-        background: var(--navy);
+        background: linear-gradient(90deg, #0d2350 0%, var(--navy) 100%);
         color: #ffffff;
+        box-shadow: 0 4px 14px rgba(11, 31, 68, 0.25);
       }
       .admin-topbar__menu {
         display: inline-flex;
@@ -145,20 +146,23 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
       .admin-topbar__logo {
         width: 28px;
         height: 28px;
-        border-radius: var(--radius-sm);
-        background: var(--primary);
+        border-radius: 8px;
+        background: linear-gradient(135deg, #3b7bf0 0%, var(--primary) 55%, #1747a8 100%);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         font-size: 14px;
       }
       .admin-topbar__tag {
-        font-size: 11px;
-        font-weight: 400;
-        color: var(--navy-text);
-        border: 1px solid var(--navy-border);
-        border-radius: 6px;
-        padding: 2px 6px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #bcd0f7;
+        background: rgba(29, 91, 214, 0.25);
+        border: 1px solid rgba(120, 160, 240, 0.35);
+        border-radius: 999px;
+        padding: 2px 8px;
       }
       kp-admin-sidebar {
         position: fixed;

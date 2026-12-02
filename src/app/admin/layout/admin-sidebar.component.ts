@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ADMIN_NAV } from '../../core/auth/admin-nav';
 import type { AdminNavItem } from '../../core/auth/admin-nav';
 import { AuthStore } from '../../core/auth/auth.store';
+import { IconComponent } from '../../shared/ui/icon.component';
 
 /**
  * Menu latéral bleu nuit (240 px) commun aux écrans admin.
@@ -10,7 +11,7 @@ import { AuthStore } from '../../core/auth/auth.store';
  */
 @Component({
   selector: 'kp-admin-sidebar',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-sidebar.component.html',
   styleUrl: './admin-sidebar.component.scss',

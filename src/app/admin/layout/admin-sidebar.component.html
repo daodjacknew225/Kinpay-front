@@ -12,9 +12,10 @@
         @for (item of group.items; track item.label) {
           <li>
             @if (item.noActive) {
-              <a class="sidebar__link" [routerLink]="item.path" [fragment]="item.fragment">{{
-                item.label
-              }}</a>
+              <a class="sidebar__link" [routerLink]="item.path" [fragment]="item.fragment">
+                <kp-icon class="sidebar__icon" [name]="item.icon" [size]="19" />
+                <span class="sidebar__label">{{ item.label }}</span>
+              </a>
             } @else {
               <a
                 class="sidebar__link"
@@ -23,7 +24,8 @@
                 ariaCurrentWhenActive="page"
                 [routerLinkActiveOptions]="{ exact: item.path === '/admin' }"
               >
-                <span>{{ item.label }}</span>
+                <kp-icon class="sidebar__icon" [name]="item.icon" [size]="19" />
+                <span class="sidebar__label">{{ item.label }}</span>
                 @if (badgeValue(item); as count) {
                   <span class="sidebar__count" [attr.aria-label]="count + ' en attente'">{{
                     count
@@ -46,7 +48,10 @@
           <span class="sidebar__role">{{ user.role.name }}</span>
         </div>
       </div>
-      <button type="button" class="sidebar__logout" (click)="logout()">Se déconnecter</button>
+      <button type="button" class="sidebar__logout" (click)="logout()">
+        <kp-icon name="logout" [size]="17" />
+        Se déconnecter
+      </button>
     </div>
   }
 </nav>
