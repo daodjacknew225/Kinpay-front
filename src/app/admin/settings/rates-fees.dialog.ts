@@ -34,8 +34,9 @@ export interface RatesFeesData {
 }
 
 /**
- * Fenêtre « Taux & Frais » d'une devise (D28) : taux 1 XXX → CDF (taux du marché ExchangeRate-API,
- * saisie achat / vente, historique) et grille des 8 frais. Récapitulatif avant → après avant d'enregistrer.
+ * Fenêtre « Taux & Frais » d'une devise (D28) : taux 1 XXX → CDF repris du marché (ExchangeRate-API,
+ * bouton « Utiliser ce taux », sans saisie manuelle), historique, et grille des 8 frais.
+ * Récapitulatif avant → après avant d'enregistrer.
  */
 @Component({
   selector: 'kp-rates-fees-dialog',
@@ -82,13 +83,6 @@ export interface RatesFeesData {
                   <span class="market__value"
                     >1 {{ m.base }} = {{ show(m.rate) }} {{ m.quote }}</span
                   >
-                  <span class="market__source">
-                    Source :
-                    <a [href]="m.providerUrl" target="_blank" rel="noopener noreferrer">{{
-                      m.provider
-                    }}</a>
-                    · mis à jour le {{ formatDateTime(m.providerUpdatedAt) }}
-                  </span>
                 } @else {
                   <span class="market__value market__value--muted">{{ marketError() }}</span>
                   <button type="button" class="link-button" (click)="loadMarket()">
@@ -97,68 +91,42 @@ export interface RatesFeesData {
                 }
               </div>
               @if (data.canEditRate && market()) {
-                <button type="button" class="btn btn--secondary btn--sm" (click)="useMarket()">
-                  Utiliser ce taux
-                </button>
+                @if (fromMarket()) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="undoMarket()">
+                    Annuler
+                  </button>
+                } @else {
+                  <button type="button" class="btn btn--primary btn--sm" (click)="useMarket()">
+                    Utiliser ce taux
+                  </button>
+                }
               }
             </div>
 
-            <div class="rf__pair">
-              <div class="field">
-                <label for="rf-buy" class="field__label"
-                  >1 {{ currency.code }} → {{ reference }} (achat)</label
-                >
-                <input
-                  id="rf-buy"
-                  class="input"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  placeholder="Taux du jour"
-                  [value]="buy()"
-                  [disabled]="!data.canEditRate"
-                  [attr.aria-invalid]="errors()['rf-buy'] ? true : null"
-                  [attr.aria-describedby]="errors()['rf-buy'] ? 'rf-buy-error' : null"
-                  (input)="setRate('buy', $any($event.target).value)"
-                />
-                @if (errors()['rf-buy']; as e) {
-                  <span class="field__error" id="rf-buy-error">{{ e }}</span>
+            <div class="rate-summary">
+              <div class="rate-summary__item">
+                <span class="rate-summary__label">Taux enregistré</span>
+                @if (currentRate(); as r) {
+                  <span class="rate-summary__value">{{ rateText(r.buy, r.sell) }}</span>
+                  <span class="rate-summary__meta">
+                    le {{ formatDateTime(r.createdAt) }}
+                    @if (r.createdBy) {
+                      par {{ r.createdBy }}
+                    }
+                    · {{ sourceLabels[r.source] }}
+                  </span>
+                } @else {
+                  <span class="rate-summary__value rate-summary__value--muted">Aucun taux</span>
                 }
               </div>
-              <div class="field">
-                <label for="rf-sell" class="field__label"
-                  >1 {{ currency.code }} → {{ reference }} (vente)</label
-                >
-                <input
-                  id="rf-sell"
-                  class="input"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  placeholder="Taux du jour"
-                  [value]="sell()"
-                  [disabled]="!data.canEditRate"
-                  [attr.aria-invalid]="errors()['rf-sell'] ? true : null"
-                  [attr.aria-describedby]="errors()['rf-sell'] ? 'rf-sell-error' : null"
-                  (input)="setRate('sell', $any($event.target).value)"
-                />
-                @if (errors()['rf-sell']; as e) {
-                  <span class="field__error" id="rf-sell-error">{{ e }}</span>
-                }
-              </div>
+              @if (rateChanged()) {
+                <div class="rate-summary__item rate-summary__item--pending" role="status">
+                  <span class="rate-summary__label">Nouveau taux à enregistrer</span>
+                  <span class="rate-summary__value">{{ rateText(buy(), sell()) }}</span>
+                  <span class="rate-summary__meta">taux du marché</span>
+                </div>
+              }
             </div>
-            <p class="field__hint">
-              @if (currentRate(); as r) {
-                Taux enregistré le {{ formatDateTime(r.createdAt) }}
-                @if (r.createdBy) {
-                  par {{ r.createdBy }}
-                }
-                · {{ sourceLabels[r.source] }}
-              } @else {
-                Aucun taux enregistré pour l'instant.
-              }
-              @if (fromMarket()) {
-                · <strong>valeurs reprises du taux du marché</strong>
-              }
-            </p>
             @if (history().length > 1) {
               <details class="rf__history">
                 <summary>Historique ({{ history().length }} dernières valeurs)</summary>
@@ -330,16 +298,6 @@ export class RatesFeesDialog {
     const out: Record<string, string> = {};
     const detail = this.detail();
     if (!detail) return out;
-    if (detail.rate) {
-      const required = !!detail.rate.current || !!fromInput(this.buy()) || !!fromInput(this.sell());
-      const b = decimalError(this.buy(), 'rate', required);
-      const s = decimalError(this.sell(), 'rate', required);
-      if (b) out['rf-buy'] = b;
-      if (s) out['rf-sell'] = s;
-      if (!b && !s && Number(fromInput(this.buy())) > Number(fromInput(this.sell()))) {
-        out['rf-buy'] = "L'achat doit être inférieur ou égal à la vente.";
-      }
-    }
     for (const fee of detail.fees ?? []) {
       const draft = this.feeDraft()[fee.operation];
       if (!draft) continue;
@@ -478,10 +436,24 @@ export class RatesFeesDialog {
     this.error.set(null);
   }
 
-  setRate(which: 'buy' | 'sell', value: string): void {
-    (which === 'buy' ? this.buy : this.sell).set(value);
+  /** Revient au taux enregistré (annule « Utiliser ce taux »). */
+  undoMarket(): void {
+    const current = this.detail()?.rate?.current ?? null;
+    this.buy.set(toInput(current?.buy ?? null));
+    this.sell.set(toInput(current?.sell ?? null));
     this.fromMarket.set(false);
     this.error.set(null);
+  }
+
+  /** « 1 USD = 2 274,78 CDF », ou achat / vente s'ils diffèrent. */
+  rateText(buy: string, sell: string): string {
+    const b = fromInput(buy);
+    const s = fromInput(sell);
+    const head = `1 ${this.currency.code} =`;
+    if (b === null || s === null) return '—';
+    return sameDecimal(b, s)
+      ? `${head} ${displayDecimal(b, 'rate')} ${this.reference}`
+      : `${head} ${displayDecimal(b, 'rate')} (achat) · ${displayDecimal(s, 'rate')} (vente) ${this.reference}`;
   }
 
   feeId(operation: string, field: FeeField): string {

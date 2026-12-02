@@ -84,7 +84,7 @@ async function setup(overrides: Partial<RatesFeesData> = {}) {
 }
 
 describe('RatesFeesDialog', () => {
-  it('affiche le taux du marché avec sa source et le reprend pour achat et vente', async () => {
+  it('affiche le taux du marché (sans mention de source) et le reprend pour achat et vente', async () => {
     const { el, http, close, settle, market, button } = await setup();
     market.flush({
       base: 'USD',
@@ -96,14 +96,18 @@ describe('RatesFeesDialog', () => {
     });
     await settle();
     expect(el.querySelector('.market__value')?.textContent).toMatch(/1 USD = 2\s274,781975 CDF/);
-    expect(el.querySelector('.market a')?.getAttribute('href')).toBe(
-      'https://www.exchangerate-api.com',
-    );
+    expect(el.querySelector('.market')?.textContent).not.toContain('Source');
+
+    // Plus de saisie manuelle : le taux vient du marché
+    expect(el.querySelector('#rf-buy')).toBeNull();
+    expect(el.querySelector('#rf-sell')).toBeNull();
+    expect(el.querySelector('.rate-summary')?.textContent).toMatch(/1 USD = 2\s850 \(achat\)/);
 
     button('Utiliser ce taux').click();
     await settle();
-    expect(el.querySelector<HTMLInputElement>('#rf-buy')!.value).toBe('2274,781975');
-    expect(el.querySelector<HTMLInputElement>('#rf-sell')!.value).toBe('2274,781975');
+    expect(el.querySelector('.rate-summary__item--pending')?.textContent).toMatch(
+      /1 USD = 2\s274,781975 CDF/,
+    );
 
     button('Enregistrer').click();
     await settle();
@@ -145,14 +149,23 @@ describe('RatesFeesDialog', () => {
     expect(close).toHaveBeenCalledWith('USD : 1 modification enregistrée.');
   });
 
-  it('refuse un achat supérieur à la vente sans passer à la confirmation', async () => {
-    const { el, settle, market, button, type } = await setup();
-    market.flush(null, { status: 502, statusText: 'Bad Gateway' });
+  it('« Annuler » revient au taux enregistré', async () => {
+    const { el, settle, market, button } = await setup();
+    market.flush({
+      base: 'USD',
+      quote: 'CDF',
+      rate: '2274.781975',
+      providerUpdatedAt: AT,
+      provider: 'ExchangeRate-API',
+      providerUrl: 'https://www.exchangerate-api.com',
+    });
     await settle();
-    await type('#rf-buy', '3000');
-    button('Enregistrer').click();
+    button('Utiliser ce taux').click();
     await settle();
-    expect(el.querySelector('#rf-buy-error')?.textContent).toContain('inférieur ou égal');
-    expect(el.querySelector('kp-changes-table')).toBeNull();
+    expect(el.querySelector('.rate-summary__item--pending')).not.toBeNull();
+    button('Annuler').click();
+    await settle();
+    expect(el.querySelector('.rate-summary__item--pending')).toBeNull();
+    expect(button('Enregistrer').disabled).toBe(true);
   });
 });
