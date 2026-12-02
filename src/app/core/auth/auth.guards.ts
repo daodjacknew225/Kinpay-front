@@ -28,15 +28,18 @@ export const adminAuthGuard: CanActivateFn = async (_route, state) => {
 
 /** Écran de changement de mot de passe : session obligatoire (même si le changement est exigé). */
 export const sessionGuard: CanActivateFn = async () => {
+  // inject() uniquement avant le premier await (hors de là, plus de contexte d'injection : NG0203)
   const store = inject(AuthStore);
-  return (await store.ensureSession()) ? true : inject(Router).createUrlTree(['/admin/connexion']);
+  const router = inject(Router);
+  return (await store.ensureSession()) ? true : router.createUrlTree(['/admin/connexion']);
 };
 
 /** Page de connexion : si une session existe déjà, on va directement dans la console. */
 export const guestGuard: CanActivateFn = async () => {
   const store = inject(AuthStore);
+  const router = inject(Router);
   if (await store.ensureSession()) {
-    return inject(Router).createUrlTree([
+    return router.createUrlTree([
       store.me()?.mustChangePassword ? '/admin/mot-de-passe' : '/admin',
     ]);
   }
