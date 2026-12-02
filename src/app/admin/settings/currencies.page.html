@@ -1,0 +1,82 @@
+<kp-page-header
+  icon="coins"
+  title="Devises"
+  subtitle="Devises proposées par KinPay Cash · chaque modification est inscrite au journal d'audit"
+>
+  @if (canEdit()) {
+    <button type="button" class="btn btn--primary" (click)="add()">+ Ajouter une devise</button>
+  }
+</kp-page-header>
+
+<div class="page-body page-body--compact currencies">
+  @if (message(); as m) {
+    <p
+      class="alert"
+      [class.alert--success]="m.kind === 'success'"
+      [class.alert--error]="m.kind === 'error'"
+      role="status"
+    >
+      {{ m.text }}
+    </p>
+  }
+
+  @if (loading() && currencies().length === 0) {
+    <p class="loading loading--block"><kp-spinner [size]="24" /> Chargement des devises…</p>
+  } @else {
+    @if (summary()) {
+      <p class="currencies__summary" aria-live="polite">{{ summary() }}</p>
+    }
+    <ul class="currency-grid" [attr.aria-busy]="loading()">
+      @for (c of currencies(); track c.code) {
+        <li
+          class="currency-card"
+          [class.is-default]="c.isDefault"
+          [class.is-inactive]="!c.isActive"
+        >
+          <div class="currency-card__top">
+            <div class="currency-card__symbol" aria-hidden="true">{{ c.symbol }}</div>
+            @if (c.isDefault) {
+              <kp-badge variant="info">Par défaut</kp-badge>
+            } @else {
+              <kp-badge [variant]="c.isActive ? 'success' : 'neutral'">{{
+                c.isActive ? 'Active' : 'Désactivée'
+              }}</kp-badge>
+            }
+          </div>
+          <div class="currency-card__body">
+            <h2 class="currency-card__code">{{ c.code }}</h2>
+            <p class="currency-card__name">{{ c.name }}</p>
+          </div>
+          <div class="currency-card__footer">
+            <span class="currency-card__meta"
+              >Symbole : <strong>{{ c.symbol }}</strong></span
+            >
+            @if (canEdit()) {
+              <button
+                type="button"
+                class="btn btn--secondary btn--sm"
+                [attr.aria-label]="'Modifier la devise ' + c.code"
+                (click)="edit(c)"
+              >
+                Modifier
+              </button>
+            }
+          </div>
+        </li>
+      }
+      @if (canEdit()) {
+        <li class="currency-grid__add">
+          <button type="button" class="currency-add" (click)="add()">
+            <span class="currency-add__icon"><kp-icon name="currency" [size]="24" /></span>
+            <span class="currency-add__label">Ajouter une devise</span>
+            <span class="currency-add__hint">Code ISO, nom et symbole</span>
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="currencies__note">
+      CDF, devise par défaut, reste toujours active. Une devise n'est jamais supprimée : elle se
+      désactive.
+    </p>
+  }
+</div>

@@ -40,7 +40,6 @@ describe('AdminSidebarComponent', () => {
       'Clients, agents, marchands',
       'Validation KYC',
       'Devises',
-      'Modules',
       'Administrateurs',
       'Rôles et permissions',
       "Journal d'audit",
