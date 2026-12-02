@@ -51,6 +51,10 @@ export interface LimitsData {
             Plafonds en {{ currency.code }}
             <span class="rf__title-note">· case vide = à définir</span>
           </h3>
+          <p class="lim__legend">
+            Le niveau KYC d'un compte dépend des vérifications d'identité validées par l'équipe.
+            Plus le niveau est élevé, plus les plafonds peuvent l'être.
+          </p>
           <div class="rf__frame">
             <table class="table table--compact table--stack rf__fees lim__table">
               <thead>
@@ -64,7 +68,10 @@ export interface LimitsData {
               <tbody>
                 @for (limit of limits(); track limit.level) {
                   <tr>
-                    <th scope="row" class="rf__op">Niveau {{ limit.level }}</th>
+                    <th scope="row" class="rf__op lim__level">
+                      <span class="lim__level-name">Niveau {{ limit.level }}</span>
+                      <span class="lim__level-desc">{{ levelHints[limit.level] }}</span>
+                    </th>
                     @for (f of fields; track f.key) {
                       @let id = limitId(limit.level, f.key);
                       <td [attr.data-label]="f.label">
@@ -141,16 +148,36 @@ export interface LimitsData {
     </kp-dialog-shell>
   `,
   styles: `
+    /* Le tableau tient dans la fenêtre : cases fluides, pas de défilement horizontal */
     .lim__table {
-      min-width: 560px;
+      min-width: 0 !important;
+      table-layout: fixed;
+    }
+    .lim__table th[scope='col']:first-child {
+      width: 32%;
     }
     .lim__input {
-      width: 130px !important;
+      width: 100% !important;
+      min-width: 0;
     }
-    @media (max-width: 720px) {
-      .lim__table {
-        min-width: 0;
-      }
+    .lim__level {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .lim__level-name {
+      font-weight: 600;
+    }
+    .lim__level-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+    .lim__legend {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-body);
     }
   `,
 })
@@ -161,6 +188,12 @@ export class LimitsDialog {
 
   readonly currency = this.data.currency;
   readonly fields = LIMIT_FIELDS;
+  /** Ce que recouvre chaque niveau (SPECS §2, D7 ; maquette Main.dc.html « Sans KYC (niveau 0) »). */
+  readonly levelHints: Record<number, string> = {
+    0: 'Compte sans vérification d’identité',
+    1: 'Identité vérifiée : pièce et selfie validés',
+    2: 'Vérification complète — obligatoire pour les agents et marchands',
+  };
 
   readonly detail = signal<CurrencyDetailDto | null>(null);
   readonly draft = signal<Record<number, Record<LimitField, string>>>({});
