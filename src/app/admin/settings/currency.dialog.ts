@@ -67,7 +67,7 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
         <label for="cur-symbol" class="field__label">Symbole</label>
         <input
           id="cur-symbol"
-          class="input currency-symbol"
+          class="input"
           formControlName="symbol"
           maxlength="5"
           autocomplete="off"
@@ -110,9 +110,6 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
     </form>
   `,
   styles: `
-    .currency-symbol {
-      max-width: 120px;
-    }
     .currency-active {
       display: inline-flex;
       align-items: center;
