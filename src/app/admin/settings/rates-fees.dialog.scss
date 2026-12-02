@@ -136,6 +136,155 @@
   }
 }
 
+// Frais par plages (D29)
+.ops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.op {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s;
+
+  &.is-open {
+    border-color: rgba(29, 91, 214, 0.35);
+    box-shadow: 0 4px 14px rgba(11, 31, 68, 0.06);
+  }
+
+  &.is-changed {
+    border-left: 4px solid var(--success-btn);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 12px 14px;
+  }
+
+  &__info {
+    flex: 1 1 260px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__summary {
+    font-size: 13px;
+    color: var(--primary-hover);
+
+    &--empty {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+  }
+
+  &__payer {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+}
+
+.tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 14px 14px;
+  border-top: 1px solid var(--divider);
+
+  &__empty {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  &__add {
+    align-self: flex-start;
+    font-size: 13.5px;
+  }
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.2fr) minmax(140px, 1fr) minmax(130px, 1fr) 36px;
+  align-items: start;
+  gap: 10px 12px;
+  padding-top: 10px;
+
+  & + & {
+    border-top: 1px dashed var(--divider);
+  }
+
+  &__input {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .input {
+      padding-right: 44px;
+    }
+  }
+
+  &__unit {
+    position: absolute;
+    right: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  &__remove {
+    margin-top: 26px;
+    width: 36px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .tier {
+    grid-template-columns: 1fr 1fr;
+
+    .tier__from {
+      grid-column: 1 / -1;
+    }
+
+    .tier__remove {
+      margin-top: 0;
+      grid-column: 1 / -1;
+      width: 100%;
+    }
+  }
+}
+
 // Taux enregistré / nouveau taux en attente
 .rate-summary {
   display: flex;

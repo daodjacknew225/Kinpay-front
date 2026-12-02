@@ -35,10 +35,7 @@ function detail(): CurrencyDetailDto {
     fees: FEE_OPERATIONS.map((operation) => ({
       operation,
       currency: 'USD',
-      fixed: null,
-      percent: null,
-      min: null,
-      max: null,
+      tiers: [],
       payer: operation === 'P2P_TRANSFER' ? 'SENDER' : 'CLIENT',
       updatedAt: AT,
       updatedBy: null,
@@ -126,27 +123,101 @@ describe('RatesFeesDialog', () => {
     expect(close).toHaveBeenCalledWith('USD : 2 modifications enregistrées.');
   });
 
-  it('enregistre seulement les frais modifiés, en saisie manuelle', async () => {
-    const { http, close, settle, market, button, type } = await setup();
+  it('définit les plages d’une opération (fixe puis %) et n’envoie que celle-ci', async () => {
+    const { el, http, close, settle, market, button, type } = await setup();
     market.flush(
       { error: { code: 'MARKET_RATE_UNAVAILABLE', message: 'Indisponible.' } },
       { status: 502, statusText: 'Bad Gateway' },
     );
     await settle();
-    await type('#rf-fee-AIRTIME-fixed', '0,5');
+    expect(el.querySelectorAll('.op')).toHaveLength(8);
+    expect(el.querySelector('.op__summary')?.textContent?.trim()).toBe('À définir');
+
+    // « Définir » ouvre l'opération avec une première plage à partir de 0
+    el.querySelector<HTMLButtonElement>('[aria-label="Définir — Recharge mobile"]')!.click();
+    await settle();
+    const from0 = el.querySelector<HTMLInputElement>('#tier-AIRTIME-0-from')!;
+    expect(from0.value).toBe('0');
+    expect(from0.disabled).toBe(true);
+    await type('#tier-AIRTIME-0-value', '0,5');
+
+    button('+ Ajouter une plage').click();
+    await settle();
+    await type('#tier-AIRTIME-1-from', '10 000');
+    const typeSelect = el.querySelector<HTMLSelectElement>('#tier-AIRTIME-1-type')!;
+    typeSelect.value = 'PERCENT';
+    typeSelect.dispatchEvent(new Event('change'));
+    await settle();
+    await type('#tier-AIRTIME-1-value', '1');
+    expect(el.querySelector('#tier-AIRTIME-0-from-hint')?.textContent).toMatch(
+      /jusqu’à 10\s000 \$/,
+    );
+    expect(el.querySelector('#tier-AIRTIME-1-from-hint')?.textContent).toBe('et plus');
+
     button('Enregistrer').click();
     await settle();
+    expect(el.querySelector('kp-changes-table')?.textContent).toMatch(
+      /Recharge mobile.*À définir.*0 : 0,5 \$ · dès 10\s000 \$ : 1 %/s,
+    );
     button('Enregistrer la modification').click();
     await settle();
     http.expectNone('/api/admin/settings/exchange-rates');
     const req = http.expectOne('/api/admin/settings/fees');
     expect(req.request.body).toEqual({
       currency: 'USD',
-      fees: [{ operation: 'AIRTIME', fixed: '0.5', percent: null, min: null, max: null }],
+      fees: [
+        {
+          operation: 'AIRTIME',
+          tiers: [
+            { from: '0', type: 'FIXED', value: '0.5' },
+            { from: '10000', type: 'PERCENT', value: '1' },
+          ],
+        },
+      ],
     });
     req.flush({ changed: 1 });
     await settle();
     expect(close).toHaveBeenCalledWith('USD : 1 modification enregistrée.');
+  });
+
+  it('refuse un seuil qui n’est pas supérieur au précédent et un % au-delà de 100', async () => {
+    const { el, settle, market, button, type } = await setup();
+    market.flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await settle();
+    el.querySelector<HTMLButtonElement>('[aria-label="Définir — Recharge mobile"]')!.click();
+    await settle();
+    await type('#tier-AIRTIME-0-value', '5');
+    button('+ Ajouter une plage').click();
+    await settle();
+    await type('#tier-AIRTIME-1-from', '0');
+    const typeSelect = el.querySelector<HTMLSelectElement>('#tier-AIRTIME-1-type')!;
+    typeSelect.value = 'PERCENT';
+    typeSelect.dispatchEvent(new Event('change'));
+    await type('#tier-AIRTIME-1-value', '150');
+    button('Enregistrer').click();
+    await settle();
+    expect(el.textContent).toContain('Doit être supérieur au seuil précédent.');
+    expect(el.querySelector('#tier-AIRTIME-1-value-error')?.textContent).toContain(
+      'Entre 0 et 100',
+    );
+    expect(el.querySelector('kp-changes-table')).toBeNull();
+  });
+
+  it('supprimer la première plage : la suivante repart de 0', async () => {
+    const { el, settle, market, button, type } = await setup();
+    market.flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await settle();
+    el.querySelector<HTMLButtonElement>('[aria-label="Définir — Recharge mobile"]')!.click();
+    await settle();
+    button('+ Ajouter une plage').click();
+    await settle();
+    await type('#tier-AIRTIME-1-from', '5000');
+    el.querySelector<HTMLButtonElement>(
+      '[aria-label="Supprimer la plage 1 — Recharge mobile"]',
+    )!.click();
+    await settle();
+    expect(el.querySelectorAll('#tiers-AIRTIME .tier')).toHaveLength(1);
+    expect(el.querySelector<HTMLInputElement>('#tier-AIRTIME-0-from')!.value).toBe('0');
   });
 
   it('« Annuler » revient au taux enregistré', async () => {

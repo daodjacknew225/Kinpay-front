@@ -913,7 +913,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Grille de frais d'une devise (une nouvelle version par ligne modifiée) */
+    /** Frais par plages d'une devise (une nouvelle version par opération modifiée, D29) */
     put: {
       parameters: {
         query?: never;
@@ -1440,15 +1440,20 @@ export interface components {
     Fee: {
       operation: components['schemas']['FeeOperation'];
       currency: components['schemas']['CurrencyCode'];
-      fixed: components['schemas']['NullableDecimal'];
-      percent: components['schemas']['NullableDecimal'];
-      min: components['schemas']['NullableDecimal'];
-      max: components['schemas']['NullableDecimal'];
+      /** @description Plages triées par seuil ; vide = frais à définir (D29) */
+      tiers: components['schemas']['FeeTier'][];
       /** @enum {string} */
       payer: 'SENDER' | 'MERCHANT' | 'CLIENT';
       /** Format: date-time */
       updatedAt: string;
       updatedBy: string | null;
+    };
+    /** @description À partir du montant `from` de l'opération, frais `value` en pourcentage ou fixe */
+    FeeTier: {
+      from: components['schemas']['Decimal'];
+      /** @enum {string} */
+      type: 'PERCENT' | 'FIXED';
+      value: components['schemas']['Decimal'];
     };
     KycLimit: {
       /** @enum {integer} */
@@ -1490,12 +1495,10 @@ export interface components {
        */
       source: 'MANUAL' | 'API';
     };
+    /** @description Plages d'une opération : la première commence à 0, seuils strictement croissants, 20 plages au plus ; liste vide = à définir. Pourcentage entre 0 et 100. */
     FeeRowInput: {
       operation: components['schemas']['FeeOperation'];
-      fixed: components['schemas']['NullableDecimal'];
-      percent: components['schemas']['NullableDecimal'];
-      min: components['schemas']['NullableDecimal'];
-      max: components['schemas']['NullableDecimal'];
+      tiers: components['schemas']['FeeTier'][];
     };
     UpdateFeesInput: {
       currency: components['schemas']['CurrencyCode'];

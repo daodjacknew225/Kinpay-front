@@ -24,6 +24,7 @@ export type SettingsResponse = Schemas['Settings'];
 export type CurrencyDto = Schemas['Currency'];
 export type ExchangeRateDto = Schemas['ExchangeRate'];
 export type FeeDto = Schemas['Fee'];
+export type FeeTierDto = Schemas['FeeTier'];
 export type KycLimitDto = Schemas['KycLimit'];
 export type ModuleDto = Schemas['Module'];
 export type CurrencyDetailDto = Schemas['CurrencyDetail'];

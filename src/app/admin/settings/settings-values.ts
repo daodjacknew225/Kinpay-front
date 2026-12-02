@@ -58,16 +58,29 @@ export function displayDecimal(value: string | null, kind: DecimalKind, symbol?:
   return `${formatNumber(n)}${symbol ? ` ${symbol}` : ''}`;
 }
 
-export type FeeField = 'fixed' | 'percent' | 'min' | 'max';
 export type LimitField = 'perTransaction' | 'perDay' | 'maxBalance';
 
-/** Colonnes de la grille de frais (D4). */
-export const FEE_FIELDS: { key: FeeField; label: string; kind: DecimalKind }[] = [
-  { key: 'fixed', label: 'Frais fixe', kind: 'amount' },
-  { key: 'percent', label: 'Frais en %', kind: 'percent' },
-  { key: 'min', label: 'Minimum', kind: 'amount' },
-  { key: 'max', label: 'Maximum', kind: 'amount' },
-];
+/** Plage de frais telle qu'affichée (valeurs décimales de l'API, null = non saisie). */
+export interface TierView {
+  from: string | null;
+  type: 'PERCENT' | 'FIXED';
+  value: string | null;
+}
+
+/** « 0 : 500 FC · dès 10 000 FC : 1,5 % », ou « À définir » (D29). */
+export function describeTiers(tiers: TierView[], symbol: string): string {
+  if (tiers.length === 0) return 'À définir';
+  return tiers
+    .map((t, i) => {
+      const start = i === 0 ? '0' : `dès ${displayDecimal(t.from, 'amount', symbol)}`;
+      const value =
+        t.type === 'PERCENT'
+          ? displayDecimal(t.value, 'percent')
+          : displayDecimal(t.value, 'amount', symbol);
+      return `${start} : ${value}`;
+    })
+    .join(' · ');
+}
 
 /** Colonnes des plafonds KYC (D4). */
 export const LIMIT_FIELDS: { key: LimitField; label: string }[] = [
