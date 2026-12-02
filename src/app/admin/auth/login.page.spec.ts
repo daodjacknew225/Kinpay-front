@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ERROR_MESSAGES } from '../../domain';
 import { makeMe } from '../../testing/fixtures';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { LoginPage } from './login.page';
 
 async function setup() {
@@ -59,8 +60,25 @@ describe('LoginPage', () => {
     );
     await settle();
 
-    const alert = el.querySelector('[role="alert"]');
-    expect(alert?.textContent?.trim()).toBe(ERROR_MESSAGES.INVALID_CREDENTIALS);
+    expect(TestBed.inject(SnackbarService).current()).toMatchObject({
+      kind: 'error',
+      text: ERROR_MESSAGES.INVALID_CREDENTIALS,
+    });
+    // Le message n'est plus dans la carte : il passe par le snackbar
+    expect(el.querySelector('.alert')).toBeNull();
+  });
+
+  it("affiche en snackbar le message d'information de l'URL (mot de passe modifié)", async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(LoginPage);
+    fixture.componentRef.setInput('info', 'mot-de-passe-modifie');
+    await fixture.whenStable();
+    expect(TestBed.inject(SnackbarService).current()).toMatchObject({
+      kind: 'success',
+      text: 'Votre mot de passe a été modifié. Connectez-vous avec le nouveau.',
+    });
   });
 
   it('redirige vers la console après une connexion réussie', async () => {

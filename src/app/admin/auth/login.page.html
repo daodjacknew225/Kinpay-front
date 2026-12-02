@@ -5,13 +5,6 @@
       <p class="auth-form__intro">Saisissez vos identifiants d'administrateur.</p>
     </div>
 
-    @if (info() && infoMessages[info()!]) {
-      <p class="alert alert--success" role="status">{{ infoMessages[info()!] }}</p>
-    }
-    @if (error()) {
-      <p class="alert alert--error" role="alert">{{ error() }}</p>
-    }
-
     <div class="field">
       <label for="email" class="field__label">Adresse e-mail</label>
       <input

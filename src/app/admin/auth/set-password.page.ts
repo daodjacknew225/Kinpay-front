@@ -7,6 +7,7 @@ import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/pas
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 /**
  * Choix d'un nouveau mot de passe depuis le lien de réinitialisation reçu par e-mail :
@@ -36,9 +37,6 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
           <p class="alert alert--error" role="alert">
             Ce lien est incomplet. Ouvrez le lien reçu par e-mail.
           </p>
-        }
-        @if (error()) {
-          <p class="alert alert--error" role="alert">{{ error() }}</p>
         }
 
         <div class="field">
@@ -107,6 +105,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
 })
 export class SetPasswordPage {
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
   private readonly router = inject(Router);
 
   readonly token = input<string>();
@@ -123,7 +122,6 @@ export class SetPasswordPage {
     confirm: ['', [Validators.required, matchesField('password')]],
   });
   readonly submitting = signal(false);
-  readonly error = signal<string | null>(null);
 
   async submit(): Promise<void> {
     this.form.controls.confirm.updateValueAndValidity();
@@ -132,7 +130,6 @@ export class SetPasswordPage {
       return;
     }
     this.submitting.set(true);
-    this.error.set(null);
     try {
       const { password } = this.form.getRawValue();
       await this.api.resetPassword(this.token()!, password);
@@ -140,7 +137,7 @@ export class SetPasswordPage {
         queryParams: { info: 'mot-de-passe-modifie' },
       });
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.submitting.set(false);
     }

@@ -8,6 +8,7 @@ import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/pas
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 /** /admin/mot-de-passe — changement de mot de passe (obligatoire à la première connexion du Super Admin initial). */
 @Component({
@@ -29,10 +30,6 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
             }
           </p>
         </div>
-
-        @if (error()) {
-          <p class="alert alert--error" role="alert">{{ error() }}</p>
-        }
 
         <div class="field">
           <label for="current" class="field__label">Mot de passe actuel</label>
@@ -117,6 +114,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
 export class ChangePasswordPage {
   protected readonly store = inject(AuthStore);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
   private readonly router = inject(Router);
 
   readonly hint = PASSWORD_HINT;
@@ -126,7 +124,6 @@ export class ChangePasswordPage {
     confirm: ['', [Validators.required, matchesField('newPassword')]],
   });
   readonly submitting = signal(false);
-  readonly error = signal<string | null>(null);
 
   async submit(): Promise<void> {
     this.form.controls.confirm.updateValueAndValidity();
@@ -135,7 +132,6 @@ export class ChangePasswordPage {
       return;
     }
     this.submitting.set(true);
-    this.error.set(null);
     try {
       const { currentPassword, newPassword } = this.form.getRawValue();
       const me = await this.api.changePassword(currentPassword, newPassword);
@@ -143,7 +139,7 @@ export class ChangePasswordPage {
       await this.router.navigateByUrl('/admin');
     } catch (err) {
       const e = toApiError(err);
-      this.error.set(Object.values(e.fields)[0] ?? e.message);
+      this.snackbar.error(Object.values(e.fields)[0] ?? e.message);
     } finally {
       this.submitting.set(false);
     }

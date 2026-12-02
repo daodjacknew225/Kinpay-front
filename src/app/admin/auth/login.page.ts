@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import type { OnInit } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toApiError } from '../../core/api/api-error';
@@ -6,6 +7,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 /** /admin/connexion — maquette Login.dc.html (sans double authentification). */
 @Component({
@@ -21,9 +23,10 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
   templateUrl: './login.page.html',
   styleUrl: './auth-form.scss',
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   private readonly store = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly snackbar = inject(SnackbarService);
 
   /** URL demandée avant la redirection vers la connexion (paramètre ?redirect=). */
   readonly redirect = input<string>();
@@ -34,21 +37,25 @@ export class LoginPage {
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
-  readonly error = signal<string | null>(null);
   readonly submitting = signal(false);
 
   readonly infoMessages: Record<string, string> = {
     'mot-de-passe-modifie': 'Votre mot de passe a été modifié. Connectez-vous avec le nouveau.',
   };
 
+  /** Message d'information de l'URL (?info=…), affiché en snackbar à l'arrivée sur la page. */
+  ngOnInit(): void {
+    const message = this.infoMessages[this.info() ?? ''];
+    if (message) this.snackbar.success(message);
+  }
+
   async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error.set('Saisissez votre adresse e-mail et votre mot de passe.');
+      this.snackbar.error('Saisissez votre adresse e-mail et votre mot de passe.');
       return;
     }
     this.submitting.set(true);
-    this.error.set(null);
     try {
       const { email, password } = this.form.getRawValue();
       const me = await this.store.login(email.trim(), password);
@@ -59,7 +66,7 @@ export class LoginPage {
           : '/admin';
       await this.router.navigateByUrl(target);
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
       this.form.controls.password.reset();
     } finally {
       this.submitting.set(false);
