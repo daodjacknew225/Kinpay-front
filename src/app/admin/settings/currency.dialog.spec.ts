@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { CurrencyDialog } from './currency.dialog';
 import type { CurrencyDialogData } from './currency.dialog';
 
@@ -63,12 +64,13 @@ describe('CurrencyDialog', () => {
   });
 
   it('refuse un code incomplet sans appeler l’API', async () => {
-    const { el, http, type, submit } = await setup({ mode: 'create' });
+    const { http, type, submit } = await setup({ mode: 'create' });
     await type('#cur-code', 'EU');
     await type('#cur-name', 'Euro');
     await type('#cur-symbol', '€');
     await submit();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('3 lettres');
+    expect(TestBed.inject(SnackbarService).current()?.text).toContain('3 lettres');
+    expect(TestBed.inject(SnackbarService).current()?.kind).toBe('error');
     http.verify();
   });
 

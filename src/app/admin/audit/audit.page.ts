@@ -8,6 +8,7 @@ import { toApiError } from '../../core/api/api-error';
 import { saveBlob } from '../../core/util/download';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 type Period = '7d' | 'today' | '30d';
 const PAGE_SIZE = 20;
@@ -28,6 +29,7 @@ function startOfTodayKinshasa(now = new Date()): string {
 })
 export class AuditPage {
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly types = AUDIT_TYPES;
   readonly typeLabels = AUDIT_TYPE_LABELS;
@@ -41,7 +43,6 @@ export class AuditPage {
   readonly data = signal<AuditListResponse | null>(null);
   readonly loading = signal(true);
   readonly exporting = signal(false);
-  readonly error = signal<string | null>(null);
 
   readonly rangeLabel = computed(() => {
     const d = this.data();
@@ -77,11 +78,10 @@ export class AuditPage {
 
   async load(): Promise<void> {
     this.loading.set(true);
-    this.error.set(null);
     try {
       this.data.set(await this.api.audit(this.filters()));
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.loading.set(false);
     }
@@ -104,7 +104,7 @@ export class AuditPage {
       const blob = await this.api.auditCsv(filters);
       saveBlob(blob, `journal-audit-${new Date().toISOString().slice(0, 10)}.csv`);
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.exporting.set(false);
     }

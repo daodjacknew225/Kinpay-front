@@ -43,7 +43,6 @@ export class RolesPage {
   readonly draft = signal<ReadonlySet<PermissionKey>>(new Set());
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   readonly selected = computed(() => this.roles().find((r) => r.id === this.selectedId()) ?? null);
   readonly isSuperAdminRole = computed(() => this.selected()?.key === SUPER_ADMIN_ROLE_KEY);
@@ -70,7 +69,7 @@ export class RolesPage {
       const id = selectId ?? this.selectedId() ?? roles[0]?.id ?? null;
       if (id) this.select(id);
     } catch (err) {
-      this.message.set({ kind: 'error', text: toApiError(err).message });
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.loading.set(false);
     }
@@ -80,7 +79,6 @@ export class RolesPage {
     this.selectedId.set(id);
     const role = this.roles().find((r) => r.id === id);
     this.draft.set(new Set(role?.permissions ?? []));
-    this.message.set(null);
   }
 
   isChecked(screen: Screen, action: PermissionAction): boolean {
@@ -93,7 +91,6 @@ export class RolesPage {
     if (checked) next.add(key);
     else next.delete(key);
     this.draft.set(next);
-    this.message.set(null);
   }
 
   async save(): Promise<void> {
@@ -107,10 +104,9 @@ export class RolesPage {
       );
       this.roles.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
       this.draft.set(new Set(updated.permissions));
-      this.message.set(null);
       this.snackbar.success(`Permissions du rôle « ${updated.name} » enregistrées.`);
     } catch (err) {
-      this.message.set({ kind: 'error', text: toApiError(err).message });
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.saving.set(false);
     }

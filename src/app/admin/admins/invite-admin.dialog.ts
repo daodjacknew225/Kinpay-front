@@ -6,6 +6,7 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 export interface InviteAdminData {
   /** Rôles proposés (sans Super Admin si l'auteur n'est pas Super Admin). */
@@ -27,9 +28,6 @@ export interface InviteAdminData {
         subtitle="L'invité reçoit par e-mail un mot de passe temporaire, valable 48 heures. Il devra en choisir un nouveau à sa première connexion."
         icon="user-plus"
       >
-        @if (error()) {
-          <p class="alert alert--error" role="alert">{{ error() }}</p>
-        }
         <div class="dialog-row">
           <div class="field">
             <label for="inv-first" class="field__label">Prénom</label>
@@ -87,6 +85,7 @@ export class InviteAdminDialog {
   readonly ref = inject<DialogRef<AdminDto>>(DialogRef);
   readonly data = inject<InviteAdminData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly form = inject(NonNullableFormBuilder).group({
     firstName: ['', Validators.required],
@@ -95,15 +94,13 @@ export class InviteAdminDialog {
     roleId: [this.data.roleId ?? this.data.roles[0]?.id ?? '', Validators.required],
   });
   readonly submitting = signal(false);
-  readonly error = signal<string | null>(null);
 
   async submit(): Promise<void> {
     if (this.form.invalid) {
-      this.error.set('Renseignez le prénom, le nom et une adresse e-mail valide.');
+      this.snackbar.error('Renseignez le prénom, le nom et une adresse e-mail valide.');
       return;
     }
     this.submitting.set(true);
-    this.error.set(null);
     try {
       const v = this.form.getRawValue();
       this.ref.close(
@@ -115,7 +112,7 @@ export class InviteAdminDialog {
         }),
       );
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.submitting.set(false);
     }

@@ -7,6 +7,7 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: CurrencyDto };
 
@@ -30,10 +31,6 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
         "
         icon="currency"
       >
-        @if (error()) {
-          <p class="alert alert--error" role="alert">{{ error() }}</p>
-        }
-
         @if (!current) {
           <div class="field">
             <label for="cur-code" class="field__label">Code ISO</label>
@@ -104,6 +101,7 @@ export class CurrencyDialog {
   readonly ref = inject<DialogRef<string>>(DialogRef);
   private readonly data = inject<CurrencyDialogData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly current = this.data.mode === 'edit' ? this.data.currency : null;
 
@@ -124,7 +122,6 @@ export class CurrencyDialog {
   );
 
   readonly submitting = signal(false);
-  readonly error = signal<string | null>(null);
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.value.set(this.form.getRawValue()));
@@ -139,7 +136,7 @@ export class CurrencyDialog {
   async submit(): Promise<void> {
     const v = this.form.getRawValue();
     if (this.form.invalid) {
-      this.error.set(
+      this.snackbar.error(
         this.form.controls.code.invalid
           ? 'Le code doit contenir 3 lettres, par exemple EUR.'
           : 'Renseignez le nom (2 caractères au moins) et le symbole.',
@@ -149,7 +146,6 @@ export class CurrencyDialog {
     const name = v.name.trim();
     const symbol = v.symbol.trim();
     this.submitting.set(true);
-    this.error.set(null);
     try {
       if (!this.current) {
         await this.api.createCurrency({ code: v.code, name, symbol });
@@ -160,13 +156,13 @@ export class CurrencyDialog {
       if (name !== this.current.name) input.name = name;
       if (symbol !== this.current.symbol) input.symbol = symbol;
       if (Object.keys(input).length === 0) {
-        this.error.set('Aucune modification à enregistrer.');
+        this.snackbar.error('Aucune modification à enregistrer.');
         return;
       }
       await this.api.updateCurrency(this.current.code, input);
       this.ref.close(`Devise ${this.current.code} modifiée.`);
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.submitting.set(false);
     }

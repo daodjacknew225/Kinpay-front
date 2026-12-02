@@ -16,6 +16,7 @@ import {
   toInput,
 } from './settings-values';
 import type { LimitField } from './settings-values';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 export interface LimitsData {
   currency: CurrencyDto;
@@ -36,10 +37,6 @@ export interface LimitsData {
       [subtitle]="currency.name + ' · montants maximum autorisés selon le niveau KYC du compte'"
       icon="shield"
     >
-      @if (error()) {
-        <p class="alert alert--error" role="alert">{{ error() }}</p>
-      }
-
       @if (!detail()) {
         <p class="loading loading--block"><kp-spinner [size]="22" /> Chargement…</p>
       } @else if (reviewing()) {
@@ -185,6 +182,7 @@ export class LimitsDialog {
   readonly ref = inject<DialogRef<string>>(DialogRef);
   readonly data = inject<LimitsData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly currency = this.data.currency;
   readonly fields = LIMIT_FIELDS;
@@ -199,7 +197,6 @@ export class LimitsDialog {
   readonly draft = signal<Record<number, Record<LimitField, string>>>({});
   readonly reviewing = signal(false);
   readonly saving = signal(false);
-  readonly error = signal<string | null>(null);
 
   readonly limits = computed<KycLimitDto[]>(() =>
     [...(this.detail()?.limits ?? [])].sort((a, b) => a.level - b.level),
@@ -285,7 +282,7 @@ export class LimitsDialog {
       );
       this.detail.set(detail);
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     }
   }
 
@@ -299,13 +296,12 @@ export class LimitsDialog {
 
   set(limit: KycLimitDto, field: LimitField, value: string): void {
     this.draft.update((d) => ({ ...d, [limit.level]: { ...d[limit.level]!, [field]: value } }));
-    this.error.set(null);
   }
 
   review(): void {
     const firstInvalid = Object.keys(this.errors())[0];
     if (firstInvalid) {
-      this.error.set('Corrigez les valeurs signalées en rouge.');
+      this.snackbar.error('Corrigez les valeurs signalées en rouge.');
       document.getElementById(firstInvalid)?.focus();
       return;
     }
@@ -314,7 +310,6 @@ export class LimitsDialog {
 
   async save(): Promise<void> {
     this.saving.set(true);
-    this.error.set(null);
     const count = this.changes().length;
     try {
       await this.api.updateLimits({
@@ -325,7 +320,7 @@ export class LimitsDialog {
         `${this.currency.code} : ${count === 1 ? '1 plafond enregistré' : `${count} plafonds enregistrés`}.`,
       );
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
       this.reviewing.set(false);
     } finally {
       this.saving.set(false);

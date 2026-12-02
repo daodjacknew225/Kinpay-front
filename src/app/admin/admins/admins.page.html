@@ -54,10 +54,6 @@
     </div>
   </div>
 
-  @if (error()) {
-    <p class="alert alert--error" role="alert">{{ error() }}</p>
-  }
-
   <div class="table-frame table-frame--stack">
     <table class="table table--stack admins__table" [attr.aria-busy]="loading()">
       <caption class="visually-hidden">

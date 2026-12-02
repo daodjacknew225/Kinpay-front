@@ -6,6 +6,7 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 /** Fenêtre « + Nouveau rôle ». */
 @Component({
@@ -20,9 +21,6 @@ import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
         subtitle="Le rôle est créé sans permission. Cochez ensuite ses droits dans la matrice."
         icon="shield"
       >
-        @if (error()) {
-          <p class="alert alert--error" role="alert">{{ error() }}</p>
-        }
         <div class="field">
           <label for="role-name" class="field__label">Nom du rôle</label>
           <input
@@ -66,21 +64,20 @@ import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 export class NewRoleDialog {
   readonly ref = inject<DialogRef<RoleDto>>(DialogRef);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [Validators.required, Validators.minLength(2)]],
     description: [''],
   });
   readonly submitting = signal(false);
-  readonly error = signal<string | null>(null);
 
   async submit(): Promise<void> {
     if (this.form.invalid) {
-      this.error.set('Le nom du rôle doit contenir au moins 2 caractères.');
+      this.snackbar.error('Le nom du rôle doit contenir au moins 2 caractères.');
       return;
     }
     this.submitting.set(true);
-    this.error.set(null);
     try {
       const { name, description } = this.form.getRawValue();
       this.ref.close(
@@ -90,7 +87,7 @@ export class NewRoleDialog {
         }),
       );
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.submitting.set(false);
     }

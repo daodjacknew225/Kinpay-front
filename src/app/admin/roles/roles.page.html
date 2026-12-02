@@ -9,17 +9,6 @@
 </kp-page-header>
 
 <div class="page-body page-body--compact">
-  @if (message(); as m) {
-    <p
-      class="alert"
-      [class.alert--success]="m.kind === 'success'"
-      [class.alert--error]="m.kind === 'error'"
-      role="status"
-    >
-      {{ m.text }}
-    </p>
-  }
-
   <div class="roles-layout">
     <section class="role-list" aria-label="Rôles">
       @if (loading() && roles().length === 0) {

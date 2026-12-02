@@ -9,17 +9,6 @@
 </kp-page-header>
 
 <div class="page-body page-body--compact currencies">
-  @if (message(); as m) {
-    <p
-      class="alert"
-      [class.alert--success]="m.kind === 'success'"
-      [class.alert--error]="m.kind === 'error'"
-      role="status"
-    >
-      {{ m.text }}
-    </p>
-  }
-
   @if (loading() && currencies().length === 0) {
     <p class="loading loading--block"><kp-spinner [size]="24" /> Chargement des devises…</p>
   } @else {

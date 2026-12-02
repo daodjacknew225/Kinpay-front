@@ -39,6 +39,7 @@ import {
   sameDecimal,
   toInput,
 } from './settings-values';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 /** Plage en cours de saisie (texte des cases). */
 interface TierDraft {
@@ -90,10 +91,6 @@ export interface RatesFeesData {
       "
       icon="currency"
     >
-      @if (error()) {
-        <p class="alert alert--error" role="alert">{{ error() }}</p>
-      }
-
       @if (!detail()) {
         <p class="loading loading--block"><kp-spinner [size]="22" /> Chargement…</p>
       } @else if (reviewing()) {
@@ -382,6 +379,7 @@ export class RatesFeesDialog {
   readonly ref = inject<DialogRef<string>>(DialogRef);
   readonly data = inject<RatesFeesData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
   private readonly injector = inject(Injector);
 
   readonly currency = this.data.currency;
@@ -410,7 +408,6 @@ export class RatesFeesDialog {
 
   readonly reviewing = signal(false);
   readonly saving = signal(false);
-  readonly error = signal<string | null>(null);
 
   readonly currentRate = computed(() => this.detail()?.rate?.current ?? null);
   readonly history = computed(() => this.detail()?.rate?.history ?? []);
@@ -525,7 +522,7 @@ export class RatesFeesDialog {
       this.detail.set(detail);
       if (!detail.isReference) void this.loadMarket();
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     }
   }
 
@@ -549,7 +546,6 @@ export class RatesFeesDialog {
     this.buy.set(toInput(m.rate));
     this.sell.set(toInput(m.rate));
     this.fromMarket.set(true);
-    this.error.set(null);
   }
 
   /** Revient au taux enregistré (annule « Utiliser ce taux »). */
@@ -558,7 +554,6 @@ export class RatesFeesDialog {
     this.buy.set(toInput(current?.buy ?? null));
     this.sell.set(toInput(current?.sell ?? null));
     this.fromMarket.set(false);
-    this.error.set(null);
   }
 
   /** « 1 USD = 2 274,78 CDF », ou achat / vente s'ils diffèrent. */
@@ -643,7 +638,6 @@ export class RatesFeesDialog {
         i === index ? { ...t, [field]: field === 'type' ? (value as FeeTierType) : value } : t,
       ),
     }));
-    this.error.set(null);
   }
 
   addTier(op: string): void {
@@ -661,7 +655,6 @@ export class RatesFeesDialog {
         },
       ],
     }));
-    this.error.set(null);
   }
 
   removeTier(op: string, index: number): void {
@@ -672,13 +665,12 @@ export class RatesFeesDialog {
         // La nouvelle première plage commence à 0
         .map((t, i) => (i === 0 ? { ...t, from: '0' } : t)),
     }));
-    this.error.set(null);
   }
 
   review(): void {
     const firstInvalid = Object.keys(this.errors())[0];
     if (firstInvalid) {
-      this.error.set('Corrigez les valeurs signalées en rouge.');
+      this.snackbar.error('Corrigez les valeurs signalées en rouge.');
       // Déplie l'opération concernée avant d'y placer le focus
       const op = /^tier-(.+)-\d+-\w+$/.exec(firstInvalid)?.[1];
       if (op && !this.isOpen(op)) this.opened.set(new Set([...this.opened(), op]));
@@ -692,7 +684,6 @@ export class RatesFeesDialog {
 
   async save(): Promise<void> {
     this.saving.set(true);
-    this.error.set(null);
     const count = this.changes().length;
     try {
       if (this.rateChanged()) {
@@ -712,7 +703,7 @@ export class RatesFeesDialog {
         `${this.currency.code} : ${count === 1 ? '1 modification enregistrée' : `${count} modifications enregistrées`}.`,
       );
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
       this.reviewing.set(false);
     } finally {
       this.saving.set(false);

@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import type { AdminDto } from '../../domain';
 import { ROLE_IDS, makeAdmin, makeRoles } from '../../testing/fixtures';
 import { ManageAdminDialog } from './manage-admin.dialog';
@@ -135,7 +136,7 @@ describe('ManageAdminDialog', () => {
   });
 
   it("affiche l'erreur de l'API et revient aux actions", async () => {
-    const { el, http, close, click, settle } = await setup(
+    const { http, close, click, settle } = await setup(
       makeAdmin({ status: 'INVITED', canDelete: true }),
     );
     await click("Renvoyer l'invitation");
@@ -147,6 +148,9 @@ describe('ManageAdminDialog', () => {
       );
     await settle();
     expect(close).not.toHaveBeenCalled();
-    expect(el.querySelector('[role="alert"]')?.textContent).toBe('Déjà acceptée.');
+    expect(TestBed.inject(SnackbarService).current()).toMatchObject({
+      kind: 'error',
+      text: 'Déjà acceptée.',
+    });
   });
 });

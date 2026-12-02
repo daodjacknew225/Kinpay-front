@@ -27,6 +27,7 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
 import { adminStatusVariant, invitationExpired, invitationLabel } from './admin-display';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 export interface ManageAdminData {
   admin: AdminDto;
@@ -103,10 +104,6 @@ interface ActionDef {
 
       @if (protectedTarget) {
         <p class="alert alert--info">Seul un Super Admin peut modifier un Super Admin.</p>
-      }
-
-      @if (error()) {
-        <p class="alert alert--error" role="alert">{{ error() }}</p>
       }
 
       @if (confirming(); as action) {
@@ -229,6 +226,7 @@ export class ManageAdminDialog {
   readonly ref = inject<DialogRef<string>>(DialogRef);
   private readonly data = inject<ManageAdminData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
+  private readonly snackbar = inject(SnackbarService);
   private readonly injector = inject(Injector);
   private readonly confirmTitle = viewChild<ElementRef<HTMLElement>>('confirmTitle');
 
@@ -272,7 +270,6 @@ export class ManageAdminDialog {
   readonly busy = signal(false);
   /** Action immédiate en cours (roue de chargement sur son bouton). */
   readonly running = signal<ActionKey | null>(null);
-  readonly error = signal<string | null>(null);
   readonly confirming = signal<ActionDef | null>(null);
 
   constructor() {
@@ -282,7 +279,7 @@ export class ManageAdminDialog {
   async save(): Promise<void> {
     const v = this.form.getRawValue();
     if (!v.firstName.trim() || !v.lastName.trim()) {
-      this.error.set('Renseignez le prénom et le nom.');
+      this.snackbar.error('Renseignez le prénom et le nom.');
       return;
     }
     const input: UpdateAdminInput = {};
@@ -296,7 +293,6 @@ export class ManageAdminDialog {
   }
 
   start(action: ActionDef): void {
-    this.error.set(null);
     if (!action.confirm) {
       void this.run(action);
       return;
@@ -341,11 +337,10 @@ export class ManageAdminDialog {
 
   private async execute(task: () => Promise<string>): Promise<void> {
     this.busy.set(true);
-    this.error.set(null);
     try {
       this.ref.close(await task());
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
       this.confirming.set(null);
     } finally {
       this.busy.set(false);

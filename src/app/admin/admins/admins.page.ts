@@ -69,7 +69,6 @@ export class AdminsPage {
   readonly roles = signal<RoleDto[]>([]);
   readonly admins = signal<AdminDto[]>([]);
   readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
 
   readonly q = signal('');
   readonly roleId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('role') ?? '');
@@ -102,7 +101,7 @@ export class AdminsPage {
     try {
       this.roles.set(await this.api.roles());
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      this.snackbar.error(toApiError(err).message);
     }
   }
 
@@ -117,9 +116,8 @@ export class AdminsPage {
       });
       if (seq !== this.requestSeq) return;
       this.admins.set(list);
-      this.error.set(null);
     } catch (err) {
-      if (seq === this.requestSeq) this.error.set(toApiError(err).message);
+      if (seq === this.requestSeq) this.snackbar.error(toApiError(err).message);
     } finally {
       if (seq === this.requestSeq) this.loading.set(false);
     }

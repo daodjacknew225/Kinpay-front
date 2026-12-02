@@ -40,7 +40,6 @@ export class CurrenciesPage {
   readonly loading = signal(true);
   /** Devise dont l'état est en cours de modification (interrupteur). */
   readonly toggling = signal<string | null>(null);
-  readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   readonly canEdit = computed(() => this.store.can('CURRENCIES', 'EDIT'));
   readonly canViewFees = computed(() => this.store.can('FEES'));
@@ -62,7 +61,7 @@ export class CurrenciesPage {
     try {
       this.currencies.set((await this.api.settings()).currencies ?? []);
     } catch (err) {
-      this.message.set({ kind: 'error', text: toApiError(err).message });
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.loading.set(false);
     }
@@ -120,12 +119,11 @@ export class CurrenciesPage {
     this.toggling.set(currency.code);
     try {
       await this.api.updateCurrency(currency.code, { isActive: active });
-      this.message.set(null);
       this.snackbar.success(`Devise ${currency.code} ${active ? 'activée' : 'désactivée'}.`);
       await this.load();
     } catch (err) {
       input.checked = currency.isActive;
-      this.message.set({ kind: 'error', text: toApiError(err).message });
+      this.snackbar.error(toApiError(err).message);
     } finally {
       this.toggling.set(null);
     }
@@ -144,7 +142,6 @@ export class CurrenciesPage {
     });
     const result = await firstValueFrom(ref.closed);
     if (!result) return;
-    this.message.set(null);
     this.snackbar.success(result);
     await this.load();
   }
