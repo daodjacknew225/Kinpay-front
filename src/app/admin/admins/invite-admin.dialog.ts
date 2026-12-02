@@ -5,6 +5,7 @@ import type { AdminDto, RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 
 export interface InviteAdminData {
   /** Rôles proposés (sans Super Admin si l'auteur n'est pas Super Admin). */
@@ -16,64 +17,69 @@ export interface InviteAdminData {
 /** Fenêtre « Inviter un administrateur » : e-mail avec un mot de passe temporaire valable 48 h (D22). */
 @Component({
   selector: 'kp-invite-admin-dialog',
-  imports: [ReactiveFormsModule, SpinnerComponent],
+  imports: [ReactiveFormsModule, SpinnerComponent, DialogShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 class="dialog__title" id="invite-title">Inviter un administrateur</h2>
-      <p class="dialog__text">
-        L'invité reçoit par e-mail un mot de passe temporaire, valable 48 heures. Il devra en
-        choisir un nouveau à sa première connexion.
-      </p>
-      @if (error()) {
-        <p class="alert alert--error" role="alert">{{ error() }}</p>
-      }
-      <div class="field">
-        <label for="inv-first" class="field__label">Prénom</label>
-        <input
-          id="inv-first"
-          class="input"
-          formControlName="firstName"
-          autocomplete="off"
-          cdkFocusInitial
-        />
-      </div>
-      <div class="field">
-        <label for="inv-last" class="field__label">Nom</label>
-        <input id="inv-last" class="input" formControlName="lastName" autocomplete="off" />
-      </div>
-      <div class="field">
-        <label for="inv-email" class="field__label">Adresse e-mail</label>
-        <input
-          id="inv-email"
-          type="email"
-          class="input"
-          formControlName="email"
-          autocomplete="off"
-        />
-      </div>
-      <div class="field">
-        <label for="inv-role" class="field__label">Rôle</label>
-        <select id="inv-role" class="select" formControlName="roleId">
-          @for (role of data.roles; track role.id) {
-            <option [value]="role.id">{{ role.name }}</option>
-          }
-        </select>
-      </div>
-      <div class="dialog__actions">
-        <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
-        <button
-          [attr.aria-busy]="submitting() || null"
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="submitting()"
-        >
-          @if (submitting()) {
-            <kp-spinner />
-          }
-          {{ submitting() ? 'Envoi…' : "Envoyer l'invitation" }}
-        </button>
-      </div>
+    <form class="dialog-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <kp-dialog-shell
+        titleId="invite-title"
+        title="Inviter un administrateur"
+        subtitle="L'invité reçoit par e-mail un mot de passe temporaire, valable 48 heures. Il devra en choisir un nouveau à sa première connexion."
+        icon="user-plus"
+      >
+        @if (error()) {
+          <p class="alert alert--error" role="alert">{{ error() }}</p>
+        }
+        <div class="dialog-row">
+          <div class="field">
+            <label for="inv-first" class="field__label">Prénom</label>
+            <input
+              id="inv-first"
+              class="input"
+              formControlName="firstName"
+              autocomplete="off"
+              cdkFocusInitial
+            />
+          </div>
+          <div class="field">
+            <label for="inv-last" class="field__label">Nom</label>
+            <input id="inv-last" class="input" formControlName="lastName" autocomplete="off" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="inv-email" class="field__label">Adresse e-mail</label>
+          <input
+            id="inv-email"
+            type="email"
+            class="input"
+            formControlName="email"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field">
+          <label for="inv-role" class="field__label">Rôle</label>
+          <select id="inv-role" class="select" formControlName="roleId">
+            @for (role of data.roles; track role.id) {
+              <option [value]="role.id">{{ role.name }}</option>
+            }
+          </select>
+        </div>
+
+        <ng-container ngProjectAs="[dialogFooter]">
+          <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="submitting()"
+            [attr.aria-busy]="submitting() || null"
+          >
+            @if (submitting()) {
+              <kp-spinner />
+            }
+            {{ submitting() ? 'Envoi…' : "Envoyer l'invitation" }}
+          </button>
+        </ng-container>
+      </kp-dialog-shell>
     </form>
   `,
 })

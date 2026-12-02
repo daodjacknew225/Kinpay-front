@@ -44,16 +44,42 @@
 
 // Fenêtres de dialogue (Angular CDK Dialog)
 .kp-dialog-panel {
-  width: min(460px, calc(100vw - 32px));
+  width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
-  overflow: auto;
+  overflow: hidden;
   background: var(--surface);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-menu);
+  border-radius: 16px;
+  border: 1px solid rgba(11, 31, 68, 0.08);
+  box-shadow:
+    0 24px 64px rgba(11, 31, 68, 0.28),
+    0 4px 12px rgba(11, 31, 68, 0.08);
+  animation: kp-dialog-in 0.18s ease-out;
+}
+
+@keyframes kp-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kp-dialog-panel {
+    animation: none;
+  }
+}
+
+// Formulaire racine d'une fenêtre (l'habillage est donné par kp-dialog-shell)
+.dialog-form {
+  display: contents;
 }
 
 .kp-dialog-panel--wide {
-  width: min(560px, calc(100vw - 32px));
+  width: min(600px, calc(100vw - 32px));
 }
 
 .dialog {
@@ -83,5 +109,6 @@
 }
 
 .cdk-overlay-dark-backdrop {
-  background: rgba(11, 31, 68, 0.45);
+  background: rgba(11, 31, 68, 0.5);
+  backdrop-filter: blur(3px);
 }

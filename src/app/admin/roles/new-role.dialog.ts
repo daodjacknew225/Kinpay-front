@@ -5,43 +5,61 @@ import type { RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 
 /** Fenêtre « + Nouveau rôle ». */
 @Component({
   selector: 'kp-new-role-dialog',
-  imports: [ReactiveFormsModule, SpinnerComponent],
+  imports: [ReactiveFormsModule, SpinnerComponent, DialogShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 class="dialog__title" id="new-role-title">Nouveau rôle</h2>
-      <p class="dialog__text">
-        Le rôle est créé sans permission. Cochez ensuite ses droits dans la matrice.
-      </p>
-      @if (error()) {
-        <p class="alert alert--error" role="alert">{{ error() }}</p>
-      }
-      <div class="field">
-        <label for="role-name" class="field__label">Nom du rôle</label>
-        <input id="role-name" class="input" formControlName="name" maxlength="60" cdkFocusInitial />
-      </div>
-      <div class="field">
-        <label for="role-desc" class="field__label">Description (facultatif)</label>
-        <input id="role-desc" class="input" formControlName="description" maxlength="200" />
-      </div>
-      <div class="dialog__actions">
-        <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="submitting()"
-          [attr.aria-busy]="submitting() || null"
-        >
-          @if (submitting()) {
-            <kp-spinner />
-          }
-          {{ submitting() ? 'Création…' : 'Créer le rôle' }}
-        </button>
-      </div>
+    <form class="dialog-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <kp-dialog-shell
+        titleId="new-role-title"
+        title="Nouveau rôle"
+        subtitle="Le rôle est créé sans permission. Cochez ensuite ses droits dans la matrice."
+        icon="shield"
+      >
+        @if (error()) {
+          <p class="alert alert--error" role="alert">{{ error() }}</p>
+        }
+        <div class="field">
+          <label for="role-name" class="field__label">Nom du rôle</label>
+          <input
+            id="role-name"
+            class="input"
+            formControlName="name"
+            maxlength="60"
+            autocomplete="off"
+            cdkFocusInitial
+          />
+        </div>
+        <div class="field">
+          <label for="role-desc" class="field__label">Description (facultatif)</label>
+          <input
+            id="role-desc"
+            class="input"
+            formControlName="description"
+            maxlength="200"
+            autocomplete="off"
+          />
+        </div>
+
+        <ng-container ngProjectAs="[dialogFooter]">
+          <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="submitting()"
+            [attr.aria-busy]="submitting() || null"
+          >
+            @if (submitting()) {
+              <kp-spinner />
+            }
+            {{ submitting() ? 'Création…' : 'Créer le rôle' }}
+          </button>
+        </ng-container>
+      </kp-dialog-shell>
     </form>
   `,
 })

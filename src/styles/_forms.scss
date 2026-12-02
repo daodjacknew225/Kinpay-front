@@ -104,3 +104,46 @@
     flex: 1 1 200px;
   }
 }
+
+// Fenêtres : champs côte à côte (passent l'un sous l'autre sur téléphone)
+.dialog-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  > .field {
+    flex: 1 1 160px;
+  }
+
+  > .dialog-row__wide {
+    flex: 3 1 220px;
+  }
+}
+
+// Fenêtres : case à cocher présentée comme une option (titre + explication)
+.dialog-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  cursor: pointer;
+
+  .checkbox {
+    margin-top: 2px;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+}

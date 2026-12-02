@@ -18,6 +18,7 @@ import {
   formatDateTime,
   formatTime,
   fullName,
+  initials,
 } from '../../domain';
 import type { AdminDto, RoleDto, UpdateAdminInput } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
@@ -25,6 +26,7 @@ import { toApiError } from '../../core/api/api-error';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { adminStatusVariant, invitationExpired, invitationLabel } from './admin-display';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 
 export interface ManageAdminData {
   admin: AdminDto;
@@ -55,25 +57,27 @@ interface ActionDef {
  */
 @Component({
   selector: 'kp-manage-admin-dialog',
-  imports: [ReactiveFormsModule, BadgeComponent, SpinnerComponent],
+  imports: [ReactiveFormsModule, BadgeComponent, SpinnerComponent, DialogShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './manage-admin.dialog.scss',
   template: `
-    <div class="dialog manage">
-      <div class="manage__head">
-        <h2 class="dialog__title" id="manage-admin-title">{{ name }}</h2>
-        <span class="dialog__text">{{ admin.email }}</span>
-        <div class="manage__badges">
-          <kp-badge [variant]="statusVariant(admin.status)">{{
-            statusLabels[admin.status]
-          }}</kp-badge>
-          @if (admin.lockedUntil) {
-            <kp-badge variant="danger">Bloqué jusqu'à {{ formatTime(admin.lockedUntil) }}</kp-badge>
-          }
-          @if (isSelf) {
-            <kp-badge variant="info">Vous</kp-badge>
-          }
-        </div>
+    <kp-dialog-shell
+      titleId="manage-admin-title"
+      [title]="name"
+      [subtitle]="admin.email"
+      icon="user"
+      [initials]="initials"
+    >
+      <div dialogHeaderExtra class="manage__badges">
+        <kp-badge [variant]="statusVariant(admin.status)">{{
+          statusLabels[admin.status]
+        }}</kp-badge>
+        @if (admin.lockedUntil) {
+          <kp-badge variant="danger">Bloqué jusqu'à {{ formatTime(admin.lockedUntil) }}</kp-badge>
+        }
+        @if (isSelf) {
+          <kp-badge variant="info">Vous</kp-badge>
+        }
       </div>
 
       <dl class="manage__facts">
@@ -106,12 +110,12 @@ interface ActionDef {
       }
 
       @if (confirming(); as action) {
-        <div class="manage__confirm">
-          <h3 class="manage__section-title" id="manage-confirm-title" tabindex="-1" #confirmTitle>
+        <div class="manage__confirm" [class.manage__confirm--danger]="action.danger">
+          <h3 class="manage__confirm-title" id="manage-confirm-title" tabindex="-1" #confirmTitle>
             {{ action.label }}
           </h3>
-          <p class="dialog__text">{{ action.confirm }}</p>
-          <div class="dialog__actions">
+          <p class="manage__confirm-text">{{ action.confirm }}</p>
+          <div class="manage__confirm-actions">
             <button
               type="button"
               class="btn btn--secondary"
@@ -215,10 +219,10 @@ interface ActionDef {
         }
       }
 
-      <div class="dialog__actions">
+      <ng-container ngProjectAs="[dialogFooter]">
         <button type="button" class="btn btn--secondary" (click)="ref.close()">Fermer</button>
-      </div>
-    </div>
+      </ng-container>
+    </kp-dialog-shell>
   `,
 })
 export class ManageAdminDialog {
@@ -230,6 +234,7 @@ export class ManageAdminDialog {
 
   readonly admin = this.data.admin;
   readonly name = fullName(this.admin.firstName, this.admin.lastName);
+  readonly initials = initials(this.admin.firstName, this.admin.lastName);
   readonly statusLabels = ADMIN_STATUS_LABELS;
   readonly statusVariant = adminStatusVariant;
   readonly formatDate = formatDate;
