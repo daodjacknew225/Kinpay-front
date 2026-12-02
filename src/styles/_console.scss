@@ -1,6 +1,6 @@
 // Finition de la console d'administration (D26) : relief doux, dans l'esprit des fenêtres.
-// Tout est limité à la zone de contenu (.admin-main) et aux fenêtres (overlay du CDK) :
-// les pages de connexion gardent leur style d'origine.
+// Limité à la zone de contenu (.admin-main), aux fenêtres (overlay du CDK)
+// et aux pages d'accès (.auth : connexion, mot de passe).
 
 $soft-shadow:
   0 1px 2px rgba(11, 31, 68, 0.04),
@@ -232,9 +232,10 @@ $soft-shadow-hover:
   }
 }
 
-// ── Boutons et champs : console et fenêtres ───────────────────
+// ── Boutons et champs : console, fenêtres et pages d'accès ────
 .admin-main,
-.cdk-overlay-container {
+.cdk-overlay-container,
+.auth {
   .btn {
     border-radius: 10px;
     transition:
@@ -305,7 +306,38 @@ $soft-shadow-hover:
 
 @media (prefers-reduced-motion: reduce) {
   .admin-main .btn--primary:hover:not(:disabled),
-  .cdk-overlay-container .btn--primary:hover:not(:disabled) {
+  .cdk-overlay-container .btn--primary:hover:not(:disabled),
+  .auth .btn--primary:hover:not(:disabled) {
     transform: none;
+  }
+}
+
+// ── Pages d'accès : alertes et liens dans la carte ────────────
+.auth {
+  .alert {
+    border-radius: 12px;
+    padding: 12px 14px;
+    border-left: 4px solid transparent;
+
+    &--error {
+      border-left-color: var(--danger-strong);
+    }
+
+    &--success {
+      border-left-color: var(--success-btn);
+    }
+
+    &--info {
+      border-left-color: var(--primary);
+    }
+  }
+
+  .btn--xl {
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .input--lg {
+    height: 46px;
   }
 }
