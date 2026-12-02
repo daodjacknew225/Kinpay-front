@@ -48,7 +48,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: 'Paramètres',
     items: [
       {
-        label: 'Devises, taux et frais',
+        label: 'Devises',
         path: '/admin/parametres',
         icon: 'coins',
         screens: ['CURRENCIES', 'FEES'],

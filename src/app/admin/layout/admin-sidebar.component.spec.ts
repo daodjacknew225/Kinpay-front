@@ -39,7 +39,7 @@ describe('AdminSidebarComponent', () => {
       'Tableau de bord',
       'Clients, agents, marchands',
       'Validation KYC',
-      'Devises, taux et frais',
+      'Devises',
       'Modules',
       'Administrateurs',
       'Rôles et permissions',
