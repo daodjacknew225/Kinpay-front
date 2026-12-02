@@ -24,6 +24,7 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { adminStatusVariant, invitationExpired, invitationLabel } from './admin-display';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 export interface ManageAdminData {
   admin: AdminDto;
@@ -54,7 +55,7 @@ interface ActionDef {
  */
 @Component({
   selector: 'kp-manage-admin-dialog',
-  imports: [ReactiveFormsModule, BadgeComponent],
+  imports: [ReactiveFormsModule, BadgeComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './manage-admin.dialog.scss',
   template: `
@@ -120,6 +121,7 @@ interface ActionDef {
               Retour
             </button>
             <button
+              [attr.aria-busy]="busy() || null"
               type="button"
               class="btn"
               [class.btn--danger]="action.danger"
@@ -127,6 +129,9 @@ interface ActionDef {
               [disabled]="busy()"
               (click)="run(action)"
             >
+              @if (busy()) {
+                <kp-spinner />
+              }
               {{ busy() ? 'Patientez…' : action.confirmLabel }}
             </button>
           </div>
@@ -170,10 +175,14 @@ interface ActionDef {
             </div>
             <div class="manage__form-actions">
               <button
+                [attr.aria-busy]="busy() || null"
                 type="submit"
                 class="btn btn--primary btn--sm"
                 [disabled]="!dirty() || busy()"
               >
+                @if (busy()) {
+                  <kp-spinner />
+                }
                 {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}
               </button>
             </div>
@@ -191,8 +200,12 @@ interface ActionDef {
                     class="btn btn--secondary btn--sm"
                     [class.manage__danger]="action.danger"
                     [disabled]="busy()"
+                    [attr.aria-busy]="running() === action.key || null"
                     (click)="start(action)"
                   >
+                    @if (running() === action.key) {
+                      <kp-spinner />
+                    }
                     {{ action.label }}
                   </button>
                 </li>
@@ -252,6 +265,8 @@ export class ManageAdminDialog {
   });
 
   readonly busy = signal(false);
+  /** Action immédiate en cours (roue de chargement sur son bouton). */
+  readonly running = signal<ActionKey | null>(null);
   readonly error = signal<string | null>(null);
   readonly confirming = signal<ActionDef | null>(null);
 
@@ -291,6 +306,7 @@ export class ManageAdminDialog {
   async run(action: ActionDef): Promise<void> {
     const id = this.admin.id;
     const email = this.admin.email;
+    this.running.set(action.key);
     await this.execute(async () => {
       switch (action.key) {
         case 'resend':
@@ -328,6 +344,7 @@ export class ManageAdminDialog {
       this.confirming.set(null);
     } finally {
       this.busy.set(false);
+      this.running.set(null);
     }
   }
 

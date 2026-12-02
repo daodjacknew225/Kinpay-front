@@ -6,6 +6,7 @@ import { toApiError } from '../../core/api/api-error';
 import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/password-validator';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /**
  * Choix d'un nouveau mot de passe depuis le lien de réinitialisation reçu par e-mail :
@@ -14,7 +15,13 @@ import { AuthShellComponent } from './auth-shell.component';
  */
 @Component({
   selector: 'kp-set-password-page',
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, PasswordToggleComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthShellComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.scss',
   template: `
@@ -81,10 +88,14 @@ import { AuthShellComponent } from './auth-shell.component';
         </div>
 
         <button
+          [attr.aria-busy]="submitting() || null"
           type="submit"
           class="btn btn--primary btn--xl btn--block"
           [disabled]="submitting() || !token()"
         >
+          @if (submitting()) {
+            <kp-spinner />
+          }
           {{ submitting() ? 'Enregistrement…' : action() }}
         </button>
         <div class="auth-form__links">

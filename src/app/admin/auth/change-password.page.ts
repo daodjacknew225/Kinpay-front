@@ -7,11 +7,12 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/password-validator';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /** /admin/mot-de-passe — changement de mot de passe (obligatoire à la première connexion du Super Admin initial). */
 @Component({
   selector: 'kp-change-password-page',
-  imports: [ReactiveFormsModule, AuthShellComponent, PasswordToggleComponent],
+  imports: [ReactiveFormsModule, AuthShellComponent, PasswordToggleComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.scss',
   template: `
@@ -95,7 +96,15 @@ import { AuthShellComponent } from './auth-shell.component';
           }
         </div>
 
-        <button type="submit" class="btn btn--primary btn--xl btn--block" [disabled]="submitting()">
+        <button
+          [attr.aria-busy]="submitting() || null"
+          type="submit"
+          class="btn btn--primary btn--xl btn--block"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            <kp-spinner />
+          }
           {{ submitting() ? 'Enregistrement…' : 'Enregistrer le mot de passe' }}
         </button>
         <div class="auth-form__links">

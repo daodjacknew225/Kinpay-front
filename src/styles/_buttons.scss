@@ -26,6 +26,12 @@
     cursor: not-allowed;
   }
 
+  // En cours d'envoi : roue de chargement dans le bouton, sans l'effet « désactivé »
+  &[aria-busy='true'] {
+    opacity: 0.85;
+    cursor: progress;
+  }
+
   &--primary {
     background: var(--primary);
     border-color: var(--primary);

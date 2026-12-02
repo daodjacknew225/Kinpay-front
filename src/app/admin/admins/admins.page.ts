@@ -34,6 +34,7 @@ import { InviteAdminDialog } from './invite-admin.dialog';
 import type { InviteAdminData } from './invite-admin.dialog';
 import { ManageAdminDialog } from './manage-admin.dialog';
 import type { ManageAdminData } from './manage-admin.dialog';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -43,7 +44,7 @@ const SEARCH_DELAY_MS = 300;
  */
 @Component({
   selector: 'kp-admins-page',
-  imports: [PageHeaderComponent, BadgeComponent, FormsModule],
+  imports: [PageHeaderComponent, BadgeComponent, FormsModule, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admins.page.html',
   styleUrl: './admins.page.scss',

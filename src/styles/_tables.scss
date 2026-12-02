@@ -16,6 +16,12 @@
   border-collapse: collapse;
   font-size: 14px;
 
+  // Mise à jour en cours (filtres, page suivante) : les lignes affichées passent au second plan
+  &[aria-busy='true'] tbody {
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+
   thead tr {
     text-align: left;
     color: var(--text-muted);

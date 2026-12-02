@@ -5,6 +5,7 @@ import { CURRENCY_CODE_PATTERN } from '../../domain';
 import type { CurrencyDto, UpdateCurrencyInput } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: CurrencyDto };
 
@@ -14,7 +15,7 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
  */
 @Component({
   selector: 'kp-currency-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -94,7 +95,15 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
 
       <div class="dialog__actions">
         <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
-        <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+        <button
+          [attr.aria-busy]="submitting() || null"
+          type="submit"
+          class="btn btn--primary"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            <kp-spinner />
+          }
           {{ submitting() ? 'Enregistrement…' : current ? 'Enregistrer' : 'Ajouter la devise' }}
         </button>
       </div>

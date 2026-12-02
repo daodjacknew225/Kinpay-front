@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthShellComponent } from './auth-shell.component';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /** /admin/mot-de-passe-oublie — envoie un lien de réinitialisation (réponse identique que l'adresse existe ou non). */
 @Component({
   selector: 'kp-forgot-password-page',
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.scss',
   template: `
@@ -40,7 +41,15 @@ import { AuthShellComponent } from './auth-shell.component';
           />
         </div>
 
-        <button type="submit" class="btn btn--primary btn--xl btn--block" [disabled]="submitting()">
+        <button
+          [attr.aria-busy]="submitting() || null"
+          type="submit"
+          class="btn btn--primary btn--xl btn--block"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            <kp-spinner />
+          }
           {{ submitting() ? 'Envoi…' : 'Envoyer le lien' }}
         </button>
         <div class="auth-form__links">

@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import type { AdminDto, RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 export interface InviteAdminData {
   /** Rôles proposés (sans Super Admin si l'auteur n'est pas Super Admin). */
@@ -15,7 +16,7 @@ export interface InviteAdminData {
 /** Fenêtre « Inviter un administrateur » : e-mail avec un mot de passe temporaire valable 48 h (D22). */
 @Component({
   selector: 'kp-invite-admin-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -61,7 +62,15 @@ export interface InviteAdminData {
       </div>
       <div class="dialog__actions">
         <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
-        <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+        <button
+          [attr.aria-busy]="submitting() || null"
+          type="submit"
+          class="btn btn--primary"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            <kp-spinner />
+          }
           {{ submitting() ? 'Envoi…' : "Envoyer l'invitation" }}
         </button>
       </div>

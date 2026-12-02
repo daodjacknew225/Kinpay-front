@@ -5,11 +5,18 @@ import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /** /admin/connexion — maquette Login.dc.html (sans double authentification). */
 @Component({
   selector: 'kp-login-page',
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, PasswordToggleComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthShellComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.page.html',
   styleUrl: './auth-form.scss',

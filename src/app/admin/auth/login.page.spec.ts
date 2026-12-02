@@ -106,4 +106,25 @@ describe('LoginPage', () => {
     expect(input.type).toBe('password');
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('affiche une roue de chargement dans le bouton pendant la connexion', async () => {
+    const { el, http, type, submit, settle } = await setup();
+    type('#email', 'c.kalume@kinpay.cd');
+    type('#pwd', 'Kinshasa-2026');
+    await submit();
+    const button = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.querySelector('kp-spinner')).not.toBeNull();
+    expect(button.textContent).toContain('Connexion…');
+
+    http
+      .expectOne('/api/admin/auth/login')
+      .flush(
+        { error: { code: 'INVALID_CREDENTIALS', message: 'Identifiants incorrects.' } },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await settle();
+    expect(button.getAttribute('aria-busy')).toBeNull();
+    expect(button.querySelector('kp-spinner')).toBeNull();
+  });
 });

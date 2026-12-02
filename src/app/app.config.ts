@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { loadingInterceptor } from './core/loading/loading.interceptor';
 import { reloadOnStaleChunk } from './core/util/stale-chunk';
 
 registerLocaleData(localeFr);
@@ -25,7 +26,7 @@ export const appConfig: ApplicationConfig = {
       // Onglet ouvert avant un déploiement : recharge au lieu d'un écran blanc
       withNavigationErrorHandler((error) => void reloadOnStaleChunk(error)),
     ),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([loadingInterceptor, authInterceptor])),
     { provide: LOCALE_ID, useValue: 'fr' },
   ],
 };

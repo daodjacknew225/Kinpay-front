@@ -39,6 +39,7 @@ import type { CurrencyDialogData } from './currency.dialog';
 import type { SettingChange } from './confirm-settings.dialog';
 import { decimalError, displayDecimal, fromInput, sameDecimal, toInput } from './settings-values';
 import type { DecimalKind } from './settings-values';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 export type FeeField = 'fixed' | 'percent' | 'min' | 'max';
 export type LimitField = 'perTransaction' | 'perDay' | 'maxBalance';
@@ -70,7 +71,7 @@ export const limitInputId = (level: number, cur: string, field: LimitField) =>
  */
 @Component({
   selector: 'kp-settings-page',
-  imports: [PageHeaderComponent, BadgeComponent, NgTemplateOutlet],
+  imports: [PageHeaderComponent, BadgeComponent, NgTemplateOutlet, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',

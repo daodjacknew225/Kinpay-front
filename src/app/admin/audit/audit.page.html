@@ -2,7 +2,16 @@
   title="Journal d'audit"
   subtitle="Toutes les actions des administrateurs · ne peut être ni modifié ni supprimé"
 >
-  <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportCsv()">
+  <button
+    [attr.aria-busy]="exporting() || null"
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="exporting()"
+    (click)="exportCsv()"
+  >
+    @if (exporting()) {
+      <kp-spinner />
+    }
     {{ exporting() ? 'Export…' : 'Exporter (CSV)' }}
   </button>
 </kp-page-header>
@@ -86,7 +95,11 @@
         } @empty {
           <tr>
             <td colspan="6" class="table__empty">
-              {{ loading() ? 'Chargement…' : 'Aucune action pour ces filtres.' }}
+              @if (loading()) {
+                <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
+              } @else {
+                Aucune action pour ces filtres.
+              }
             </td>
           </tr>
         }

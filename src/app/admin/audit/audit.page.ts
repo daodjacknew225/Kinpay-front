@@ -7,6 +7,7 @@ import type { AuditFilters } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { saveBlob } from '../../core/util/download';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 type Period = '7d' | 'today' | '30d';
 const PAGE_SIZE = 20;
@@ -20,7 +21,7 @@ function startOfTodayKinshasa(now = new Date()): string {
 /** /admin/audit — maquette Audit.dc.html. Lecture seule : le journal ne peut être ni modifié ni supprimé. */
 @Component({
   selector: 'kp-audit-page',
-  imports: [FormsModule, PageHeaderComponent],
+  imports: [FormsModule, PageHeaderComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit.page.html',
   styleUrl: './audit.page.scss',

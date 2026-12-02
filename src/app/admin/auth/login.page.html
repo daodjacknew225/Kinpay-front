@@ -43,7 +43,15 @@
       </div>
     </div>
 
-    <button type="submit" class="btn btn--primary btn--xl btn--block" [disabled]="submitting()">
+    <button
+      [attr.aria-busy]="submitting() || null"
+      type="submit"
+      class="btn btn--primary btn--xl btn--block"
+      [disabled]="submitting()"
+    >
+      @if (submitting()) {
+        <kp-spinner />
+      }
       {{ submitting() ? 'Connexion…' : 'Se connecter' }}
     </button>
     <p class="auth-form__note">Après 5 essais incorrects, le compte est bloqué 30 minutes.</p>

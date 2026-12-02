@@ -14,11 +14,15 @@
       </button>
     }
     <button
+      [attr.aria-busy]="saving() || null"
       type="button"
       class="btn btn--primary"
       [disabled]="!dirty() || saving()"
       (click)="save()"
     >
+      @if (saving()) {
+        <kp-spinner />
+      }
       {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
     </button>
   }
@@ -36,7 +40,7 @@
     </p>
   }
   @if (loading() && !data()) {
-    <p class="text-muted">Chargement…</p>
+    <p class="loading loading--block"><kp-spinner [size]="24" /> Chargement des paramètres…</p>
   }
 
   @if (data(); as d) {

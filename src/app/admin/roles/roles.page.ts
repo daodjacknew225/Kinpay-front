@@ -16,11 +16,12 @@ import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { NewRoleDialog } from './new-role.dialog';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /** /admin/roles — maquette Roles.dc.html. */
 @Component({
   selector: 'kp-roles-page',
-  imports: [PageHeaderComponent],
+  imports: [PageHeaderComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './roles.page.html',
   styleUrl: './roles.page.scss',

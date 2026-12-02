@@ -22,7 +22,9 @@
   <div class="roles-layout">
     <section class="role-list" aria-label="Rôles">
       @if (loading() && roles().length === 0) {
-        <p class="role-list__empty">Chargement…</p>
+        <p class="role-list__empty">
+          <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
+        </p>
       }
       @for (role of roles(); track role.id) {
         <button
@@ -54,11 +56,15 @@
             </div>
             @if (canEditRoles() && !isSuperAdminRole()) {
               <button
+                [attr.aria-busy]="saving() || null"
                 type="button"
                 class="btn btn--primary"
                 [disabled]="!dirty() || saving()"
                 (click)="save()"
               >
+                @if (saving()) {
+                  <kp-spinner />
+                }
                 {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
               </button>
             }

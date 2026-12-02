@@ -4,11 +4,12 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import type { RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /** Fenêtre « + Nouveau rôle ». */
 @Component({
   selector: 'kp-new-role-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -29,8 +30,16 @@ import { toApiError } from '../../core/api/api-error';
       </div>
       <div class="dialog__actions">
         <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
-        <button type="submit" class="btn btn--primary" [disabled]="submitting()">
-          Créer le rôle
+        <button
+          type="submit"
+          class="btn btn--primary"
+          [disabled]="submitting()"
+          [attr.aria-busy]="submitting() || null"
+        >
+          @if (submitting()) {
+            <kp-spinner />
+          }
+          {{ submitting() ? 'Création…' : 'Créer le rôle' }}
         </button>
       </div>
     </form>

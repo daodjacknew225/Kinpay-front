@@ -126,7 +126,7 @@
           <tr>
             <td colspan="6" class="table__empty">
               @if (loading()) {
-                Chargement…
+                <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
               } @else if (filtered()) {
                 Aucun administrateur pour ces filtres.
                 <button type="button" class="link-button" (click)="resetFilters()">

@@ -113,3 +113,22 @@ p {
     color: var(--primary-hover);
   }
 }
+
+// Roue de chargement suivie de son texte (shared/ui/spinner.component.ts)
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+
+  kp-spinner {
+    color: var(--primary);
+  }
+
+  &--block {
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+    font-size: 15px;
+  }
+}
