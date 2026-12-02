@@ -5,6 +5,7 @@ import type {
   AdminStatus,
   AuditListResponse,
   AuditType,
+  CreateCurrencyInput,
   CreateExchangeRateInput,
   CreateRoleInput,
   CurrencyCode,
@@ -14,6 +15,7 @@ import type {
   RoleDto,
   SettingsResponse,
   UpdateAdminInput,
+  UpdateCurrencyInput,
   UpdateFeesInput,
   UpdateLimitsInput,
 } from '../../domain';
@@ -127,9 +129,14 @@ export class AdminApi {
     return firstValueFrom(this.http.get<SettingsResponse>('/api/admin/settings'));
   }
 
-  setCurrencyActive(code: CurrencyCode, isActive: boolean) {
+  createCurrency(input: CreateCurrencyInput) {
+    return firstValueFrom(this.http.post<void>('/api/admin/settings/currencies', input));
+  }
+
+  /** Nom, symbole ou état d'une devise ; le code ne change jamais (D25). */
+  updateCurrency(code: CurrencyCode, input: UpdateCurrencyInput) {
     return firstValueFrom(
-      this.http.put<void>(`/api/admin/settings/currencies/${code}`, { isActive }),
+      this.http.patch<void>(`/api/admin/settings/currencies/${encodeURIComponent(code)}`, input),
     );
   }
 

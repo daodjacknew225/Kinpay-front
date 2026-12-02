@@ -28,9 +28,9 @@ describe('Saisie des montants (écran Paramètres)', () => {
   });
 
   it('affiche les valeurs en français', () => {
-    expect(displayDecimal('2500', 'amount', 'CDF')).toMatch(/^2\s500 FC$/);
+    expect(displayDecimal('2500', 'amount', 'FC')).toMatch(/^2\s500 FC$/);
     expect(displayDecimal('1.5', 'percent')).toBe('1,5 %');
-    expect(displayDecimal(null, 'amount', 'USD')).toBe('—');
+    expect(displayDecimal(null, 'amount', '$')).toBe('—');
     expect(displayDecimal('2850.125', 'rate')).toMatch(/^2\s850,125$/);
   });
 });

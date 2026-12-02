@@ -12,6 +12,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  DEFAULT_CURRENCY,
   FEE_OPERATIONS,
   FEE_OPERATION_LABELS,
   FEE_PAYER_LABELS,
@@ -21,6 +22,7 @@ import {
 } from '../../domain';
 import type {
   CurrencyCode,
+  CurrencyDto,
   FeeDto,
   FeeOperation,
   KycLimitDto,
@@ -32,6 +34,8 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ConfirmSettingsDialog } from './confirm-settings.dialog';
+import { CurrencyDialog } from './currency.dialog';
+import type { CurrencyDialogData } from './currency.dialog';
 import type { SettingChange } from './confirm-settings.dialog';
 import { decimalError, displayDecimal, fromInput, sameDecimal, toInput } from './settings-values';
 import type { DecimalKind } from './settings-values';
@@ -96,15 +100,14 @@ export class SettingsPage {
   readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   // Brouillons : valeurs saisies, comparées aux valeurs enregistrées
-  readonly currencyDraft = signal<Record<string, boolean>>({});
   readonly rateBuy = signal('');
   readonly rateSell = signal('');
   readonly feeDraft = signal<Draft<FeeField>>({});
   readonly limitDraft = signal<Draft<LimitField>>({});
   readonly moduleDraft = signal<Record<string, boolean>>({});
 
-  readonly feeCurrency = signal<CurrencyCode>('CDF');
-  readonly limitCurrency = signal<CurrencyCode>('CDF');
+  readonly feeCurrency = signal<CurrencyCode>(DEFAULT_CURRENCY);
+  readonly limitCurrency = signal<CurrencyCode>(DEFAULT_CURRENCY);
 
   readonly canEditCurrencies = computed(() => this.store.can('CURRENCIES', 'EDIT'));
   readonly canEditFees = computed(() => this.store.can('FEES', 'EDIT'));
@@ -116,9 +119,17 @@ export class SettingsPage {
   /** Devises proposées dans les sélecteurs des frais et plafonds : celles qui sont actives. */
   readonly activeCurrencies = computed<CurrencyCode[]>(() => {
     const list = this.data()?.currencies;
-    if (!list) return ['CDF', 'USD'];
+    if (!list) return [DEFAULT_CURRENCY];
     return list.filter((c) => c.isActive).map((c) => c.code);
   });
+
+  /** Symbole d'une devise (« FC », « $ », « € »), pour l'affichage des montants. */
+  private readonly symbols = computed(
+    () => new Map((this.data()?.currencies ?? []).map((c) => [c.code, c.symbol])),
+  );
+  symbolOf(code: CurrencyCode): string {
+    return this.symbols().get(code) ?? code;
+  }
 
   readonly feeRows = computed(() => this.rowsFor(this.data()?.fees, this.feeCurrency()));
   readonly limitRows = computed(() =>
@@ -187,18 +198,6 @@ export class SettingsPage {
     if (!data) return [];
     const list: SettingChange[] = [];
 
-    for (const c of data.currencies ?? []) {
-      const next = this.currencyDraft()[c.code];
-      if (next !== undefined && next !== c.isActive) {
-        list.push({
-          section: 'Devises',
-          label: `${c.code} · ${c.name}`,
-          before: c.isActive ? 'Active' : 'Désactivée',
-          after: next ? 'Active' : 'Désactivée',
-        });
-      }
-    }
-
     if (this.rateChanged()) {
       const current = data.exchangeRate?.current ?? null;
       const show = (v: string | null) => displayDecimal(v, 'rate');
@@ -227,8 +226,8 @@ export class SettingsPage {
           list.push({
             section: `Grille de frais (${fee.currency})`,
             label: `${FEE_OPERATION_LABELS[fee.operation]} · ${f.label}`,
-            before: displayDecimal(fee[f.key], f.kind, fee.currency),
-            after: displayDecimal(next, f.kind, fee.currency),
+            before: displayDecimal(fee[f.key], f.kind, this.symbolOf(fee.currency)),
+            after: displayDecimal(next, f.kind, this.symbolOf(fee.currency)),
           });
         }
       }
@@ -243,8 +242,8 @@ export class SettingsPage {
           list.push({
             section: `Plafonds KYC (${limit.currency})`,
             label: `Niveau ${limit.level} · ${f.label}`,
-            before: displayDecimal(limit[f.key], 'amount', limit.currency),
-            after: displayDecimal(next, 'amount', limit.currency),
+            before: displayDecimal(limit[f.key], 'amount', this.symbolOf(limit.currency)),
+            after: displayDecimal(next, 'amount', this.symbolOf(limit.currency)),
           });
         }
       }
@@ -277,9 +276,15 @@ export class SettingsPage {
     try {
       const data = await this.api.settings();
       this.data.set(data);
-      if (resetDrafts) this.resetDrafts(data);
-      if (!this.activeCurrencies().includes(this.feeCurrency())) this.feeCurrency.set('CDF');
-      if (!this.activeCurrencies().includes(this.limitCurrency())) this.limitCurrency.set('CDF');
+      // Sans réinitialisation, les saisies en cours sont gardées ; seules les nouvelles lignes
+      // (devise ajoutée) reçoivent leurs valeurs.
+      this.resetDrafts(data, !resetDrafts);
+      if (!this.activeCurrencies().includes(this.feeCurrency())) {
+        this.feeCurrency.set(DEFAULT_CURRENCY);
+      }
+      if (!this.activeCurrencies().includes(this.limitCurrency())) {
+        this.limitCurrency.set(DEFAULT_CURRENCY);
+      }
       this.scrollToFragment();
     } catch (err) {
       this.message.set({ kind: 'error', text: toApiError(err).message });
@@ -288,39 +293,52 @@ export class SettingsPage {
     }
   }
 
-  resetDrafts(data: SettingsResponse | null = this.data()): void {
+  /** Brouillons = valeurs enregistrées ; avec onlyMissing, seules les lignes absentes sont ajoutées. */
+  resetDrafts(data: SettingsResponse | null = this.data(), onlyMissing = false): void {
     if (!data) return;
-    this.currencyDraft.set(
-      Object.fromEntries((data.currencies ?? []).map((c) => [c.code, c.isActive])),
-    );
-    this.rateBuy.set(toInput(data.exchangeRate?.current?.buy ?? null));
-    this.rateSell.set(toInput(data.exchangeRate?.current?.sell ?? null));
+    const keep = <T>(fresh: Record<string, T>, current: Record<string, T>) =>
+      onlyMissing ? { ...fresh, ...current } : fresh;
+    if (!onlyMissing) {
+      this.rateBuy.set(toInput(data.exchangeRate?.current?.buy ?? null));
+      this.rateSell.set(toInput(data.exchangeRate?.current?.sell ?? null));
+    }
     this.feeDraft.set(
-      Object.fromEntries(
-        (data.fees ?? []).map((f) => [
-          feeKey(f.operation, f.currency),
-          {
-            fixed: toInput(f.fixed),
-            percent: toInput(f.percent),
-            min: toInput(f.min),
-            max: toInput(f.max),
-          },
-        ]),
+      keep(
+        Object.fromEntries(
+          (data.fees ?? []).map((f) => [
+            feeKey(f.operation, f.currency),
+            {
+              fixed: toInput(f.fixed),
+              percent: toInput(f.percent),
+              min: toInput(f.min),
+              max: toInput(f.max),
+            },
+          ]),
+        ),
+        this.feeDraft(),
       ),
     );
     this.limitDraft.set(
-      Object.fromEntries(
-        (data.limits ?? []).map((l) => [
-          limitKey(l.level, l.currency),
-          {
-            perTransaction: toInput(l.perTransaction),
-            perDay: toInput(l.perDay),
-            maxBalance: toInput(l.maxBalance),
-          },
-        ]),
+      keep(
+        Object.fromEntries(
+          (data.limits ?? []).map((l) => [
+            limitKey(l.level, l.currency),
+            {
+              perTransaction: toInput(l.perTransaction),
+              perDay: toInput(l.perDay),
+              maxBalance: toInput(l.maxBalance),
+            },
+          ]),
+        ),
+        this.limitDraft(),
       ),
     );
-    this.moduleDraft.set(Object.fromEntries((data.modules ?? []).map((m) => [m.key, m.enabled])));
+    this.moduleDraft.set(
+      keep(
+        Object.fromEntries((data.modules ?? []).map((m) => [m.key, m.enabled])),
+        this.moduleDraft(),
+      ),
+    );
   }
 
   /** Lien « Modules » du menu : /admin/parametres#modules, une fois la section affichée. */
@@ -354,11 +372,6 @@ export class SettingsPage {
     this.message.set(null);
   }
 
-  setCurrency(code: string, active: boolean): void {
-    this.currencyDraft.update((d) => ({ ...d, [code]: active }));
-    this.message.set(null);
-  }
-
   setModule(key: string, enabled: boolean): void {
     this.moduleDraft.update((d) => ({ ...d, [key]: enabled }));
     this.message.set(null);
@@ -376,6 +389,28 @@ export class SettingsPage {
       !sameDecimal(current?.buy ?? null, fromInput(this.rateBuy())) ||
       !sameDecimal(current?.sell ?? null, fromInput(this.rateSell()))
     );
+  }
+
+  // ── Devises (enregistrées tout de suite, par leur propre fenêtre) ──
+
+  async addCurrency(): Promise<void> {
+    await this.openCurrencyDialog({ mode: 'create' });
+  }
+
+  async editCurrency(currency: CurrencyDto): Promise<void> {
+    await this.openCurrencyDialog({ mode: 'edit', currency });
+  }
+
+  private async openCurrencyDialog(data: CurrencyDialogData): Promise<void> {
+    const ref = this.dialog.open<string, CurrencyDialogData>(CurrencyDialog, {
+      data,
+      panelClass: 'kp-dialog-panel',
+      ariaLabelledBy: 'currency-title',
+    });
+    const result = await firstValueFrom(ref.closed);
+    if (!result) return;
+    await this.load(false);
+    this.message.set({ kind: 'success', text: result });
   }
 
   // ── Enregistrement ──────────────────────────────────────────
@@ -431,7 +466,7 @@ export class SettingsPage {
       });
     }
 
-    for (const currency of ['CDF', 'USD'] as CurrencyCode[]) {
+    for (const currency of (data.currencies ?? []).map((c) => c.code)) {
       const fees = (data.fees ?? [])
         .filter((f) => f.currency === currency)
         .map((f) => {
@@ -470,17 +505,11 @@ export class SettingsPage {
       const next = this.moduleDraft()[m.key];
       if (next !== undefined && next !== m.enabled) await this.api.setModuleEnabled(m.key, next);
     }
-
-    // En dernier : désactiver une devise bloque ensuite la modification de ses frais.
-    for (const c of data.currencies ?? []) {
-      const next = this.currencyDraft()[c.code];
-      if (next !== undefined && next !== c.isActive) await this.api.setCurrencyActive(c.code, next);
-    }
   }
 
   /** Place le focus sur une case en erreur (en affichant la bonne devise au besoin). */
   private focusField(id: string): void {
-    const match = /^(fee|limit)-.+-(CDF|USD)-/.exec(id);
+    const match = /^(fee|limit)-.+-([A-Z]{3})-/.exec(id);
     if (match?.[1] === 'fee') this.feeCurrency.set(match[2] as CurrencyCode);
     if (match?.[1] === 'limit') this.limitCurrency.set(match[2] as CurrencyCode);
     afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });

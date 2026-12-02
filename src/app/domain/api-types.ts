@@ -27,5 +27,7 @@ export type FeeDto = Schemas['Fee'];
 export type KycLimitDto = Schemas['KycLimit'];
 export type ModuleDto = Schemas['Module'];
 export type CreateExchangeRateInput = Schemas['CreateExchangeRateInput'];
+export type CreateCurrencyInput = Schemas['CreateCurrencyInput'];
+export type UpdateCurrencyInput = Schemas['UpdateCurrencyInput'];
 export type UpdateFeesInput = Schemas['UpdateFeesInput'];
 export type UpdateLimitsInput = Schemas['UpdateLimitsInput'];

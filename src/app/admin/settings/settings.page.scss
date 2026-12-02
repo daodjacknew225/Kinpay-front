@@ -115,7 +115,11 @@
   &__state {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+  }
+
+  &__item.is-inactive > span:first-child {
+    color: var(--text-muted);
   }
 }
 

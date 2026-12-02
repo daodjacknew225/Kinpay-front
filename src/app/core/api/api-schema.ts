@@ -711,6 +711,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings/currencies': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ajoute une devise (active, frais et plafonds KYC à définir, sans taux de change) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateCurrencyInput'];
+        };
+      };
+      responses: {
+        /** @description Devise ajoutée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/currencies/{code}': {
     parameters: {
       query?: never;
@@ -719,8 +759,16 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Active ou désactive une devise (la devise par défaut reste toujours active) */
-    put: {
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Modifie le nom, le symbole ou l'état d'une devise (le code ne change pas)
+     * @description La devise par défaut (CDF) reste toujours active. Une devise n'est jamais supprimée.
+     */
+    patch: {
       parameters: {
         query?: never;
         header?: never;
@@ -731,9 +779,7 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': {
-            isActive: boolean;
-          };
+          'application/json': components['schemas']['UpdateCurrencyInput'];
         };
       };
       responses: {
@@ -744,15 +790,11 @@ export interface paths {
           };
           content?: never;
         };
+        400: components['responses']['ValidationError'];
         404: components['responses']['Error'];
         409: components['responses']['Error'];
       };
     };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   '/admin/settings/exchange-rates': {
@@ -1283,8 +1325,11 @@ export interface components {
     };
     /** @enum {string} */
     AdminStatus: 'ACTIVE' | 'INVITED' | 'DISABLED';
-    /** @enum {string} */
-    CurrencyCode: 'CDF' | 'USD';
+    /**
+     * @description Code ISO 4217 à 3 lettres (CDF, USD, EUR…)
+     * @example CDF
+     */
+    CurrencyCode: string;
     /**
      * @description Nombre décimal en chaîne (« 2850.5 »). La virgule est acceptée en entrée.
      * @example 2850.5
@@ -1399,6 +1444,17 @@ export interface components {
     UpdateLimitsInput: {
       currency: components['schemas']['CurrencyCode'];
       limits: components['schemas']['LimitRowInput'][];
+    };
+    CreateCurrencyInput: {
+      code: components['schemas']['CurrencyCode'];
+      name: string;
+      symbol: string;
+    };
+    /** @description Au moins un champ */
+    UpdateCurrencyInput: {
+      name?: string;
+      symbol?: string;
+      isActive?: boolean;
     };
   };
   responses: {

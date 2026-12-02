@@ -1,5 +1,4 @@
 import { formatNumber } from '../../domain';
-import type { CurrencyCode } from '../../domain';
 
 /**
  * Saisie des montants, taux et pourcentages de l'écran Paramètres.
@@ -49,17 +48,12 @@ export function sameDecimal(a: string | null, b: string | null): boolean {
 }
 
 /** Affichage dans la confirmation : « 2 500 FC », « 1,5 % », « 2 850,5 », « — ». */
-export function displayDecimal(
-  value: string | null,
-  kind: DecimalKind,
-  currency?: CurrencyCode,
-): string {
+export function displayDecimal(value: string | null, kind: DecimalKind, symbol?: string): string {
   if (value === null) return '—';
   const n = Number(value);
   if (kind === 'percent') return `${formatNumber(n)} %`;
   if (kind === 'rate') {
     return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 6 }).format(n);
   }
-  const symbol = currency === 'USD' ? '$' : currency === 'CDF' ? 'FC' : '';
   return `${formatNumber(n)}${symbol ? ` ${symbol}` : ''}`;
 }

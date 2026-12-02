@@ -44,42 +44,46 @@
       <div class="settings__row">
         <!-- Devises -->
         <section class="card card--roomy settings__half" aria-labelledby="currencies-title">
-          <h2 class="card__title card__title--lg" id="currencies-title">Devises actives</h2>
+          <div class="card__head settings__head">
+            <h2 class="card__title card__title--lg" id="currencies-title">Devises</h2>
+            @if (canEditCurrencies()) {
+              <button type="button" class="btn btn--secondary btn--sm" (click)="addCurrency()">
+                + Ajouter une devise
+              </button>
+            }
+          </div>
           <ul class="currency-list">
             @for (c of d.currencies; track c.code) {
-              <li class="currency-list__item">
+              <li class="currency-list__item" [class.is-inactive]="!c.isActive">
                 <span
                   ><strong>{{ c.code }}</strong> · {{ c.name }} · {{ c.symbol }}</span
                 >
-                @if (c.isDefault) {
-                  <kp-badge variant="info">Par défaut</kp-badge>
-                } @else {
-                  <span class="currency-list__state">
-                    <kp-badge [variant]="currencyDraft()[c.code] ? 'success' : 'neutral'">{{
-                      currencyDraft()[c.code] ? 'Active' : 'Désactivée'
+                <span class="currency-list__state">
+                  @if (c.isDefault) {
+                    <kp-badge variant="info">Par défaut</kp-badge>
+                  } @else {
+                    <kp-badge [variant]="c.isActive ? 'success' : 'neutral'">{{
+                      c.isActive ? 'Active' : 'Désactivée'
                     }}</kp-badge>
-                    @if (canEditCurrencies()) {
-                      <label class="switch">
-                        <input
-                          type="checkbox"
-                          class="checkbox"
-                          [checked]="currencyDraft()[c.code]"
-                          (change)="setCurrency(c.code, $any($event.target).checked)"
-                        />
-                        <span class="visually-hidden">{{ c.code }} active</span>
-                      </label>
-                    }
-                  </span>
-                }
+                  }
+                  @if (canEditCurrencies()) {
+                    <button
+                      type="button"
+                      class="link-button"
+                      [attr.aria-label]="'Modifier la devise ' + c.code"
+                      (click)="editCurrency(c)"
+                    >
+                      Modifier
+                    </button>
+                  }
+                </span>
               </li>
             }
           </ul>
-          @if (canEditCurrencies()) {
-            <p class="settings__hint">
-              Une devise désactivée disparaît des frais et des plafonds. La devise par défaut reste
-              toujours active.
-            </p>
-          }
+          <p class="settings__hint">
+            Une devise désactivée disparaît des frais et des plafonds. CDF, devise par défaut, reste
+            toujours active. Une devise n'est jamais supprimée.
+          </p>
         </section>
 
         <!-- Taux de change -->
