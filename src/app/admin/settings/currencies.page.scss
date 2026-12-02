@@ -93,23 +93,22 @@
     color: var(--text-muted);
   }
 
-  &__footer {
+  &__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     margin-top: auto;
-    padding-top: 14px;
-    border-top: 1px solid var(--divider);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+
+    // Option seule sur sa ligne : toute la largeur
+    > .option:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
 
-  &__meta {
-    font-size: 13px;
+  &__hint {
+    margin: -6px 0 0;
+    font-size: 12px;
     color: var(--text-muted);
-
-    strong {
-      color: var(--text);
-    }
   }
 
   // Devise par défaut : pastille en dégradé, liseré bleu
@@ -199,5 +198,145 @@
 @media (prefers-reduced-motion: reduce) {
   .currency-card:hover {
     transform: none;
+  }
+}
+
+// Options d'une carte (Modifier, Taux & Frais, Plafonds KYC)
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  kp-icon {
+    color: var(--primary);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: rgba(29, 91, 214, 0.45);
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    kp-icon {
+      color: var(--text-muted);
+    }
+  }
+}
+
+// Interrupteur Activer / Désactiver
+.switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  cursor: pointer;
+
+  &.is-locked {
+    cursor: default;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 13.5px;
+
+    small {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  }
+
+  // Case native invisible mais focusable : la piste et le curseur la représentent
+  &__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  &__track {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: #c9d2e1;
+    transition: background-color 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(11, 31, 68, 0.3);
+    transition: transform 0.18s;
+  }
+
+  &__busy {
+    position: absolute;
+    z-index: 1;
+    color: var(--primary);
+  }
+
+  &__input:checked + &__track {
+    background: linear-gradient(135deg, #2c6ae6 0%, var(--primary) 100%);
+  }
+
+  &__input:checked + &__track &__thumb {
+    transform: translateX(18px);
+  }
+
+  &__input:focus-visible + &__track {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &__input:disabled + &__track {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch__thumb,
+  .switch__track {
+    transition: none;
   }
 }

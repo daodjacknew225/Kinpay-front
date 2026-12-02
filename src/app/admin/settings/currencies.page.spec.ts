@@ -85,4 +85,58 @@ describe('CurrenciesPage', () => {
     expect(el.querySelector('[aria-label^="Modifier la devise"]')).toBeNull();
     expect(el.querySelector('kp-page-header button')).toBeNull();
   });
+
+  it('options par carte : Modifier, Taux & Frais, Plafonds KYC (désactivée : Modifier seul)', async () => {
+    const { el } = await setup(['CURRENCIES:VIEW', 'CURRENCIES:EDIT', 'FEES:VIEW', 'FEES:EDIT']);
+    const [cdf, eur] = [...el.querySelectorAll('.currency-card')];
+    const options = (card: Element) =>
+      [...card.querySelectorAll<HTMLButtonElement>('.option')].map((b) => [
+        b.textContent?.trim(),
+        b.disabled,
+      ]);
+    expect(options(cdf!)).toEqual([
+      ['Modifier', false],
+      ['Taux & Frais', false],
+      ['Plafonds KYC', false],
+    ]);
+    expect(options(eur!)).toEqual([
+      ['Modifier', false],
+      ['Taux & Frais', true],
+      ['Plafonds KYC', true],
+    ]);
+    expect(eur!.textContent).toContain('Réactivez la devise');
+  });
+
+  it('interrupteur : CDF verrouillé, réactiver EUR est immédiat', async () => {
+    const { el, http, settle } = await setup();
+    const switches = [...el.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
+    expect(switches[0]!.disabled).toBe(true);
+    expect(switches[0]!.checked).toBe(true);
+
+    switches[1]!.click();
+    await settle();
+    const req = http.expectOne('/api/admin/settings/currencies/EUR');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ isActive: true });
+    req.flush(null);
+    await settle();
+    http.expectOne('/api/admin/settings').flush(settings());
+    await settle();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Devise EUR activée');
+  });
+
+  it('désactiver demande une confirmation ; Annuler laisse la devise active', async () => {
+    const { el, http, settle } = await setup();
+    const usd = [...el.querySelectorAll<HTMLInputElement>('input[role="switch"]')][2]!;
+    usd.click();
+    await settle();
+    const dialog = document.querySelector('kp-confirm-dialog')!;
+    expect(dialog.textContent).toContain('Désactiver USD ?');
+    [...dialog.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Annuler')!
+      .click();
+    await settle();
+    expect(usd.checked).toBe(true);
+    http.verify();
+  });
 });

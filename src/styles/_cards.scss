@@ -82,6 +82,10 @@
   width: min(600px, calc(100vw - 32px));
 }
 
+.kp-dialog-panel--xl {
+  width: min(880px, calc(100vw - 32px));
+}
+
 .dialog {
   padding: 24px;
   display: flex;

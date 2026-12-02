@@ -25,7 +25,7 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
         [title]="current ? 'Modifier la devise ' + current.code : 'Ajouter une devise'"
         [subtitle]="
           current
-            ? 'Le code ne change pas. Le nom, le symbole et l’état restent modifiables.'
+            ? 'Le code ne change pas. Le nom et le symbole restent modifiables. Pour activer ou désactiver la devise, utilisez l’interrupteur de sa carte.'
             : 'La devise est créée active, avec sa grille de frais et ses plafonds KYC à définir. Elle n’a pas de taux de change. Une devise ne peut pas être supprimée, seulement désactivée.'
         "
         icon="currency"
@@ -81,24 +81,6 @@ export type CurrencyDialogData = { mode: 'create' } | { mode: 'edit'; currency: 
             }
           </div>
         </div>
-        @if (current && !current.isDefault) {
-          <label class="dialog-switch">
-            <input type="checkbox" class="checkbox" formControlName="isActive" />
-            <span>
-              <strong>Devise active</strong>
-              <small>Visible dans la grille de frais et les plafonds KYC.</small>
-            </span>
-          </label>
-          @if (deactivating()) {
-            <p class="alert alert--info">
-              Désactivée, la devise disparaît de la grille de frais et des plafonds ; ses valeurs
-              sont conservées et reviennent si vous la réactivez.
-            </p>
-          }
-        }
-        @if (current?.isDefault) {
-          <p class="field__hint">Devise par défaut : elle reste toujours active.</p>
-        }
 
         <ng-container ngProjectAs="[dialogFooter]">
           <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
@@ -132,7 +114,6 @@ export class CurrencyDialog {
     ],
     name: [this.current?.name ?? '', [Validators.required, Validators.minLength(2)]],
     symbol: [this.current?.symbol ?? '', Validators.required],
-    isActive: [this.current?.isActive ?? true],
   });
   private readonly value = signal(this.form.getRawValue());
   readonly nameBefore = computed(() =>
@@ -141,7 +122,6 @@ export class CurrencyDialog {
   readonly symbolBefore = computed(() =>
     this.current && this.value().symbol.trim() !== this.current.symbol ? this.current.symbol : null,
   );
-  readonly deactivating = computed(() => !!this.current?.isActive && !this.value().isActive);
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
@@ -179,20 +159,12 @@ export class CurrencyDialog {
       const input: UpdateCurrencyInput = {};
       if (name !== this.current.name) input.name = name;
       if (symbol !== this.current.symbol) input.symbol = symbol;
-      if (!this.current.isDefault && v.isActive !== this.current.isActive)
-        input.isActive = v.isActive;
       if (Object.keys(input).length === 0) {
         this.error.set('Aucune modification à enregistrer.');
         return;
       }
       await this.api.updateCurrency(this.current.code, input);
-      this.ref.close(
-        input.isActive === false
-          ? `Devise ${this.current.code} désactivée.`
-          : input.isActive === true
-            ? `Devise ${this.current.code} réactivée.`
-            : `Devise ${this.current.code} modifiée.`,
-      );
+      this.ref.close(`Devise ${this.current.code} modifiée.`);
     } catch (err) {
       this.error.set(toApiError(err).message);
     } finally {

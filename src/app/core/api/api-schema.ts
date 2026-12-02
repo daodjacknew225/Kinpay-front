@@ -758,7 +758,33 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * Détail d'une devise (taux vers CDF et historique, frais, plafonds KYC)
+     * @description rate vaut null pour la devise de référence ; fees et limits valent null sans la permission FEES:VIEW.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: components['schemas']['CurrencyCode'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Devise */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CurrencyDetail'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
     put?: never;
     post?: never;
     delete?: never;
@@ -797,6 +823,46 @@ export interface paths {
     };
     trace?: never;
   };
+  '/admin/settings/currencies/{code}/market-rate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Taux du marché 1 {code} → CDF (ExchangeRate-API, mis à jour chaque jour, cache 1 h) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: components['schemas']['CurrencyCode'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Taux du marché */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MarketRate'];
+          };
+        };
+        400: components['responses']['Error'];
+        502: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/exchange-rates': {
     parameters: {
       query?: never;
@@ -807,8 +873,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Nouveau taux USD → CDF (ajouté à l'historique, jamais modifié)
-     * @description Saisie manuelle uniquement pour l'instant (source API refusée). L'achat ne dépasse pas la vente.
+     * Nouveau taux « 1 base → CDF » (ajouté à l'historique, jamais modifié)
+     * @description Toute devise active sauf la devise de référence (CDF). L'achat ne dépasse pas la vente. source API = valeurs reprises du taux du marché.
      */
     post: {
       parameters: {
@@ -1415,13 +1481,14 @@ export interface components {
       modules: components['schemas']['Module'][] | null;
     };
     CreateExchangeRateInput: {
+      base: components['schemas']['CurrencyCode'];
       buy: components['schemas']['Decimal'];
       sell: components['schemas']['Decimal'];
       /**
        * @default MANUAL
        * @enum {string}
        */
-      source: 'MANUAL';
+      source: 'MANUAL' | 'API';
     };
     FeeRowInput: {
       operation: components['schemas']['FeeOperation'];
@@ -1455,6 +1522,26 @@ export interface components {
       name?: string;
       symbol?: string;
       isActive?: boolean;
+    };
+    MarketRate: {
+      base: components['schemas']['CurrencyCode'];
+      quote: components['schemas']['CurrencyCode'];
+      rate: components['schemas']['Decimal'];
+      /** Format: date-time */
+      providerUpdatedAt: string;
+      /** @example ExchangeRate-API */
+      provider: string;
+      providerUrl: string;
+    };
+    CurrencyDetail: {
+      currency: components['schemas']['Currency'];
+      isReference: boolean;
+      rate: {
+        current: components['schemas']['ExchangeRate'] | null;
+        history: components['schemas']['ExchangeRate'][];
+      } | null;
+      fees: components['schemas']['Fee'][] | null;
+      limits: components['schemas']['KycLimit'][] | null;
     };
   };
   responses: {

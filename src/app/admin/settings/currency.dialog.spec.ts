@@ -89,32 +89,9 @@ describe('CurrencyDialog', () => {
     expect(close).toHaveBeenCalledWith('Devise USD modifiée.');
   });
 
-  it('désactive une devise, avec un avertissement', async () => {
-    const { el, http, close, settle, submit } = await setup({ mode: 'edit', currency: USD });
-    const active = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    active.click();
-    await settle();
-    expect(el.textContent).toContain('disparaît de la grille de frais');
-    await submit();
-    const req = http.expectOne('/api/admin/settings/currencies/USD');
-    expect(req.request.body).toEqual({ isActive: false });
-    req.flush(null, { status: 204, statusText: 'No Content' });
-    await settle();
-    expect(close).toHaveBeenCalledWith('Devise USD désactivée.');
-  });
-
-  it('la devise par défaut ne propose pas la désactivation', async () => {
-    const { el } = await setup({
-      mode: 'edit',
-      currency: {
-        code: 'CDF',
-        name: 'Franc congolais',
-        symbol: 'FC',
-        isDefault: true,
-        isActive: true,
-      },
-    });
+  it("ne propose plus l'état (interrupteur sur la carte)", async () => {
+    const { el } = await setup({ mode: 'edit', currency: USD });
     expect(el.querySelector('input[type="checkbox"]')).toBeNull();
-    expect(el.textContent).toContain('elle reste toujours active');
+    expect(el.textContent).toContain('interrupteur de sa carte');
   });
 });

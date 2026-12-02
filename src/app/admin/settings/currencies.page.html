@@ -47,21 +47,70 @@
             <h2 class="currency-card__code">{{ c.code }}</h2>
             <p class="currency-card__name">{{ c.name }}</p>
           </div>
-          <div class="currency-card__footer">
-            <span class="currency-card__meta"
-              >Symbole : <strong>{{ c.symbol }}</strong></span
-            >
+
+          <!-- Interrupteur Activer / Désactiver -->
+          <label class="switch" [class.is-locked]="c.isDefault || !canEdit()">
+            <span class="switch__text">
+              <strong>Devise active</strong>
+              <small>{{
+                c.isDefault ? 'Devise par défaut : toujours active' : 'Proposée dans KinPay Cash'
+              }}</small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch__input"
+              [checked]="c.isActive"
+              [disabled]="c.isDefault || !canEdit() || toggling() === c.code"
+              [attr.aria-label]="'Devise ' + c.code + ' active'"
+              (change)="toggle(c, $event)"
+            />
+            <span class="switch__track" aria-hidden="true">
+              @if (toggling() === c.code) {
+                <kp-spinner [size]="12" class="switch__busy" />
+              }
+              <span class="switch__thumb"></span>
+            </span>
+          </label>
+
+          <!-- Options -->
+          <div class="currency-card__options" role="group" [attr.aria-label]="'Options ' + c.code">
             @if (canEdit()) {
               <button
                 type="button"
-                class="btn btn--secondary btn--sm"
+                class="option"
                 [attr.aria-label]="'Modifier la devise ' + c.code"
                 (click)="edit(c)"
               >
-                Modifier
+                <kp-icon name="file" [size]="16" /> Modifier
+              </button>
+            }
+            <button
+              type="button"
+              class="option"
+              [disabled]="!c.isActive"
+              [attr.aria-label]="'Taux et frais de ' + c.code"
+              (click)="ratesAndFees(c)"
+            >
+              <kp-icon name="currency" [size]="16" /> Taux &amp; Frais
+            </button>
+            @if (canViewFees()) {
+              <button
+                type="button"
+                class="option"
+                [disabled]="!c.isActive"
+                [attr.aria-label]="'Plafonds KYC de ' + c.code"
+                (click)="limits(c)"
+              >
+                <kp-icon name="shield" [size]="16" /> Plafonds KYC
               </button>
             }
           </div>
+          @if (!c.isActive) {
+            <p class="currency-card__hint">
+              Réactivez la devise pour gérer ses taux, frais et plafonds.
+            </p>
+          }
         </li>
       }
       @if (canEdit()) {
@@ -75,7 +124,10 @@
       }
     </ul>
     <p class="currencies__note">
-      CDF, devise par défaut, reste toujours active. Une devise n'est jamais supprimée : elle se
+      Taux du marché fournis par
+      <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer"
+        >ExchangeRate-API</a
+      >. CDF, devise par défaut, reste toujours active. Une devise n'est jamais supprimée : elle se
       désactive.
     </p>
   }

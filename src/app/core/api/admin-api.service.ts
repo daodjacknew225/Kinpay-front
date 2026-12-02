@@ -9,6 +9,8 @@ import type {
   CreateExchangeRateInput,
   CreateRoleInput,
   CurrencyCode,
+  CurrencyDetailDto,
+  MarketRateDto,
   InviteAdminInput,
   MeResponse,
   PermissionRef,
@@ -127,6 +129,24 @@ export class AdminApi {
   // ── Paramètres ──
   settings() {
     return firstValueFrom(this.http.get<SettingsResponse>('/api/admin/settings'));
+  }
+
+  /** Une devise : taux vers CDF (et historique), frais, plafonds KYC (D28). */
+  currencyDetail(code: CurrencyCode) {
+    return firstValueFrom(
+      this.http.get<CurrencyDetailDto>(
+        `/api/admin/settings/currencies/${encodeURIComponent(code)}`,
+      ),
+    );
+  }
+
+  /** Taux du marché 1 code → CDF (ExchangeRate-API). */
+  marketRate(code: CurrencyCode) {
+    return firstValueFrom(
+      this.http.get<MarketRateDto>(
+        `/api/admin/settings/currencies/${encodeURIComponent(code)}/market-rate`,
+      ),
+    );
   }
 
   createCurrency(input: CreateCurrencyInput) {
