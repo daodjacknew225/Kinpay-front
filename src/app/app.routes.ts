@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { leaveWithUnsavedChangesGuard } from './admin/settings/leave-settings.guard';
 import { adminAuthGuard, guestGuard, permissionGuard, sessionGuard } from './core/auth/auth.guards';
 
 /**
@@ -96,11 +97,8 @@ export const routes: Routes = [
         path: 'parametres',
         title: 'KinPay Cash Admin · Devises, taux et frais',
         canActivate: [permissionGuard('CURRENCIES', 'FEES', 'MODULES')],
-        loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
-        data: {
-          title: 'Devises, taux et frais',
-          text: 'Devises, taux, frais, plafonds et modules arrivent au sprint 3.',
-        },
+        canDeactivate: [leaveWithUnsavedChangesGuard],
+        loadComponent: () => import('./admin/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
         path: 'administrateurs',

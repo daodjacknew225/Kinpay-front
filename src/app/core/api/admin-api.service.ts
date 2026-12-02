@@ -5,12 +5,17 @@ import type {
   AdminStatus,
   AuditListResponse,
   AuditType,
+  CreateExchangeRateInput,
   CreateRoleInput,
+  CurrencyCode,
   InviteAdminInput,
   MeResponse,
   PermissionRef,
   RoleDto,
+  SettingsResponse,
   UpdateAdminInput,
+  UpdateFeesInput,
+  UpdateLimitsInput,
 } from '../../domain';
 import { firstValueFrom } from 'rxjs';
 
@@ -114,6 +119,35 @@ export class AdminApi {
   sendPasswordReset(id: string) {
     return firstValueFrom(
       this.http.post<AdminDto>(`/api/admin/admins/${id}/send-password-reset`, null),
+    );
+  }
+
+  // ── Paramètres ──
+  settings() {
+    return firstValueFrom(this.http.get<SettingsResponse>('/api/admin/settings'));
+  }
+
+  setCurrencyActive(code: CurrencyCode, isActive: boolean) {
+    return firstValueFrom(
+      this.http.put<void>(`/api/admin/settings/currencies/${code}`, { isActive }),
+    );
+  }
+
+  createExchangeRate(input: CreateExchangeRateInput) {
+    return firstValueFrom(this.http.post<void>('/api/admin/settings/exchange-rates', input));
+  }
+
+  updateFees(input: UpdateFeesInput) {
+    return firstValueFrom(this.http.put<{ changed: number }>('/api/admin/settings/fees', input));
+  }
+
+  updateLimits(input: UpdateLimitsInput) {
+    return firstValueFrom(this.http.put<{ changed: number }>('/api/admin/settings/limits', input));
+  }
+
+  setModuleEnabled(key: string, enabled: boolean) {
+    return firstValueFrom(
+      this.http.put<void>(`/api/admin/settings/modules/${encodeURIComponent(key)}`, { enabled }),
     );
   }
 

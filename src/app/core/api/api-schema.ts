@@ -672,6 +672,258 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Devises, taux USD → CDF (avec les 10 dernières versions), frais, plafonds KYC et modules
+     * @description Une section vaut null si le rôle n'a pas la permission « Voir » de l'écran correspondant.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Paramètres */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Settings'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/currencies/{code}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Active ou désactive une devise (la devise par défaut reste toujours active) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: components['schemas']['CurrencyCode'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            isActive: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Devise mise à jour */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/exchange-rates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Nouveau taux USD → CDF (ajouté à l'historique, jamais modifié)
+     * @description Saisie manuelle uniquement pour l'instant (source API refusée). L'achat ne dépasse pas la vente.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateExchangeRateInput'];
+        };
+      };
+      responses: {
+        /** @description Taux enregistré (ou inchangé) */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/fees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Grille de frais d'une devise (une nouvelle version par ligne modifiée) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateFeesInput'];
+        };
+      };
+      responses: {
+        /** @description Nombre de lignes modifiées */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ChangedCount'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/limits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Plafonds KYC d'une devise (une ligne par niveau) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateLimitsInput'];
+        };
+      };
+      responses: {
+        /** @description Nombre de niveaux modifiés */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ChangedCount'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/modules/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Active ou désactive un module */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            enabled: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Module mis à jour */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/audit': {
     parameters: {
       query?: never;
@@ -1031,6 +1283,123 @@ export interface components {
     };
     /** @enum {string} */
     AdminStatus: 'ACTIVE' | 'INVITED' | 'DISABLED';
+    /** @enum {string} */
+    CurrencyCode: 'CDF' | 'USD';
+    /**
+     * @description Nombre décimal en chaîne (« 2850.5 »). La virgule est acceptée en entrée.
+     * @example 2850.5
+     */
+    Decimal: string;
+    /**
+     * @description Montant en chaîne décimale, ou null = à définir
+     * @example 500
+     */
+    NullableDecimal: string | null;
+    ChangedCount: {
+      changed: number;
+    };
+    Currency: {
+      code: components['schemas']['CurrencyCode'];
+      name: string;
+      symbol: string;
+      isDefault: boolean;
+      isActive: boolean;
+    };
+    ExchangeRate: {
+      base: components['schemas']['CurrencyCode'];
+      quote: components['schemas']['CurrencyCode'];
+      buy: components['schemas']['Decimal'];
+      sell: components['schemas']['Decimal'];
+      /** @enum {string} */
+      source: 'MANUAL' | 'API';
+      /** Format: date-time */
+      createdAt: string;
+      createdBy: string | null;
+    };
+    /** @enum {string} */
+    FeeOperation:
+      | 'P2P_TRANSFER'
+      | 'MERCHANT_PAYMENT'
+      | 'MOBILE_MONEY_DEPOSIT'
+      | 'MOBILE_MONEY_WITHDRAWAL'
+      | 'AGENT_WITHDRAWAL'
+      | 'CURRENCY_EXCHANGE'
+      | 'BILL_PAYMENT'
+      | 'AIRTIME';
+    Fee: {
+      operation: components['schemas']['FeeOperation'];
+      currency: components['schemas']['CurrencyCode'];
+      fixed: components['schemas']['NullableDecimal'];
+      percent: components['schemas']['NullableDecimal'];
+      min: components['schemas']['NullableDecimal'];
+      max: components['schemas']['NullableDecimal'];
+      /** @enum {string} */
+      payer: 'SENDER' | 'MERCHANT' | 'CLIENT';
+      /** Format: date-time */
+      updatedAt: string;
+      updatedBy: string | null;
+    };
+    KycLimit: {
+      /** @enum {integer} */
+      level: 0 | 1 | 2;
+      currency: components['schemas']['CurrencyCode'];
+      perTransaction: components['schemas']['NullableDecimal'];
+      perDay: components['schemas']['NullableDecimal'];
+      maxBalance: components['schemas']['NullableDecimal'];
+      /** Format: date-time */
+      updatedAt: string;
+      updatedBy: string | null;
+    };
+    Module: {
+      key: string;
+      name: string;
+      phase: number;
+      enabled: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+      updatedBy: string | null;
+    };
+    Settings: {
+      currencies: components['schemas']['Currency'][] | null;
+      exchangeRate: {
+        current: components['schemas']['ExchangeRate'] | null;
+        history: components['schemas']['ExchangeRate'][];
+      } | null;
+      fees: components['schemas']['Fee'][] | null;
+      limits: components['schemas']['KycLimit'][] | null;
+      modules: components['schemas']['Module'][] | null;
+    };
+    CreateExchangeRateInput: {
+      buy: components['schemas']['Decimal'];
+      sell: components['schemas']['Decimal'];
+      /**
+       * @default MANUAL
+       * @enum {string}
+       */
+      source: 'MANUAL';
+    };
+    FeeRowInput: {
+      operation: components['schemas']['FeeOperation'];
+      fixed: components['schemas']['NullableDecimal'];
+      percent: components['schemas']['NullableDecimal'];
+      min: components['schemas']['NullableDecimal'];
+      max: components['schemas']['NullableDecimal'];
+    };
+    UpdateFeesInput: {
+      currency: components['schemas']['CurrencyCode'];
+      fees: components['schemas']['FeeRowInput'][];
+    };
+    LimitRowInput: {
+      /** @enum {integer} */
+      level: 0 | 1 | 2;
+      perTransaction: components['schemas']['NullableDecimal'];
+      perDay: components['schemas']['NullableDecimal'];
+      maxBalance: components['schemas']['NullableDecimal'];
+    };
+    UpdateLimitsInput: {
+      currency: components['schemas']['CurrencyCode'];
+      limits: components['schemas']['LimitRowInput'][];
+    };
   };
   responses: {
     /** @description Erreur */

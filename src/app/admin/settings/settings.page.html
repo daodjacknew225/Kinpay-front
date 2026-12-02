@@ -1,0 +1,355 @@
+<kp-page-header
+  title="Devises, taux et frais"
+  subtitle="Toute modification demande une confirmation et est enregistrée dans le journal d'audit"
+>
+  @if (canEditAny()) {
+    @if (dirty()) {
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="saving()"
+        (click)="resetDrafts()"
+      >
+        Annuler les modifications
+      </button>
+    }
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="!dirty() || saving()"
+      (click)="save()"
+    >
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+    </button>
+  }
+</kp-page-header>
+
+<div class="page-body page-body--compact settings">
+  @if (message(); as m) {
+    <p
+      class="alert"
+      [class.alert--success]="m.kind === 'success'"
+      [class.alert--error]="m.kind === 'error'"
+      role="status"
+    >
+      {{ m.text }}
+    </p>
+  }
+  @if (loading() && !data()) {
+    <p class="text-muted">Chargement…</p>
+  }
+
+  @if (data(); as d) {
+    @if (d.currencies && d.exchangeRate) {
+      <div class="settings__row">
+        <!-- Devises -->
+        <section class="card card--roomy settings__half" aria-labelledby="currencies-title">
+          <h2 class="card__title card__title--lg" id="currencies-title">Devises actives</h2>
+          <ul class="currency-list">
+            @for (c of d.currencies; track c.code) {
+              <li class="currency-list__item">
+                <span
+                  ><strong>{{ c.code }}</strong> · {{ c.name }} · {{ c.symbol }}</span
+                >
+                @if (c.isDefault) {
+                  <kp-badge variant="info">Par défaut</kp-badge>
+                } @else {
+                  <span class="currency-list__state">
+                    <kp-badge [variant]="currencyDraft()[c.code] ? 'success' : 'neutral'">{{
+                      currencyDraft()[c.code] ? 'Active' : 'Désactivée'
+                    }}</kp-badge>
+                    @if (canEditCurrencies()) {
+                      <label class="switch">
+                        <input
+                          type="checkbox"
+                          class="checkbox"
+                          [checked]="currencyDraft()[c.code]"
+                          (change)="setCurrency(c.code, $any($event.target).checked)"
+                        />
+                        <span class="visually-hidden">{{ c.code }} active</span>
+                      </label>
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+          @if (canEditCurrencies()) {
+            <p class="settings__hint">
+              Une devise désactivée disparaît des frais et des plafonds. La devise par défaut reste
+              toujours active.
+            </p>
+          }
+        </section>
+
+        <!-- Taux de change -->
+        <section class="card card--roomy settings__half" aria-labelledby="rate-title">
+          <h2 class="card__title card__title--lg" id="rate-title">Taux de change</h2>
+          <div class="settings__pair">
+            <div class="field">
+              <label for="rate-buy" class="field__label">1 USD → CDF (achat)</label>
+              <input
+                id="rate-buy"
+                class="input"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="Taux du jour"
+                [value]="rateBuy()"
+                [disabled]="!canEditCurrencies()"
+                [attr.aria-invalid]="errors()['rate-buy'] ? true : null"
+                [attr.aria-describedby]="errors()['rate-buy'] ? 'rate-buy-error' : null"
+                (input)="setRate('buy', $any($event.target).value)"
+              />
+              @if (errors()['rate-buy']; as e) {
+                <span class="field__error" id="rate-buy-error">{{ e }}</span>
+              }
+            </div>
+            <div class="field">
+              <label for="rate-sell" class="field__label">1 USD → CDF (vente)</label>
+              <input
+                id="rate-sell"
+                class="input"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="Taux du jour"
+                [value]="rateSell()"
+                [disabled]="!canEditCurrencies()"
+                [attr.aria-invalid]="errors()['rate-sell'] ? true : null"
+                [attr.aria-describedby]="errors()['rate-sell'] ? 'rate-sell-error' : null"
+                (input)="setRate('sell', $any($event.target).value)"
+              />
+              @if (errors()['rate-sell']; as e) {
+                <span class="field__error" id="rate-sell-error">{{ e }}</span>
+              }
+            </div>
+          </div>
+          <div class="field">
+            <label for="rate-source" class="field__label">Source du taux</label>
+            <select
+              id="rate-source"
+              class="select"
+              [disabled]="!canEditCurrencies()"
+              aria-describedby="rate-source-hint"
+            >
+              <option value="MANUAL" selected>{{ sourceLabels.MANUAL }}</option>
+              <option value="API" disabled>API de taux (bientôt disponible)</option>
+            </select>
+            <span class="field__hint" id="rate-source-hint">
+              @if (rate(); as r) {
+                Dernière mise à jour : {{ formatDateTime(r.createdAt) }}
+                @if (r.createdBy) {
+                  par {{ r.createdBy }}
+                }
+              } @else {
+                Aucun taux enregistré pour l'instant.
+              }
+            </span>
+          </div>
+          @if (rateHistory().length > 1) {
+            <details class="history">
+              <summary>Historique des taux ({{ rateHistory().length }} dernières valeurs)</summary>
+              <table class="table table--compact history__table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col" class="num">Achat</th>
+                    <th scope="col" class="num">Vente</th>
+                    <th scope="col">Par</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (h of rateHistory(); track h.createdAt) {
+                    <tr>
+                      <td class="nowrap">{{ formatDateTime(h.createdAt) }}</td>
+                      <td class="num tabular">{{ displayRate(h.buy) }}</td>
+                      <td class="num tabular">{{ displayRate(h.sell) }}</td>
+                      <td>{{ h.createdBy ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          }
+        </section>
+      </div>
+    }
+
+    @if (d.fees) {
+      <!-- Grille de frais -->
+      <section class="card card--roomy" aria-labelledby="fees-title">
+        <div class="card__head settings__head">
+          <h2 class="card__title card__title--lg" id="fees-title">Grille de frais</h2>
+          <div class="settings__tools">
+            <span class="text-muted settings__note">Montants à définir par KinPay Cash</span>
+            <ng-container *ngTemplateOutlet="currencySwitch; context: { $implicit: feeCurrency }" />
+          </div>
+        </div>
+        <div class="table-frame table-frame--stack settings__frame">
+          <table class="table table--stack settings__table">
+            <caption class="visually-hidden">
+              Grille de frais en
+              {{
+                feeCurrency()
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Opération</th>
+                @for (f of feeFields; track f.key) {
+                  <th scope="col">{{ f.label }}</th>
+                }
+                <th scope="col">Payé par</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fee of feeRows(); track fee.operation) {
+                <tr>
+                  <th scope="row" class="settings__rowhead">
+                    {{ operationLabels[fee.operation] }}
+                  </th>
+                  @for (f of feeFields; track f.key) {
+                    @let id = feeInputId(fee.operation, fee.currency, f.key);
+                    <td [attr.data-label]="f.label">
+                      <div class="cell-input">
+                        <input
+                          class="input input--cell"
+                          inputmode="decimal"
+                          autocomplete="off"
+                          placeholder="—"
+                          [id]="id"
+                          [value]="feeValue(fee, f.key)"
+                          [disabled]="!canEditFees()"
+                          [attr.aria-label]="f.label + ' — ' + operationLabels[fee.operation]"
+                          [attr.aria-invalid]="errors()[id] ? true : null"
+                          [attr.aria-describedby]="errors()[id] ? id + '-error' : null"
+                          (input)="setFee(fee, f.key, $any($event.target).value)"
+                        />
+                        @if (errors()[id]; as e) {
+                          <span class="field__error" [id]="id + '-error'">{{ e }}</span>
+                        }
+                      </div>
+                    </td>
+                  }
+                  <td data-label="Payé par" class="settings__payer">
+                    {{ payerLabels[fee.payer] }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="settings__hint">
+          Case vide : montant à définir. Frais en % : pourcentage du montant de l'opération, encadré
+          par le minimum et le maximum.
+        </p>
+      </section>
+
+      <!-- Plafonds KYC -->
+      @if (d.limits) {
+        <section class="card card--roomy" aria-labelledby="limits-title">
+          <div class="card__head settings__head">
+            <h2 class="card__title card__title--lg" id="limits-title">Plafonds par niveau KYC</h2>
+            <div class="settings__tools">
+              <ng-container
+                *ngTemplateOutlet="currencySwitch; context: { $implicit: limitCurrency }"
+              />
+            </div>
+          </div>
+          <div class="table-frame table-frame--stack settings__frame">
+            <table class="table table--stack settings__table">
+              <caption class="visually-hidden">
+                Plafonds KYC en
+                {{
+                  limitCurrency()
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Niveau</th>
+                  @for (f of limitFields; track f.key) {
+                    <th scope="col">{{ f.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (limit of limitRows(); track limit.level) {
+                  <tr>
+                    <th scope="row" class="settings__rowhead">Niveau {{ limit.level }}</th>
+                    @for (f of limitFields; track f.key) {
+                      @let id = limitInputId(limit.level, limit.currency, f.key);
+                      <td [attr.data-label]="f.label">
+                        <div class="cell-input">
+                          <input
+                            class="input input--cell settings__wide-cell"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            placeholder="—"
+                            [id]="id"
+                            [value]="limitValue(limit, f.key)"
+                            [disabled]="!canEditFees()"
+                            [attr.aria-label]="f.label + ' — niveau ' + limit.level"
+                            [attr.aria-invalid]="errors()[id] ? true : null"
+                            [attr.aria-describedby]="errors()[id] ? id + '-error' : null"
+                            (input)="setLimit(limit, f.key, $any($event.target).value)"
+                          />
+                          @if (errors()[id]; as e) {
+                            <span class="field__error" [id]="id + '-error'">{{ e }}</span>
+                          }
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="settings__hint">Case vide : plafond à définir.</p>
+        </section>
+      }
+    }
+
+    @if (d.modules) {
+      <!-- Modules -->
+      <section class="card card--roomy" id="modules" aria-labelledby="modules-title">
+        <h2 class="card__title card__title--lg" id="modules-title">Modules</h2>
+        <ul class="modules">
+          @for (m of d.modules; track m.key) {
+            <li>
+              <label class="modules__tile" [class.is-disabled]="!canEditModules()">
+                <span class="modules__text">
+                  <strong>{{ m.name }}</strong>
+                  <span class="modules__phase">Phase {{ m.phase }}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  class="checkbox"
+                  [checked]="moduleDraft()[m.key]"
+                  [disabled]="!canEditModules()"
+                  (change)="setModule(m.key, $any($event.target).checked)"
+                />
+              </label>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+<!-- Sélecteur CDF / USD des frais et des plafonds (D4) -->
+<ng-template #currencySwitch let-current>
+  <div class="segmented" role="group" aria-label="Devise affichée">
+    @for (code of activeCurrencies(); track code) {
+      <button
+        type="button"
+        class="segmented__item"
+        [class.is-selected]="current() === code"
+        [attr.aria-pressed]="current() === code"
+        [attr.aria-label]="'Afficher en ' + code"
+        (click)="current.set(code)"
+      >
+        {{ code }}
+      </button>
+    }
+  </div>
+</ng-template>

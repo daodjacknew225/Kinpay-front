@@ -18,3 +18,14 @@ export type AuditListResponse = Schemas['AuditList'];
 export type CreateRoleInput = Schemas['CreateRoleInput'];
 export type InviteAdminInput = Schemas['InviteAdminInput'];
 export type UpdateAdminInput = Schemas['UpdateAdminInput'];
+
+// Paramètres : devises, taux, frais, plafonds KYC, modules
+export type SettingsResponse = Schemas['Settings'];
+export type CurrencyDto = Schemas['Currency'];
+export type ExchangeRateDto = Schemas['ExchangeRate'];
+export type FeeDto = Schemas['Fee'];
+export type KycLimitDto = Schemas['KycLimit'];
+export type ModuleDto = Schemas['Module'];
+export type CreateExchangeRateInput = Schemas['CreateExchangeRateInput'];
+export type UpdateFeesInput = Schemas['UpdateFeesInput'];
+export type UpdateLimitsInput = Schemas['UpdateLimitsInput'];
