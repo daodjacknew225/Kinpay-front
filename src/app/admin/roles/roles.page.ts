@@ -15,6 +15,7 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { NewRoleDialog } from './new-role.dialog';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
@@ -29,6 +30,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
 export class RolesPage {
   private readonly api = inject(AdminApi);
   private readonly dialog = inject(Dialog);
+  private readonly snackbar = inject(SnackbarService);
   protected readonly store = inject(AuthStore);
 
   readonly screens = SCREENS;
@@ -105,10 +107,8 @@ export class RolesPage {
       );
       this.roles.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
       this.draft.set(new Set(updated.permissions));
-      this.message.set({
-        kind: 'success',
-        text: `Permissions du rôle « ${updated.name} » enregistrées.`,
-      });
+      this.message.set(null);
+      this.snackbar.success(`Permissions du rôle « ${updated.name} » enregistrées.`);
     } catch (err) {
       this.message.set({ kind: 'error', text: toApiError(err).message });
     } finally {
@@ -124,10 +124,9 @@ export class RolesPage {
     const created = await firstValueFrom(ref.closed);
     if (created) {
       await this.load(created.id);
-      this.message.set({
-        kind: 'success',
-        text: `Rôle « ${created.name} » créé. Cochez ses permissions puis enregistrez.`,
-      });
+      this.snackbar.success(
+        `Rôle « ${created.name} » créé. Cochez ses permissions puis enregistrez.`,
+      );
     }
   }
 }

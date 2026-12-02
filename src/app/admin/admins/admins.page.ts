@@ -24,6 +24,7 @@ import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import {
   adminActivityLabel,
   adminStatusVariant,
@@ -53,6 +54,7 @@ export class AdminsPage {
   private readonly api = inject(AdminApi);
   private readonly dialog = inject(Dialog);
   private readonly store = inject(AuthStore);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly statuses = ADMIN_STATUSES;
   readonly statusLabels = ADMIN_STATUS_LABELS;
@@ -68,7 +70,6 @@ export class AdminsPage {
   readonly admins = signal<AdminDto[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly message = signal<string | null>(null);
 
   readonly q = signal('');
   readonly roleId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('role') ?? '');
@@ -155,7 +156,7 @@ export class AdminsPage {
     });
     const invited = await firstValueFrom(ref.closed);
     if (invited) {
-      this.message.set(`Invitation envoyée à ${invited.email}.`);
+      this.snackbar.success(`Invitation envoyée à ${invited.email}.`);
       await this.reload();
     }
   }
@@ -177,7 +178,7 @@ export class AdminsPage {
     });
     const result = await firstValueFrom(ref.closed);
     if (result) {
-      this.message.set(result);
+      this.snackbar.success(result);
       await this.reload();
       // Son propre nom a pu changer : le bas du menu latéral se met à jour.
       if (admin.id === this.store.me()?.id) await this.refreshMe();

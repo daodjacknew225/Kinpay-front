@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../shared/ui/confirm.dialog';
 import type { ConfirmData } from '../../shared/ui/confirm.dialog';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { CurrencyDialog } from './currency.dialog';
 import type { CurrencyDialogData } from './currency.dialog';
@@ -33,6 +34,7 @@ export class CurrenciesPage {
   private readonly api = inject(AdminApi);
   private readonly dialog = inject(Dialog);
   private readonly store = inject(AuthStore);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly currencies = signal<CurrencyDto[]>([]);
   readonly loading = signal(true);
@@ -118,10 +120,8 @@ export class CurrenciesPage {
     this.toggling.set(currency.code);
     try {
       await this.api.updateCurrency(currency.code, { isActive: active });
-      this.message.set({
-        kind: 'success',
-        text: `Devise ${currency.code} ${active ? 'activée' : 'désactivée'}.`,
-      });
+      this.message.set(null);
+      this.snackbar.success(`Devise ${currency.code} ${active ? 'activée' : 'désactivée'}.`);
       await this.load();
     } catch (err) {
       input.checked = currency.isActive;
@@ -144,7 +144,8 @@ export class CurrenciesPage {
     });
     const result = await firstValueFrom(ref.closed);
     if (!result) return;
-    this.message.set({ kind: 'success', text: result });
+    this.message.set(null);
+    this.snackbar.success(result);
     await this.load();
   }
 }

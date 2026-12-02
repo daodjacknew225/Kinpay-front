@@ -1,0 +1,42 @@
+import { Injectable, signal } from '@angular/core';
+
+export type SnackbarKind = 'success' | 'error' | 'info';
+
+export interface Snackbar {
+  id: number;
+  text: string;
+  kind: SnackbarKind;
+}
+
+/** Durée d'affichage par défaut d'un message de réussite. */
+export const SNACKBAR_DURATION_MS = 2000;
+
+/**
+ * Message bref affiché en bas de l'écran après une opération (snackbar), puis effacé.
+ * Un nouveau message remplace le précédent.
+ */
+@Injectable({ providedIn: 'root' })
+export class SnackbarService {
+  private readonly state = signal<Snackbar | null>(null);
+  readonly current = this.state.asReadonly();
+  private nextId = 1;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  show(text: string, kind: SnackbarKind = 'success', durationMs = SNACKBAR_DURATION_MS): void {
+    clearTimeout(this.timer);
+    const id = this.nextId++;
+    this.state.set({ id, text, kind });
+    this.timer = setTimeout(() => {
+      if (this.state()?.id === id) this.state.set(null);
+    }, durationMs);
+  }
+
+  success(text: string): void {
+    this.show(text, 'success');
+  }
+
+  dismiss(): void {
+    clearTimeout(this.timer);
+    this.state.set(null);
+  }
+}

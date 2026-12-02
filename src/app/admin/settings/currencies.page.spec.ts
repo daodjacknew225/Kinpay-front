@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import type { PermissionKey, SettingsResponse } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe } from '../../testing/fixtures';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { CurrenciesPage } from './currencies.page';
 
 function settings(): SettingsResponse {
@@ -122,7 +123,7 @@ describe('CurrenciesPage', () => {
     await settle();
     http.expectOne('/api/admin/settings').flush(settings());
     await settle();
-    expect(el.querySelector('[role="status"]')?.textContent).toContain('Devise EUR activée');
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe('Devise EUR activée.');
   });
 
   it('désactiver demande une confirmation ; Annuler laisse la devise active', async () => {
