@@ -71,6 +71,77 @@
   }
 }
 
+// Sur téléphone, un tableau « --stack » devient une liste de cartes :
+// chaque cellule affiche son libellé (attribut data-label) à gauche de la valeur.
+@media (max-width: 720px) {
+  .table-frame--stack {
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .table--stack {
+    min-width: 0 !important;
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tbody tr {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      margin-bottom: 12px;
+    }
+
+    td {
+      padding: 6px 0;
+      text-align: left;
+    }
+
+    td[data-label] {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      text-align: right;
+
+      &::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-align: left;
+      }
+    }
+
+    td.actions {
+      padding-top: 10px;
+      margin-top: 4px;
+      border-top: 1px solid var(--divider);
+      text-align: left;
+    }
+
+    .nowrap {
+      white-space: normal;
+    }
+  }
+}
+
 // Pagination sous un tableau
 .pager {
   display: flex;

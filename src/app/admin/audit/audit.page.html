@@ -56,8 +56,8 @@
     <p class="alert alert--error" role="alert">{{ error() }}</p>
   }
 
-  <div class="table-frame">
-    <table class="table audit__table" [attr.aria-busy]="loading()">
+  <div class="table-frame table-frame--stack">
+    <table class="table table--stack audit__table" [attr.aria-busy]="loading()">
       <caption class="visually-hidden">
         Journal d'audit
       </caption>
@@ -75,13 +75,13 @@
         @for (log of data()?.items ?? []; track log.id) {
           <tr>
             <td class="nowrap">{{ formatDateTime(log.createdAt) }}</td>
-            <td>{{ log.adminName ?? 'Inconnu' }}</td>
-            <td>
+            <td data-label="Administrateur">{{ log.adminName ?? 'Inconnu' }}</td>
+            <td data-label="Action">
               <span class="audit__type">{{ typeLabels[log.type] }}</span> {{ log.actionLabel }}
             </td>
-            <td>{{ log.targetLabel ?? '—' }}</td>
-            <td class="muted">{{ log.detail }}</td>
-            <td class="muted tabular">{{ log.ip }}</td>
+            <td data-label="Cible">{{ log.targetLabel ?? '—' }}</td>
+            <td class="muted" data-label="Détail">{{ log.detail }}</td>
+            <td class="muted tabular" data-label="Adresse IP">{{ log.ip }}</td>
           </tr>
         } @empty {
           <tr>

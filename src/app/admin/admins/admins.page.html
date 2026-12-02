@@ -61,8 +61,8 @@
     <p class="alert alert--error" role="alert">{{ error() }}</p>
   }
 
-  <div class="table-frame">
-    <table class="table admins__table" [attr.aria-busy]="loading()">
+  <div class="table-frame table-frame--stack">
+    <table class="table table--stack admins__table" [attr.aria-busy]="loading()">
       <caption class="visually-hidden">
         Administrateurs de la console
       </caption>
@@ -85,28 +85,30 @@
               }}</strong><br />
               <span class="admins__email">{{ admin.email }}</span>
             </td>
-            <td>{{ admin.role.name }}</td>
-            <td>
-              <div class="admins__status">
-                <kp-badge [variant]="statusVariant(admin.status)">{{
-                  statusLabels[admin.status]
-                }}</kp-badge>
-                @if (admin.lockedUntil) {
-                  <kp-badge variant="danger"
-                    >Bloqué jusqu'à {{ formatTime(admin.lockedUntil) }}</kp-badge
+            <td data-label="Rôle">{{ admin.role.name }}</td>
+            <td data-label="Statut">
+              <div class="admins__status-cell">
+                <div class="admins__status">
+                  <kp-badge [variant]="statusVariant(admin.status)">{{
+                    statusLabels[admin.status]
+                  }}</kp-badge>
+                  @if (admin.lockedUntil) {
+                    <kp-badge variant="danger"
+                      >Bloqué jusqu'à {{ formatTime(admin.lockedUntil) }}</kp-badge
+                    >
+                  }
+                </div>
+                @if (invitation(admin); as inv) {
+                  <span
+                    class="admins__hint"
+                    [class.admins__hint--danger]="invitationExpired(admin)"
+                    >{{ inv }}</span
                   >
                 }
               </div>
-              @if (invitation(admin); as inv) {
-                <span
-                  class="admins__hint"
-                  [class.admins__hint--danger]="invitationExpired(admin)"
-                  >{{ inv }}</span
-                >
-              }
             </td>
-            <td class="muted">{{ activity(admin) }}</td>
-            <td class="nowrap">{{ formatDate(admin.createdAt) }}</td>
+            <td class="muted" data-label="Dernière activité">{{ activity(admin) }}</td>
+            <td class="nowrap" data-label="Ajouté le">{{ formatDate(admin.createdAt) }}</td>
             <td class="actions">
               <button
                 type="button"

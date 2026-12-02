@@ -24,6 +24,17 @@
     gap: 6px;
   }
 
+  // Sur téléphone (cartes), badges et validité de l'invitation alignés à droite
+  @media (max-width: 720px) {
+    &__status {
+      justify-content: flex-end;
+    }
+
+    &__email {
+      overflow-wrap: anywhere;
+    }
+  }
+
   &__hint {
     display: block;
     margin-top: 4px;
