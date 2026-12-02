@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/password-validator';
+import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
 
 /**
@@ -13,7 +14,7 @@ import { AuthShellComponent } from './auth-shell.component';
  */
 @Component({
   selector: 'kp-set-password-page',
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, PasswordToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.scss',
   template: `
@@ -35,15 +36,19 @@ import { AuthShellComponent } from './auth-shell.component';
 
         <div class="field">
           <label for="pwd" class="field__label">Nouveau mot de passe</label>
-          <input
-            id="pwd"
-            type="password"
-            class="input input--lg"
-            formControlName="password"
-            autocomplete="new-password"
-            aria-describedby="pwd-hint"
-            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
-          />
+          <div class="password-field">
+            <input
+              #pwdInput
+              id="pwd"
+              type="password"
+              class="input input--lg"
+              formControlName="password"
+              autocomplete="new-password"
+              aria-describedby="pwd-hint"
+              [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+            />
+            <kp-password-toggle [field]="pwdInput" />
+          </div>
           <span id="pwd-hint" class="field__hint">{{ hint }}</span>
           @if (
             form.controls.password.touched && form.controls.password.errors?.['password'];
@@ -55,14 +60,18 @@ import { AuthShellComponent } from './auth-shell.component';
 
         <div class="field">
           <label for="confirm" class="field__label">Confirmer le mot de passe</label>
-          <input
-            id="confirm"
-            type="password"
-            class="input input--lg"
-            formControlName="confirm"
-            autocomplete="new-password"
-            [attr.aria-invalid]="form.controls.confirm.invalid && form.controls.confirm.touched"
-          />
+          <div class="password-field">
+            <input
+              #confirmInput
+              id="confirm"
+              type="password"
+              class="input input--lg"
+              formControlName="confirm"
+              autocomplete="new-password"
+              [attr.aria-invalid]="form.controls.confirm.invalid && form.controls.confirm.touched"
+            />
+            <kp-password-toggle [field]="confirmInput" />
+          </div>
           @if (
             form.controls.confirm.touched && form.controls.confirm.errors?.['mismatch'];
             as msg

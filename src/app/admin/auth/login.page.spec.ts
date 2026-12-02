@@ -86,4 +86,24 @@ describe('LoginPage', () => {
     await settle();
     expect(navigate).toHaveBeenCalledWith('/admin/mot-de-passe');
   });
+
+  it('le bouton « œil » affiche puis masque le mot de passe', async () => {
+    const { el, fixture } = await setup();
+    const input = el.querySelector<HTMLInputElement>('#pwd')!;
+    const toggle = el.querySelector<HTMLButtonElement>('.password-toggle')!;
+    expect(input.type).toBe('password');
+    expect(toggle.getAttribute('aria-label')).toBe('Afficher le mot de passe');
+    expect(toggle.getAttribute('aria-controls')).toBe('pwd');
+    expect(toggle.type).toBe('button');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(input.type).toBe('password');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  });
 });

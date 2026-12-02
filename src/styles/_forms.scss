@@ -84,6 +84,15 @@
   accent-color: var(--primary);
 }
 
+// Champ mot de passe avec le bouton « œil » (shared/ui/password-toggle.component.ts)
+.password-field {
+  position: relative;
+
+  .input {
+    padding-right: 46px;
+  }
+}
+
 // Barre de filtres
 .filters {
   display: flex;

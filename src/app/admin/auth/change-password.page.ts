@@ -5,12 +5,13 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { PASSWORD_HINT, matchesField, passwordPolicy } from '../../core/util/password-validator';
+import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { AuthShellComponent } from './auth-shell.component';
 
 /** /admin/mot-de-passe — changement de mot de passe (obligatoire à la première connexion du Super Admin initial). */
 @Component({
   selector: 'kp-change-password-page',
-  imports: [ReactiveFormsModule, AuthShellComponent],
+  imports: [ReactiveFormsModule, AuthShellComponent, PasswordToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.scss',
   template: `
@@ -34,28 +35,36 @@ import { AuthShellComponent } from './auth-shell.component';
 
         <div class="field">
           <label for="current" class="field__label">Mot de passe actuel</label>
-          <input
-            id="current"
-            type="password"
-            class="input input--lg"
-            formControlName="currentPassword"
-            autocomplete="current-password"
-          />
+          <div class="password-field">
+            <input
+              #currentInput
+              id="current"
+              type="password"
+              class="input input--lg"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+            />
+            <kp-password-toggle [field]="currentInput" />
+          </div>
         </div>
 
         <div class="field">
           <label for="pwd" class="field__label">Nouveau mot de passe</label>
-          <input
-            id="pwd"
-            type="password"
-            class="input input--lg"
-            formControlName="newPassword"
-            autocomplete="new-password"
-            aria-describedby="pwd-hint"
-            [attr.aria-invalid]="
-              form.controls.newPassword.invalid && form.controls.newPassword.touched
-            "
-          />
+          <div class="password-field">
+            <input
+              #pwdInput
+              id="pwd"
+              type="password"
+              class="input input--lg"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              aria-describedby="pwd-hint"
+              [attr.aria-invalid]="
+                form.controls.newPassword.invalid && form.controls.newPassword.touched
+              "
+            />
+            <kp-password-toggle [field]="pwdInput" />
+          </div>
           <span id="pwd-hint" class="field__hint">{{ hint }}</span>
           @if (
             form.controls.newPassword.touched && form.controls.newPassword.errors?.['password'];
@@ -67,13 +76,17 @@ import { AuthShellComponent } from './auth-shell.component';
 
         <div class="field">
           <label for="confirm" class="field__label">Confirmer le nouveau mot de passe</label>
-          <input
-            id="confirm"
-            type="password"
-            class="input input--lg"
-            formControlName="confirm"
-            autocomplete="new-password"
-          />
+          <div class="password-field">
+            <input
+              #confirmInput
+              id="confirm"
+              type="password"
+              class="input input--lg"
+              formControlName="confirm"
+              autocomplete="new-password"
+            />
+            <kp-password-toggle [field]="confirmInput" />
+          </div>
           @if (
             form.controls.confirm.touched && form.controls.confirm.errors?.['mismatch'];
             as msg

@@ -29,14 +29,18 @@
         <label for="pwd" class="field__label">Mot de passe</label>
         <a routerLink="/admin/mot-de-passe-oublie">Mot de passe oublié ?</a>
       </div>
-      <input
-        id="pwd"
-        type="password"
-        class="input input--lg"
-        formControlName="password"
-        autocomplete="current-password"
-        [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
-      />
+      <div class="password-field">
+        <input
+          #pwdInput
+          id="pwd"
+          type="password"
+          class="input input--lg"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+        />
+        <kp-password-toggle [field]="pwdInput" />
+      </div>
     </div>
 
     <button type="submit" class="btn btn--primary btn--xl btn--block" [disabled]="submitting()">
