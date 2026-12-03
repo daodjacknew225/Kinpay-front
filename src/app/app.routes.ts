@@ -76,13 +76,19 @@ export const routes: Routes = [
         path: 'comptes',
         title: 'KinPay Cash Admin · Comptes',
         canActivate: [permissionGuard('ACCOUNTS')],
-        loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
-        data: {
-          title: 'Comptes',
-          icon: 'users',
-          subtitle: 'Clients, agents et marchands',
-          text: 'La liste et la fiche des comptes arrivent au sprint 2.',
-        },
+        loadComponent: () => import('./admin/accounts/accounts.page').then((m) => m.AccountsPage),
+      },
+      {
+        path: 'comptes/:id',
+        title: 'KinPay Cash Admin · Fiche du compte',
+        canActivate: [permissionGuard('ACCOUNTS')],
+        loadComponent: () => import('./admin/accounts/account.page').then((m) => m.AccountPage),
+      },
+      {
+        path: 'nfc',
+        title: 'KinPay Cash Admin · Puces NFC',
+        canActivate: [permissionGuard('NFC')],
+        loadComponent: () => import('./admin/nfc/nfc.page').then((m) => m.NfcPage),
       },
       {
         path: 'kyc',

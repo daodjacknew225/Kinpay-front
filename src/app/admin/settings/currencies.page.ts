@@ -1,12 +1,14 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { CurrencyDto } from '../../domain';
+import { CURRENCY_KINDS, CURRENCY_KIND_LABELS, CURRENCY_KIND_PLURAL_LABELS } from '../../domain';
+import type { CurrencyDto, CurrencyKind } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ConfirmDialog } from '../../shared/ui/confirm.dialog';
+import { CurrencyLogoComponent } from '../../shared/ui/currency-logo.component';
 import type { ConfirmData } from '../../shared/ui/confirm.dialog';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
@@ -20,12 +22,19 @@ import { RatesFeesDialog } from './rates-fees.dialog';
 import type { RatesFeesData } from './rates-fees.dialog';
 
 /**
- * /admin/parametres — « Devises » : une carte par devise (D27, D28) avec l'interrupteur
- * Activer / Désactiver et trois options : Modifier, Taux & Frais, Plafonds KYC.
+ * /admin/parametres — « Devises » : deux sections, Monnaies puis Cryptomonnaies (D31), une carte
+ * par devise (D27, D28) avec son logo, l'interrupteur Activer / Désactiver et trois options :
+ * Modifier, Taux & Frais, Plafonds KYC.
  */
 @Component({
   selector: 'kp-currencies-page',
-  imports: [PageHeaderComponent, BadgeComponent, IconComponent, SpinnerComponent],
+  imports: [
+    PageHeaderComponent,
+    BadgeComponent,
+    IconComponent,
+    SpinnerComponent,
+    CurrencyLogoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './currencies.page.html',
   styleUrl: './currencies.page.scss',
@@ -36,6 +45,9 @@ export class CurrenciesPage {
   private readonly store = inject(AuthStore);
   private readonly snackbar = inject(SnackbarService);
 
+  readonly kindLabels = CURRENCY_KIND_LABELS;
+  readonly kindPluralLabels = CURRENCY_KIND_PLURAL_LABELS;
+
   readonly currencies = signal<CurrencyDto[]>([]);
   readonly loading = signal(true);
   /** Devise dont l'état est en cours de modification (interrupteur). */
@@ -44,13 +56,21 @@ export class CurrenciesPage {
   readonly canEdit = computed(() => this.store.can('CURRENCIES', 'EDIT'));
   readonly canViewFees = computed(() => this.store.can('FEES'));
   readonly canEditFees = computed(() => this.store.can('FEES', 'EDIT'));
-  readonly summary = computed(() => {
-    const list = this.currencies();
-    if (list.length === 0) return '';
-    const active = list.filter((c) => c.isActive).length;
-    const total = list.length === 1 ? '1 devise' : `${list.length} devises`;
-    return `${total} · ${active === 1 ? '1 active' : `${active} actives`}`;
-  });
+  /** Une section par type ; la section Cryptomonnaies s'affiche aussi vide, pour pouvoir en ajouter. */
+  readonly sections = computed(() =>
+    CURRENCY_KINDS.map((kind) => {
+      const items = this.currencies().filter((c) => c.kind === kind);
+      const active = items.filter((c) => c.isActive).length;
+      const noun = kind === 'CRYPTO' ? 'crypto' : 'monnaie';
+      const summary =
+        items.length === 0
+          ? `Aucune ${noun} pour l'instant`
+          : `${items.length} ${noun}${items.length > 1 ? 's' : ''} · ${
+              active === 1 ? '1 active' : `${active} actives`
+            }`;
+      return { kind, items, summary };
+    }),
+  );
 
   constructor() {
     void this.load();
@@ -67,8 +87,18 @@ export class CurrenciesPage {
     }
   }
 
-  add(): Promise<void> {
-    return this.open<CurrencyDialogData>(CurrencyDialog, { mode: 'create' }, 'currency-title');
+  decimalsLabel(c: CurrencyDto): string {
+    return c.decimals === 0
+      ? 'montants entiers'
+      : `${c.decimals} décimale${c.decimals > 1 ? 's' : ''}`;
+  }
+
+  add(kind: CurrencyKind): Promise<void> {
+    return this.open<CurrencyDialogData>(
+      CurrencyDialog,
+      { mode: 'create', kind },
+      'currency-title',
+    );
   }
 
   edit(currency: CurrencyDto): Promise<void> {

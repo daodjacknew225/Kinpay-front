@@ -1,0 +1,429 @@
+@if (account(); as a) {
+  <!-- Bandeau profil : photo, nom, badges, coordonnées et actions -->
+  <header class="profile">
+    <nav class="crumbs" aria-label="Fil d'Ariane">
+      <a routerLink="/admin/comptes">Comptes</a>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/admin/comptes" [queryParams]="{ type: typeSlug() }">{{
+        typePluralLabels[a.type]
+      }}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ a.displayName }}</span>
+    </nav>
+
+    <div class="profile__main">
+      <div class="profile__photo">
+        <kp-avatar
+          [src]="a.photo?.url ?? null"
+          [name]="a.displayName"
+          [size]="104"
+          [alt]="a.photo ? 'Photo de ' + a.displayName : ''"
+        />
+        @if (canEdit()) {
+          <label
+            class="profile__photo-edit"
+            for="photo-input"
+            [class.is-busy]="savingPhoto()"
+            [attr.title]="a.photo ? 'Changer la photo' : 'Ajouter une photo'"
+          >
+            @if (savingPhoto()) {
+              <kp-spinner [size]="16" />
+            } @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M4 8h3l2-3h6l2 3h3v11H4V8Z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            }
+            <span class="visually-hidden">{{
+              a.photo ? 'Changer la photo' : 'Ajouter une photo'
+            }}</span>
+          </label>
+          <input
+            id="photo-input"
+            type="file"
+            class="visually-hidden"
+            [accept]="photoAccept"
+            [disabled]="savingPhoto()"
+            (change)="pickPhoto($event)"
+          />
+        }
+      </div>
+
+      <div class="profile__info">
+        <div class="profile__title-row">
+          <h1 class="profile__name">{{ a.displayName }}</h1>
+          <div class="profile__badges">
+            <kp-badge variant="info">{{ typeLabels[a.type] }}</kp-badge>
+            <kp-badge [variant]="statusVariant(a.status)">{{ statusLabels[a.status] }}</kp-badge>
+            @if (kyc(); as k) {
+              <kp-badge [variant]="k.variant">{{ k.label }}</kp-badge>
+            }
+          </div>
+        </div>
+        <dl class="profile__facts">
+          <div>
+            <dt>Téléphone</dt>
+            <dd class="tabular">{{ formatPhone(a.phone) }}</dd>
+          </div>
+          <div>
+            <dt>E-mail</dt>
+            <dd [class.muted]="!a.email">{{ a.email ?? 'Sans e-mail' }}</dd>
+          </div>
+          <div>
+            <dt>Inscrit le</dt>
+            <dd>{{ formatDate(a.createdAt) }}</dd>
+          </div>
+          <div>
+            <dt>Dernière connexion</dt>
+            <dd>{{ lastLogin(a) }}</dd>
+          </div>
+        </dl>
+        <p class="profile__photo-caption">
+          {{ photoCaption() }}
+          @if (canEdit() && a.photo?.source === 'UPLOAD') {
+            ·
+            <button
+              type="button"
+              class="link-button link-button--danger"
+              [disabled]="savingPhoto()"
+              (click)="removePhoto()"
+            >
+              Retirer la photo
+            </button>
+          }
+        </p>
+      </div>
+
+      @if (canEdit()) {
+        <div class="profile__actions">
+          <button type="button" class="btn btn--secondary" (click)="act('reset-pin')">
+            Réinitialiser le code PIN
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            disabled
+            title="Disponible en phase 2"
+            aria-describedby="sms-phase2"
+          >
+            Envoyer un SMS
+          </button>
+          <span id="sms-phase2" class="visually-hidden">Disponible en phase 2</span>
+          @if (a.status === 'ACTIVE') {
+            <button type="button" class="btn btn--danger" (click)="act('block')">
+              Bloquer le compte
+            </button>
+          } @else {
+            <button type="button" class="btn btn--primary" (click)="act('unblock')">
+              Débloquer le compte
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <div class="page-body fiche">
+    @if (a.status === 'BLOCKED') {
+      <p class="alert alert--error fiche__blocked" role="status">
+        <strong>Compte bloqué{{ a.blockedAt ? ' le ' + formatDateTime(a.blockedAt) : '' }}.</strong>
+        @if (a.blockReason) {
+          Motif : {{ a.blockReason }}
+        }
+      </p>
+    }
+
+    <div class="fiche__columns">
+      <div class="fiche__col">
+        <section class="card card--roomy" aria-labelledby="id-title">
+          <h2 class="card__title" id="id-title">Identité</h2>
+          <dl class="kv">
+            @if (a.type === 'MERCHANT') {
+              <div class="kv__wide">
+                <dt>Raison sociale</dt>
+                <dd>{{ a.businessName }}</dd>
+              </div>
+              @if (a.firstName || a.lastName) {
+                <div class="kv__wide">
+                  <dt>Gérant</dt>
+                  <dd>{{ a.firstName }} {{ a.lastName }}</dd>
+                </div>
+              }
+            } @else {
+              <div>
+                <dt>Prénom</dt>
+                <dd>{{ a.firstName || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Nom</dt>
+                <dd>{{ a.lastName || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Date de naissance</dt>
+                <dd [class.muted]="!a.birthDate">
+                  {{ a.birthDate ? formatDate(a.birthDate) : 'Non renseignée' }}
+                </dd>
+              </div>
+            }
+            <div>
+              <dt>Pièce d'identité</dt>
+              <dd [class.muted]="!a.kyc">
+                @if (a.kyc; as k) {
+                  {{ k.idTypeLabel }} <span class="muted tabular">{{ k.idNumberMasked }}</span>
+                } @else {
+                  Non vérifiée
+                }
+              </dd>
+            </div>
+            <div class="kv__wide">
+              <dt>Adresse</dt>
+              <dd [class.muted]="!address()">{{ address() || 'Non renseignée' }}</dd>
+            </div>
+            <div>
+              <dt>Créé par</dt>
+              <dd>{{ a.createdBy ?? 'Application mobile' }}</dd>
+            </div>
+            <div>
+              <dt>Code PIN</dt>
+              <dd>
+                @if (a.pinResetRequired) {
+                  <kp-badge variant="warning">À choisir à la prochaine connexion</kp-badge>
+                } @else {
+                  Défini par le titulaire
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card card--roomy" aria-labelledby="kyc-title">
+          <div class="card__head">
+            <h2 class="card__title" id="kyc-title">Vérification d'identité (KYC)</h2>
+            @if (kyc(); as k) {
+              <kp-badge [variant]="k.variant">{{ k.label }}</kp-badge>
+            }
+          </div>
+          <p class="kyc__status">
+            @if (a.kyc; as k) {
+              Dossier validé{{ k.approvedAt ? ' le ' + formatDate(k.approvedAt) : ''
+              }}{{ k.approvedBy ? ' par ' + k.approvedBy : '' }}.
+            } @else if (a.kycPending) {
+              Un dossier attend une décision de l'équipe de conformité.
+            } @else {
+              Aucun dossier validé : le compte est au niveau 0.
+            }
+          </p>
+
+          @if (a.kyc?.documents; as docs) {
+            <ul class="kyc-docs" aria-label="Documents du dossier validé">
+              @for (d of docs; track d.kind) {
+                <li>
+                  <a class="kyc-docs__item" [href]="d.url" target="_blank" rel="noopener">
+                    <img [src]="d.url" [alt]="d.label" loading="lazy" />
+                    <span class="kyc-docs__label">{{ d.label }}</span>
+                  </a>
+                </li>
+              } @empty {
+                <li class="kyc-docs__empty">Aucun document joint au dossier.</li>
+              }
+            </ul>
+          } @else if (a.kyc) {
+            <p class="field__hint">
+              Documents visibles avec la permission « Validation KYC : voir ».
+            </p>
+          }
+        </section>
+      </div>
+
+      <div class="fiche__col">
+        @if (a.type === 'CLIENT' && canViewNfc()) {
+          <section class="card" aria-labelledby="nfc-title">
+            <div class="card__head">
+              <h2 class="card__title" id="nfc-title">Puces NFC</h2>
+              @if (canEditNfc()) {
+                <button type="button" class="btn btn--secondary btn--sm" (click)="registerChip()">
+                  + Associer une puce
+                </button>
+              }
+            </div>
+            @if (chips(); as list) {
+              @if (list.length) {
+                <ul class="chips-list">
+                  @for (c of list; track c.id) {
+                    <li class="chips-list__item">
+                      <span class="chips-list__main">
+                        <span class="chips-list__uid">{{ formatUid(c.uid) }}</span>
+                        <span class="chips-list__label">{{ c.label || 'Sans libellé' }}</span>
+                      </span>
+                      <kp-badge [variant]="chipVariants[c.status]">{{
+                        chipStatusLabels[c.status]
+                      }}</kp-badge>
+                      <button
+                        type="button"
+                        class="link-button"
+                        [attr.aria-label]="
+                          (canEditNfc() ? 'Gérer' : 'Voir') + ' la puce ' + formatUid(c.uid)
+                        "
+                        (click)="manageChip(c)"
+                      >
+                        {{ canEditNfc() ? 'Gérer' : 'Voir' }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted notes__empty">Aucune puce associée à ce client.</p>
+              }
+            } @else {
+              <p class="loading"><kp-spinner [size]="16" /> Chargement…</p>
+            }
+          </section>
+        }
+
+        <section class="card" aria-labelledby="notes-title">
+          <h2 class="card__title" id="notes-title">Notes internes</h2>
+          @if (canEdit()) {
+            <div class="field">
+              <label for="note" class="visually-hidden">Nouvelle note</label>
+              <textarea
+                id="note"
+                class="textarea"
+                rows="3"
+                placeholder="Visible uniquement par l'équipe KinPay…"
+                [attr.maxlength]="maxNote"
+                [ngModel]="note()"
+                (ngModelChange)="note.set($event)"
+              ></textarea>
+            </div>
+            <button
+              type="button"
+              class="btn btn--primary btn--sm notes__submit"
+              [disabled]="savingNote() || noteLength() === 0"
+              [attr.aria-busy]="savingNote() || null"
+              (click)="addNote()"
+            >
+              @if (savingNote()) {
+                <kp-spinner />
+              }
+              {{ savingNote() ? 'Ajout…' : 'Ajouter la note' }}
+            </button>
+          }
+          @if (a.notes.length) {
+            <ul class="notes">
+              @for (n of a.notes; track n.id) {
+                <li class="notes__item">
+                  <p class="notes__body">{{ n.body }}</p>
+                  <span class="timeline__meta"
+                    >{{ n.author }} · {{ formatDateTime(n.createdAt) }}</span
+                  >
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted notes__empty">Aucune note pour ce compte.</p>
+          }
+        </section>
+
+        <section class="card" aria-labelledby="history-title">
+          <h2 class="card__title" id="history-title">Historique administratif</h2>
+          <ol class="timeline">
+            @for (h of history(); track h.id) {
+              <li class="timeline__item">
+                <span class="timeline__label">
+                  {{ h.actionLabel }}
+                  @if (h.detail) {
+                    <span class="timeline__detail">— {{ h.detail }}</span>
+                  }
+                </span>
+                <span class="timeline__meta">{{ historyMeta(h) }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+    </div>
+
+    <section class="card card--roomy" aria-labelledby="limits-title">
+      <div class="card__head">
+        <h2 class="card__title" id="limits-title">Plafonds du niveau {{ a.kycLevel }}</h2>
+        <span class="card__subtitle">Montants maximum autorisés pour ce compte, par devise</span>
+      </div>
+      <div class="table-frame table-frame--stack">
+        <table class="table table--stack limits">
+          <caption class="visually-hidden">
+            Plafonds du niveau KYC
+            {{
+              a.kycLevel
+            }}
+            par devise
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Devise</th>
+              @for (c of limitColumns; track c.key) {
+                <th scope="col" class="num">{{ c.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of a.limits; track l.currency) {
+              <tr>
+                <th scope="row">
+                  <span class="limits__currency">
+                    <kp-currency-logo
+                      [src]="l.logoUrl"
+                      [symbol]="l.symbol"
+                      [kind]="l.kind"
+                      [size]="30"
+                    />
+                    <span>
+                      <strong>{{ l.currency }}</strong>
+                      <span class="limits__name">{{ l.name }}</span>
+                    </span>
+                  </span>
+                </th>
+                @for (c of limitColumns; track c.key) {
+                  @let value = limit(l, c.key);
+                  <td
+                    class="num tabular"
+                    [attr.data-label]="c.label"
+                    [class.muted]="value === 'À définir'"
+                  >
+                    {{ value }}
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card fiche__wallets" aria-labelledby="wallets-title">
+      <h2 class="card__title" id="wallets-title">Portefeuilles</h2>
+      <p class="muted">
+        Soldes et historique des transactions, branchés sur le grand livre en phase 2.
+      </p>
+    </section>
+  </div>
+} @else {
+  <kp-page-header icon="users" title="Fiche du compte">
+    <nav breadcrumb class="crumbs" aria-label="Fil d'Ariane">
+      <a routerLink="/admin/comptes">Comptes</a>
+    </nav>
+  </kp-page-header>
+  <div class="page-body">
+    @if (loading()) {
+      <p class="loading loading--block"><kp-spinner [size]="22" /> Chargement…</p>
+    } @else if (notFound()) {
+      <div class="empty-state">
+        <p>Ce compte est introuvable.</p>
+        <a class="btn btn--secondary" routerLink="/admin/comptes">Retour aux comptes</a>
+      </div>
+    }
+  </div>
+}

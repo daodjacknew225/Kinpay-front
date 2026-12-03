@@ -34,3 +34,23 @@ export type CreateCurrencyInput = Schemas['CreateCurrencyInput'];
 export type UpdateCurrencyInput = Schemas['UpdateCurrencyInput'];
 export type UpdateFeesInput = Schemas['UpdateFeesInput'];
 export type UpdateLimitsInput = Schemas['UpdateLimitsInput'];
+
+// Comptes : clients, agents, marchands
+export type AccountListItemDto = Schemas['AccountListItem'];
+export type AccountListResponse = Schemas['AccountList'];
+export type AccountDetailDto = Schemas['AccountDetail'];
+export type AccountLimitDto = Schemas['AccountLimit'];
+export type AccountHistoryEntryDto = Schemas['AccountHistoryEntry'];
+export type InternalNoteDto = Schemas['InternalNote'];
+export type CreateAccountInput = Schemas['CreateAccountInput'];
+
+// Puces NFC (D34)
+export type NfcChipDto = Schemas['NfcChip'];
+export type NfcChipListResponse = Schemas['NfcChipList'];
+export type NfcChipDetailDto = Schemas['NfcChipDetail'];
+export type NfcTransactionDto = Schemas['NfcTransaction'];
+export type NfcTransactionListResponse = Schemas['NfcTransactionList'];
+export type RegisterNfcChipInput = Schemas['RegisterNfcChipInput'];
+export type ChangeNfcUidInput = Schemas['ChangeNfcUidInput'];
+export type ReplaceNfcChipInput = Schemas['ReplaceNfcChipInput'];
+export type NfcChipStatusInput = Schemas['NfcChipStatusInput'];

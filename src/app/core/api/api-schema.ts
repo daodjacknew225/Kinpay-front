@@ -823,6 +823,75 @@ export interface paths {
     };
     trace?: never;
   };
+  '/admin/settings/currencies/{code}/logo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Remplace le logo de la devise (image envoyée telle quelle, 200 Ko au plus) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: components['schemas']['CurrencyCode'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'image/png': string;
+          'image/jpeg': string;
+          'image/webp': string;
+          'image/svg+xml': string;
+        };
+      };
+      responses: {
+        /** @description Devise avec la nouvelle adresse du logo */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Currency'];
+          };
+        };
+        400: components['responses']['Error'];
+        404: components['responses']['Error'];
+        413: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    /** Retire le logo de la devise */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: components['schemas']['CurrencyCode'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Logo retiré */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/currencies/{code}/market-rate': {
     parameters: {
       query?: never;
@@ -830,7 +899,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Taux du marché 1 {code} → CDF (ExchangeRate-API, mis à jour chaque jour, cache 1 h) */
+    /** Taux du marché 1 {code} → CDF (monnaie - ExchangeRate-API, cache 1 h ; crypto - CoinGecko en USD × USD → CDF, cache 10 min) */
     get: {
       parameters: {
         query?: never;
@@ -1032,6 +1101,733 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Comptes d'un type (clients, agents ou marchands), filtrés et paginés, avec les compteurs des onglets */
+    get: {
+      parameters: {
+        query?: {
+          type?: components['parameters']['AccountType'];
+          status?: components['parameters']['AccountStatus'];
+          kycLevel?: components['parameters']['AccountKycLevel'];
+          /** @description Inscrits depuis 7 ou 30 jours */
+          since?: components['parameters']['AccountSince'];
+          /** @description Nom, raison sociale, téléphone ou e-mail */
+          q?: components['parameters']['AccountSearch'];
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Page de comptes */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AccountList'];
+          };
+        };
+        403: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    /** Crée un compte (niveau KYC 0, actif, code PIN à choisir à la première connexion) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateAccountInput'];
+        };
+      };
+      responses: {
+        /** @description Compte créé */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreatedId'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        403: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/export.csv': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Export CSV avec les filtres de la liste (séparateur « ; », UTF-8 avec BOM) ; l'export est journalisé */
+    get: {
+      parameters: {
+        query?: {
+          type?: components['parameters']['AccountType'];
+          status?: components['parameters']['AccountStatus'];
+          kycLevel?: components['parameters']['AccountKycLevel'];
+          /** @description Inscrits depuis 7 ou 30 jours */
+          since?: components['parameters']['AccountSince'];
+          /** @description Nom, raison sociale, téléphone ou e-mail */
+          q?: components['parameters']['AccountSearch'];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Fichier CSV */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/csv': string;
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Fiche d'un compte (identité, KYC et plafonds, historique administratif, notes internes) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Fiche du compte */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AccountDetail'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/block': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Bloque un compte (motif obligatoire) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['BlockAccountInput'];
+        };
+      };
+      responses: {
+        /** @description Compte bloqué */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/unblock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Débloque un compte */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['AccountActionCommentInput'];
+        };
+      };
+      responses: {
+        /** @description Compte débloqué */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/reset-pin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Efface le code PIN ; le titulaire en choisit un nouveau à sa prochaine connexion */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['AccountActionCommentInput'];
+        };
+      };
+      responses: {
+        /** @description Code PIN réinitialisé */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/photo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Remplace la photo du compte (image envoyée telle quelle, 1 Mo au plus) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'image/jpeg': string;
+          'image/png': string;
+          'image/webp': string;
+        };
+      };
+      responses: {
+        /** @description Photo enregistrée */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['Error'];
+        404: components['responses']['Error'];
+        413: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    /** Retire la photo téléversée (la fiche revient au selfie KYC ou aux initiales) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Photo retirée */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notes internes d'un compte, de la plus récente à la plus ancienne */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Notes */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InternalNote'][];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    /** Ajoute une note interne (journalisée) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateNoteInput'];
+        };
+      };
+      responses: {
+        /** @description Note ajoutée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InternalNote'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/nfc/chips': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Puces NFC (filtres statut, client, recherche par identifiant, nom ou téléphone) avec les compteurs par statut */
+    get: {
+      parameters: {
+        query?: {
+          status?: components['schemas']['NfcChipStatus'];
+          accountId?: string;
+          q?: string;
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Page de puces */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NfcChipList'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Associe une nouvelle puce à un client (active d'emblée ; identifiant unique, même parmi les puces désactivées) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['RegisterNfcChipInput'];
+        };
+      };
+      responses: {
+        /** @description Puce enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NfcChip'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/nfc/chips/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Une puce et son historique (journal d'audit) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Puce */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NfcChipDetail'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Modifie le libellé de la puce */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateNfcChipInput'];
+        };
+      };
+      responses: {
+        /** @description Libellé modifié */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    trace?: never;
+  };
+  '/admin/nfc/chips/{id}/uid': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Corrige l'identifiant de la puce (double saisie et motif obligatoires) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ChangeNfcUidInput'];
+        };
+      };
+      responses: {
+        /** @description Identifiant modifié */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/nfc/chips/{id}/replace': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Remplace la puce par une nouvelle ; l'ancienne est désactivée définitivement */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ReplaceNfcChipInput'];
+        };
+      };
+      responses: {
+        /** @description Nouvelle puce */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NfcChip'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/nfc/chips/{id}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Suspendre, réactiver, bloquer, débloquer ou désactiver définitivement (motif obligatoire) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['NfcChipStatusInput'];
+        };
+      };
+      responses: {
+        /** @description Statut modifié */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/nfc/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Paiements NFC (vide tant que le moteur de paiement n'existe pas, phase 2) et frais prélevés par devise */
+    get: {
+      parameters: {
+        query?: {
+          status?: components['schemas']['NfcTransactionStatus'];
+          chipId?: string;
+          accountId?: string;
+          /** @description Seulement les paiements avec frais prélevés */
+          withFees?: 'true' | 'false';
+          from?: string;
+          to?: string;
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Page de paiements */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NfcTransactionList'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/audit': {
     parameters: {
       query?: never;
@@ -1106,6 +1902,46 @@ export interface paths {
             'text/csv': string;
           };
         };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/public/currencies/{code}/logo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Logo d'une devise (public, mis en cache une journée ; SVG servi sans script) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: components['schemas']['CurrencyCode'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Image */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'image/png': string;
+            'image/svg+xml': string;
+          };
+        };
+        404: components['responses']['Error'];
       };
     };
     put?: never;
@@ -1238,7 +2074,8 @@ export interface components {
       | 'ROLES'
       | 'AUDIT'
       | 'SUPPORT'
-      | 'SITE_CONTENT';
+      | 'SITE_CONTENT'
+      | 'NFC';
     /** @enum {string} */
     PermissionAction: 'VIEW' | 'EDIT' | 'APPROVE' | 'DELETE';
     PermissionRef: {
@@ -1319,7 +2156,7 @@ export interface components {
       canDelete: boolean;
     };
     /** @enum {string} */
-    AuditType: 'AUTH' | 'KYC' | 'ACCOUNT' | 'SETTINGS' | 'ROLES';
+    AuditType: 'AUTH' | 'KYC' | 'ACCOUNT' | 'SETTINGS' | 'ROLES' | 'NFC';
     AuditLog: {
       /** Format: uuid */
       id: string;
@@ -1392,10 +2229,15 @@ export interface components {
     /** @enum {string} */
     AdminStatus: 'ACTIVE' | 'INVITED' | 'DISABLED';
     /**
-     * @description Code ISO 4217 à 3 lettres (CDF, USD, EUR…)
+     * @description Code ISO 4217 à 3 lettres pour une monnaie (CDF, USD), 2 à 10 lettres ou chiffres pour une crypto (BTC, USDT)
      * @example CDF
      */
     CurrencyCode: string;
+    /**
+     * @description Monnaie ou cryptomonnaie (D31)
+     * @enum {string}
+     */
+    CurrencyKind: 'FIAT' | 'CRYPTO';
     /**
      * @description Nombre décimal en chaîne (« 2850.5 »). La virgule est acceptée en entrée.
      * @example 2850.5
@@ -1411,8 +2253,13 @@ export interface components {
     };
     Currency: {
       code: components['schemas']['CurrencyCode'];
+      kind: components['schemas']['CurrencyKind'];
       name: string;
       symbol: string;
+      /** @description Décimales des montants (2 pour CDF, 8 pour BTC) */
+      decimals: number;
+      /** @description Adresse publique du logo, avec un numéro de version ; null s'il n'y en a pas */
+      logoUrl: string | null;
       isDefault: boolean;
       isActive: boolean;
     };
@@ -1436,7 +2283,8 @@ export interface components {
       | 'AGENT_WITHDRAWAL'
       | 'CURRENCY_EXCHANGE'
       | 'BILL_PAYMENT'
-      | 'AIRTIME';
+      | 'AIRTIME'
+      | 'NFC_PAYMENT';
     Fee: {
       operation: components['schemas']['FeeOperation'];
       currency: components['schemas']['CurrencyCode'];
@@ -1499,6 +2347,11 @@ export interface components {
     FeeRowInput: {
       operation: components['schemas']['FeeOperation'];
       tiers: components['schemas']['FeeTier'][];
+      /**
+       * @description Qui paie les frais ; modifiable seulement pour le paiement NFC (client ou marchand)
+       * @enum {string}
+       */
+      payer?: 'SENDER' | 'MERCHANT' | 'CLIENT';
     };
     UpdateFeesInput: {
       currency: components['schemas']['CurrencyCode'];
@@ -1515,7 +2368,12 @@ export interface components {
       currency: components['schemas']['CurrencyCode'];
       limits: components['schemas']['LimitRowInput'][];
     };
+    /** @description Type, code et décimales ne changent plus après la création. */
     CreateCurrencyInput: {
+      /** @default FIAT */
+      kind: components['schemas']['CurrencyKind'];
+      /** @description Par défaut 2 pour une monnaie, 8 pour une crypto */
+      decimals?: number;
       code: components['schemas']['CurrencyCode'];
       name: string;
       symbol: string;
@@ -1546,6 +2404,275 @@ export interface components {
       fees: components['schemas']['Fee'][] | null;
       limits: components['schemas']['KycLimit'][] | null;
     };
+    /** @enum {string} */
+    AccountType: 'CLIENT' | 'AGENT' | 'MERCHANT';
+    /** @enum {string} */
+    AccountStatus: 'ACTIVE' | 'BLOCKED';
+    /** @enum {integer} */
+    AccountKycLevel: 0 | 1 | 2;
+    CreatedId: {
+      /** Format: uuid */
+      id: string;
+    };
+    AccountListItem: {
+      /** Format: uuid */
+      id: string;
+      type: components['schemas']['AccountType'];
+      /** @description Raison sociale d'un marchand, sinon « Prénom Nom » */
+      displayName: string;
+      email: string | null;
+      /** @description E.164 (« +243814452010 ») */
+      phone: string;
+      kycLevel: components['schemas']['AccountKycLevel'];
+      /** @description Un dossier KYC attend une décision */
+      kycPending: boolean;
+      status: components['schemas']['AccountStatus'];
+      /** Format: date-time */
+      createdAt: string;
+      /** @description Photo (lien signé de 5 min) téléversée, sinon selfie du dossier KYC validé (avec « Validation KYC - voir ») ; null = initiales */
+      photoUrl: string | null;
+    };
+    AccountList: {
+      items: components['schemas']['AccountListItem'][];
+      page: number;
+      pageSize: number;
+      total: number;
+      /** @description Compteurs des onglets, avec les mêmes filtres (hors type) */
+      counts: {
+        CLIENT: number;
+        AGENT: number;
+        MERCHANT: number;
+      };
+    };
+    AccountHistoryEntry: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      createdAt: string;
+      action: string;
+      actionLabel: string;
+      detail: string | null;
+      /** @description null = application mobile ou auteur inconnu */
+      author: string | null;
+    };
+    InternalNote: {
+      /** Format: uuid */
+      id: string;
+      body: string;
+      /** Format: date-time */
+      createdAt: string;
+      author: string;
+    };
+    AccountLimit: {
+      currency: components['schemas']['CurrencyCode'];
+      kind: components['schemas']['CurrencyKind'];
+      name: string;
+      symbol: string;
+      logoUrl: string | null;
+      decimals: number;
+      perTransaction: components['schemas']['NullableDecimal'];
+      perDay: components['schemas']['NullableDecimal'];
+      maxBalance: components['schemas']['NullableDecimal'];
+    };
+    AccountKycDocument: {
+      /** @enum {string} */
+      kind: 'ID_FRONT' | 'ID_BACK' | 'SELFIE' | 'RCCM';
+      label: string;
+      /** @description Lien signé valable 5 minutes */
+      url: string;
+    };
+    AccountKyc: {
+      level: components['schemas']['AccountKycLevel'];
+      idTypeLabel: string;
+      /** @example •••• 4821 */
+      idNumberMasked: string;
+      /** Format: date-time */
+      approvedAt: string | null;
+      approvedBy: string | null;
+      /** @description null sans la permission « Validation KYC : voir » */
+      documents: components['schemas']['AccountKycDocument'][] | null;
+    };
+    AccountDetail: {
+      /** Format: uuid */
+      id: string;
+      type: components['schemas']['AccountType'];
+      displayName: string;
+      firstName: string | null;
+      lastName: string | null;
+      businessName: string | null;
+      phone: string;
+      email: string | null;
+      /** Format: date */
+      birthDate: string | null;
+      address: string | null;
+      commune: string | null;
+      city: string | null;
+      status: components['schemas']['AccountStatus'];
+      blockReason: string | null;
+      /** Format: date-time */
+      blockedAt: string | null;
+      kycLevel: components['schemas']['AccountKycLevel'];
+      kycPending: boolean;
+      pinResetRequired: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** @description null = compte créé depuis l'application mobile */
+      createdBy: string | null;
+      /** @description Photo (lien signé de 5 min) téléversée par l'équipe, sinon selfie du dernier dossier KYC validé (avec « Validation KYC - voir ») ; null = initiales */
+      photo: {
+        url: string;
+        /** @enum {string} */
+        source: 'UPLOAD' | 'KYC';
+      } | null;
+      /** Format: date-time */
+      lastLoginAt: string | null;
+      kyc: components['schemas']['AccountKyc'] | null;
+      limits: components['schemas']['AccountLimit'][];
+      history: components['schemas']['AccountHistoryEntry'][];
+      notes: components['schemas']['InternalNote'][];
+    };
+    /** @description Prénom et nom obligatoires pour un client ou un agent ; raison sociale pour un marchand. Une chaîne vide vaut « non renseigné ». */
+    CreateAccountInput: {
+      type: components['schemas']['AccountType'];
+      firstName?: string;
+      lastName?: string;
+      businessName?: string;
+      /** @description Saisie libre (« 081 234 5678 », « +243 81 234 5678 »), stockée en E.164 */
+      phone: string;
+      email?: string;
+      /** @description AAAA-MM-JJ */
+      birthDate?: string;
+      address?: string;
+      commune?: string;
+      city?: string;
+    };
+    BlockAccountInput: {
+      reason: string;
+    };
+    AccountActionCommentInput: {
+      /** @description Commentaire facultatif repris dans le journal */
+      reason?: string;
+    };
+    CreateNoteInput: {
+      body: string;
+    };
+    /** @enum {string} */
+    NfcChipStatus: 'ACTIVE' | 'SUSPENDED' | 'BLOCKED' | 'DEACTIVATED';
+    /** @enum {string} */
+    NfcTransactionStatus: 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+    NfcChipOwner: {
+      /** Format: uuid */
+      id: string;
+      displayName: string;
+      phone: string;
+      status: components['schemas']['AccountStatus'];
+    };
+    NfcChip: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description Hexadécimal majuscule sans séparateur (4, 7 ou 10 octets)
+       * @example 04A23B1C5D6E80
+       */
+      uid: string;
+      label: string | null;
+      status: components['schemas']['NfcChipStatus'];
+      statusReason: string | null;
+      /** Format: date-time */
+      statusChangedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      createdBy: string | null;
+      account: components['schemas']['NfcChipOwner'];
+      replacedBy: {
+        /** Format: uuid */
+        id: string;
+        uid: string;
+      } | null;
+    };
+    NfcChipList: {
+      items: components['schemas']['NfcChip'][];
+      page: number;
+      pageSize: number;
+      total: number;
+      counts: {
+        ACTIVE: number;
+        SUSPENDED: number;
+        BLOCKED: number;
+        DEACTIVATED: number;
+      };
+    };
+    NfcChipDetail: components['schemas']['NfcChip'] & {
+      history: components['schemas']['AccountHistoryEntry'][];
+    };
+    NfcTransaction: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      createdAt: string;
+      chip: {
+        /** Format: uuid */
+        id: string;
+        uid: string;
+        label: string | null;
+      };
+      account: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+      };
+      merchant: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+      } | null;
+      amount: components['schemas']['Decimal'];
+      currency: components['schemas']['CurrencyCode'];
+      fee: components['schemas']['Decimal'];
+      /** @enum {string} */
+      feePayer: 'SENDER' | 'MERCHANT' | 'CLIENT';
+      status: components['schemas']['NfcTransactionStatus'];
+      failureReason: string | null;
+    };
+    NfcTransactionList: {
+      items: components['schemas']['NfcTransaction'][];
+      page: number;
+      pageSize: number;
+      total: number;
+      feeTotals: {
+        currency: components['schemas']['CurrencyCode'];
+        total: components['schemas']['Decimal'];
+      }[];
+    };
+    RegisterNfcChipInput: {
+      /** Format: uuid */
+      accountId: string;
+      /** @description Saisie libre (séparateurs « : », « - » et espaces acceptés) */
+      uid: string;
+      label?: string;
+    };
+    UpdateNfcChipInput: {
+      /** @description Chaîne vide = pas de libellé */
+      label?: string;
+    };
+    ChangeNfcUidInput: {
+      uid: string;
+      /** @description Seconde saisie du nouvel identifiant (confirmation) */
+      confirmUid: string;
+      reason: string;
+    };
+    ReplaceNfcChipInput: {
+      uid: string;
+      confirmUid: string;
+      reason: string;
+      /** @description Par défaut, le libellé de l'ancienne puce */
+      label?: string;
+    };
+    NfcChipStatusInput: {
+      /** @enum {string} */
+      action: 'SUSPEND' | 'REACTIVATE' | 'BLOCK' | 'UNBLOCK' | 'DEACTIVATE';
+      reason: string;
+    };
   };
   responses: {
     /** @description Erreur */
@@ -1573,6 +2700,13 @@ export interface components {
     AuditType: components['schemas']['AuditType'];
     AuditFrom: string;
     AuditTo: string;
+    AccountType: components['schemas']['AccountType'];
+    AccountStatus: components['schemas']['AccountStatus'];
+    AccountKycLevel: components['schemas']['AccountKycLevel'];
+    /** @description Inscrits depuis 7 ou 30 jours */
+    AccountSince: '7' | '30';
+    /** @description Nom, raison sociale, téléphone ou e-mail */
+    AccountSearch: string;
   };
   requestBodies: never;
   headers: never;

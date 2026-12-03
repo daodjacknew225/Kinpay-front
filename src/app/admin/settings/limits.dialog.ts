@@ -208,7 +208,7 @@ export class LimitsDialog {
       const d = this.draft()[limit.level];
       if (!d) continue;
       for (const f of LIMIT_FIELDS) {
-        const e = decimalError(d[f.key], 'amount');
+        const e = decimalError(d[f.key], 'amount', false, this.currency.decimals);
         if (e) out[this.limitId(limit.level, f.key)] = e;
       }
       const perTx = fromInput(d.perTransaction);
@@ -246,8 +246,18 @@ export class LimitsDialog {
           list.push({
             section: `Plafonds KYC en ${this.currency.code}`,
             label: `Niveau ${limit.level} · ${f.label}`,
-            before: displayDecimal(limit[f.key], 'amount', this.currency.symbol),
-            after: displayDecimal(row[f.key], 'amount', this.currency.symbol),
+            before: displayDecimal(
+              limit[f.key],
+              'amount',
+              this.currency.symbol,
+              this.currency.decimals,
+            ),
+            after: displayDecimal(
+              row[f.key],
+              'amount',
+              this.currency.symbol,
+              this.currency.decimals,
+            ),
           });
         }
       }

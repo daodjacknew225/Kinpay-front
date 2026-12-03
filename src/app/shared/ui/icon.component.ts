@@ -18,7 +18,8 @@ export type IconName =
   | 'alert'
   | 'lock'
   | 'clock'
-  | 'logout';
+  | 'logout'
+  | 'nfc';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -120,6 +121,11 @@ export type IconName =
           @case ('clock') {
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
+          }
+          @case ('nfc') {
+            <rect x="3" y="5" width="12" height="14" rx="2" />
+            <path d="M7 9.5h4M7 13h2" />
+            <path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12" />
           }
           @case ('logout') {
             <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" />

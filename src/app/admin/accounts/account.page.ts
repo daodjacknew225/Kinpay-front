@@ -1,0 +1,293 @@
+import { Dialog } from '@angular/cdk/dialog';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import {
+  ACCOUNT_PHOTO_MAX_BYTES,
+  ACCOUNT_PHOTO_TYPES,
+  ACCOUNT_STATUS_LABELS,
+  ACCOUNT_TYPE_LABELS,
+  ACCOUNT_TYPE_PLURAL_LABELS,
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatPhone,
+  formatTime,
+  formatNfcUid,
+  NFC_CHIP_STATUS_LABELS,
+} from '../../domain';
+import type {
+  AccountDetailDto,
+  AccountHistoryEntryDto,
+  AccountLimitDto,
+  NfcChipDto,
+} from '../../domain';
+import { AdminApi } from '../../core/api/admin-api.service';
+import { toApiError } from '../../core/api/api-error';
+import { AuthStore } from '../../core/auth/auth.store';
+import { downscaleImage } from '../../core/util/image';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
+import { BadgeComponent } from '../../shared/ui/badge.component';
+import { CurrencyLogoComponent } from '../../shared/ui/currency-logo.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
+import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { ManageChipDialog } from '../nfc/manage-chip.dialog';
+import type { ManageChipData } from '../nfc/manage-chip.dialog';
+import { NFC_STATUS_VARIANTS } from '../nfc/nfc-display';
+import { RegisterChipDialog } from '../nfc/register-chip.dialog';
+import type { RegisterChipData } from '../nfc/register-chip.dialog';
+import { AccountActionDialog } from './account-action.dialog';
+import type { AccountAction, AccountActionData } from './account-action.dialog';
+import { ACCOUNT_TYPE_SLUGS, accountStatusVariant, kycBadge } from './account-display';
+
+type LimitKey = 'perTransaction' | 'perDay' | 'maxBalance';
+const MAX_NOTE = 2000;
+
+/**
+ * /admin/comptes/:id — fiche d'un compte (maquette FicheCompte.dc.html, réorganisée en D33) :
+ * bandeau profil (photo, nom, badges, coordonnées, actions), puis Identité et KYC à gauche,
+ * Notes et Historique à droite, plafonds et portefeuilles en pleine largeur.
+ */
+@Component({
+  selector: 'kp-account-page',
+  imports: [
+    FormsModule,
+    RouterLink,
+    PageHeaderComponent,
+    BadgeComponent,
+    SpinnerComponent,
+    AvatarComponent,
+    CurrencyLogoComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './account.page.html',
+  styleUrl: './account.page.scss',
+})
+export class AccountPage {
+  private readonly api = inject(AdminApi);
+  private readonly dialog = inject(Dialog);
+  private readonly store = inject(AuthStore);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+
+  readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  readonly typePluralLabels = ACCOUNT_TYPE_PLURAL_LABELS;
+  readonly statusLabels = ACCOUNT_STATUS_LABELS;
+  readonly statusVariant = accountStatusVariant;
+  readonly formatDate = formatDate;
+  readonly formatDateTime = formatDateTime;
+  readonly formatPhone = formatPhone;
+  readonly maxNote = MAX_NOTE;
+  readonly formatUid = formatNfcUid;
+  readonly chipStatusLabels = NFC_CHIP_STATUS_LABELS;
+  readonly chipVariants = NFC_STATUS_VARIANTS;
+  readonly photoAccept = ACCOUNT_PHOTO_TYPES.join(',');
+  readonly limitColumns: { key: LimitKey; label: string }[] = [
+    { key: 'perTransaction', label: 'Par transaction' },
+    { key: 'perDay', label: 'Par jour' },
+    { key: 'maxBalance', label: 'Solde maximum' },
+  ];
+
+  readonly account = signal<AccountDetailDto | null>(null);
+  readonly loading = signal(true);
+  readonly notFound = signal(false);
+  readonly note = signal('');
+  readonly savingNote = signal(false);
+  readonly savingPhoto = signal(false);
+  /** Puces NFC du client (D34) ; null tant qu'elles ne sont pas chargées ou sans la permission. */
+  readonly chips = signal<NfcChipDto[] | null>(null);
+
+  readonly canEdit = computed(() => this.store.can('ACCOUNTS', 'EDIT'));
+  readonly canViewNfc = computed(() => this.store.can('NFC'));
+  readonly canEditNfc = computed(() => this.store.can('NFC', 'EDIT'));
+  readonly typeSlug = computed(() => {
+    const a = this.account();
+    return a ? ACCOUNT_TYPE_SLUGS[a.type] : 'clients';
+  });
+  readonly kyc = computed(() => {
+    const a = this.account();
+    if (!a) return null;
+    const badge = kycBadge(a);
+    return {
+      variant: badge.variant,
+      label: a.kycPending
+        ? `KYC niveau ${a.kycLevel} · dossier en attente`
+        : `KYC niveau ${a.kycLevel}`,
+    };
+  });
+  readonly address = computed(() => {
+    const a = this.account();
+    return a ? [a.address, a.commune, a.city].filter(Boolean).join(', ') : '';
+  });
+  readonly photoCaption = computed(() => {
+    const photo = this.account()?.photo;
+    if (!photo) return 'Pas de photo';
+    return photo.source === 'KYC' ? 'Selfie du dossier KYC' : 'Photo téléversée';
+  });
+  /** Historique : la création depuis l'application mobile n'est pas au journal, on l'ajoute. */
+  readonly history = computed<AccountHistoryEntryDto[]>(() => {
+    const a = this.account();
+    if (!a) return [];
+    if (a.history.some((h) => h.action === 'ACCOUNT_CREATED')) return a.history;
+    return [
+      ...a.history,
+      {
+        id: 'created',
+        createdAt: a.createdAt,
+        action: 'ACCOUNT_CREATED',
+        actionLabel: 'Compte créé',
+        detail: null,
+        author: a.createdBy,
+      },
+    ];
+  });
+  readonly noteLength = computed(() => this.note().trim().length);
+
+  constructor() {
+    void this.load();
+  }
+
+  async load(): Promise<void> {
+    try {
+      const account = await this.api.account(this.id);
+      this.account.set(account);
+      if (account.type === 'CLIENT' && this.canViewNfc()) void this.loadChips();
+    } catch (err) {
+      const e = toApiError(err);
+      if (e.status === 404) this.notFound.set(true);
+      else this.snackbar.error(e.message);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async loadChips(): Promise<void> {
+    try {
+      this.chips.set((await this.api.nfcChips({ accountId: this.id, pageSize: 100 })).items);
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    }
+  }
+
+  async registerChip(): Promise<void> {
+    const a = this.account();
+    if (!a) return;
+    const ref = this.dialog.open<string, RegisterChipData>(RegisterChipDialog, {
+      data: { account: { id: a.id, displayName: a.displayName, phone: a.phone } },
+      panelClass: ['kp-dialog-panel', 'kp-dialog-panel--wide'],
+      ariaLabelledBy: 'register-chip-title',
+    });
+    await this.afterChipDialog(await firstValueFrom(ref.closed));
+  }
+
+  async manageChip(chip: NfcChipDto): Promise<void> {
+    const ref = this.dialog.open<string, ManageChipData>(ManageChipDialog, {
+      data: { chipId: chip.id, canEdit: this.canEditNfc(), canViewAccounts: true },
+      panelClass: ['kp-dialog-panel', 'kp-dialog-panel--wide'],
+      ariaLabelledBy: 'manage-chip-title',
+    });
+    await this.afterChipDialog(await firstValueFrom(ref.closed));
+  }
+
+  /** Après une action sur une puce : message, puis puces et historique rechargés. */
+  private async afterChipDialog(result: string | undefined): Promise<void> {
+    if (!result) return;
+    this.snackbar.success(result);
+    await this.load();
+  }
+
+  lastLogin(a: AccountDetailDto): string {
+    if (!a.lastLoginAt) return 'Jamais';
+    const today = formatDate(new Date());
+    return formatDate(a.lastLoginAt) === today
+      ? `Aujourd'hui, ${formatTime(a.lastLoginAt)}`
+      : formatDateTime(a.lastLoginAt);
+  }
+
+  limit(l: AccountLimitDto, key: LimitKey): string {
+    const v = l[key];
+    return v === null ? 'À définir' : formatMoney(v, l.currency, l.symbol, l.decimals);
+  }
+
+  historyMeta(h: AccountHistoryEntryDto): string {
+    const author = h.author ?? (h.action === 'ACCOUNT_CREATED' ? 'Application mobile' : 'Système');
+    return `${author} · ${formatDateTime(h.createdAt)}`;
+  }
+
+  async act(action: AccountAction): Promise<void> {
+    const a = this.account();
+    if (!a) return;
+    const ref = this.dialog.open<string, AccountActionData>(AccountActionDialog, {
+      data: { action, accountId: a.id, accountName: a.displayName },
+      panelClass: 'kp-dialog-panel',
+      ariaLabelledBy: 'account-action-title',
+    });
+    const done = await firstValueFrom(ref.closed);
+    if (done) {
+      this.snackbar.success(done);
+      await this.load();
+    }
+  }
+
+  /** Nouvelle photo : réduite à 512 px (JPEG) avant l'envoi. */
+  async pickPhoto(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!(ACCOUNT_PHOTO_TYPES as readonly string[]).includes(file.type)) {
+      this.snackbar.error('Format non pris en charge : JPEG, PNG ou WebP.');
+      return;
+    }
+    this.savingPhoto.set(true);
+    try {
+      const photo = await downscaleImage(file);
+      if (photo.size > ACCOUNT_PHOTO_MAX_BYTES) {
+        this.snackbar.error('Photo trop lourde : 1 Mo au plus.');
+        return;
+      }
+      await this.api.uploadAccountPhoto(this.id, photo);
+      this.snackbar.success('Photo enregistrée.');
+      await this.load();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.savingPhoto.set(false);
+    }
+  }
+
+  async removePhoto(): Promise<void> {
+    this.savingPhoto.set(true);
+    try {
+      await this.api.removeAccountPhoto(this.id);
+      this.snackbar.success('Photo retirée.');
+      await this.load();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.savingPhoto.set(false);
+    }
+  }
+
+  async addNote(): Promise<void> {
+    const body = this.note().trim();
+    if (!body) {
+      this.snackbar.error('La note est vide.');
+      document.getElementById('note')?.focus();
+      return;
+    }
+    this.savingNote.set(true);
+    try {
+      await this.api.addAccountNote(this.id, body);
+      this.note.set('');
+      this.snackbar.success('Note ajoutée.');
+      await this.load();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.savingNote.set(false);
+    }
+  }
+}

@@ -1,0 +1,55 @@
+.accounts {
+  gap: 20px;
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .filters > .accounts__search {
+    flex: 2 1 260px;
+  }
+
+  &__table {
+    min-width: 820px;
+  }
+
+  // Titulaire : photo (ou initiales) + nom et e-mail
+  &__holder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  &__holder-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    font-weight: 600;
+  }
+
+  // Toute la ligne ouvre la fiche : le lien « Voir la fiche » est étendu à la ligne
+  &__row:hover .accounts__name {
+    color: var(--primary);
+  }
+
+  &__email {
+    font-size: 12px;
+    color: var(--text-muted);
+
+    &--none {
+      font-style: italic;
+    }
+  }
+
+  @media (max-width: 720px) {
+    &__email {
+      overflow-wrap: anywhere;
+    }
+  }
+}

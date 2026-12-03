@@ -9,6 +9,9 @@ import type { RatesFeesData } from './rates-fees.dialog';
 
 const USD = {
   code: 'USD',
+  kind: 'FIAT' as const,
+  decimals: 2,
+  logoUrl: null,
   name: 'Dollar américain',
   symbol: '$',
   isDefault: false,
@@ -130,7 +133,7 @@ describe('RatesFeesDialog', () => {
       { status: 502, statusText: 'Bad Gateway' },
     );
     await settle();
-    expect(el.querySelectorAll('.op')).toHaveLength(8);
+    expect(el.querySelectorAll('.op')).toHaveLength(9);
     expect(el.querySelector('.op__summary')?.textContent?.trim()).toBe('À définir');
 
     // « Définir » ouvre l'opération avec une première plage à partir de 0
@@ -238,5 +241,39 @@ describe('RatesFeesDialog', () => {
     await settle();
     expect(el.querySelector('.rate-summary__item--pending')).toBeNull();
     expect(button('Enregistrer').disabled).toBe(true);
+  });
+});
+
+describe('RatesFeesDialog — paiement NFC (D34)', () => {
+  it('le payeur du paiement NFC se choisit ; les autres opérations gardent le leur', async () => {
+    const { el, http, close, settle, market, button } = await setup();
+    market.flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await settle();
+    const selects = el.querySelectorAll<HTMLSelectElement>('.op__payer--edit select');
+    expect(selects).toHaveLength(1);
+    expect(selects[0]!.getAttribute('aria-label')).toBe('Qui paie les frais — Paiement NFC');
+    expect([...selects[0]!.options].map((o) => o.textContent?.trim())).toEqual([
+      'Client',
+      'Marchand',
+    ]);
+
+    selects[0]!.value = 'MERCHANT';
+    selects[0]!.dispatchEvent(new Event('change'));
+    await settle();
+    button('Enregistrer').click();
+    await settle();
+    expect(el.querySelector('kp-changes-table')?.textContent).toMatch(
+      /Paiement NFC · payé par.*Client.*Marchand/s,
+    );
+    button('Enregistrer la modification').click();
+    await settle();
+    const req = http.expectOne('/api/admin/settings/fees');
+    expect(req.request.body).toEqual({
+      currency: 'USD',
+      fees: [{ operation: 'NFC_PAYMENT', tiers: [], payer: 'MERCHANT' }],
+    });
+    req.flush({ changed: 1 });
+    await settle();
+    expect(close).toHaveBeenCalledWith('USD : 1 modification enregistrée.');
   });
 });

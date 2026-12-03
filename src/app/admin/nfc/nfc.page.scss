@@ -1,0 +1,109 @@
+.nfc {
+  gap: 20px;
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .filters > .nfc__search {
+    flex: 2 1 260px;
+  }
+
+  &__table {
+    min-width: 760px;
+  }
+
+  // Identifiant : police à chasse fixe, lisible d'un coup d'œil
+  &__uid {
+    display: block;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+
+    &--sm {
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+
+  &__client {
+    display: block;
+    font-weight: 600;
+  }
+
+  &__sub {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+
+    &--none {
+      font-style: italic;
+    }
+  }
+
+  &__reason {
+    margin-top: 4px;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__row:hover .nfc__uid {
+    color: var(--primary);
+  }
+
+  &__totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  &__total {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+
+    strong {
+      font-size: 18px;
+    }
+
+    &--empty strong {
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+  }
+
+  &__total-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  &__hint {
+    flex: 1 1 280px;
+    margin: 0;
+    align-self: center;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  &__empty {
+    display: inline-block;
+    max-width: 560px;
+    line-height: 1.6;
+
+    strong {
+      display: block;
+      color: var(--text);
+    }
+  }
+}

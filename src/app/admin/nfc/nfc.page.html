@@ -1,0 +1,347 @@
+<kp-page-header
+  icon="nfc"
+  title="Puces NFC"
+  subtitle="Puces de paiement des clients · chaque modification est inscrite au journal d'audit"
+>
+  @if (canEdit()) {
+    <button type="button" class="btn btn--primary" (click)="register()">
+      + Enregistrer une puce
+    </button>
+  }
+</kp-page-header>
+
+<div class="page-body page-body--compact nfc">
+  <div class="tabs" role="tablist" aria-label="Vue">
+    @for (v of views; track v.key; let i = $index) {
+      <button
+        type="button"
+        role="tab"
+        class="tabs__tab"
+        [id]="'nfc-tab-' + v.key"
+        [class.is-selected]="view() === v.key"
+        [attr.aria-selected]="view() === v.key"
+        [attr.tabindex]="view() === v.key ? 0 : -1"
+        aria-controls="nfc-panel"
+        (click)="selectView(v.key)"
+        (keydown)="onTabKey($event, i)"
+      >
+        {{ v.label }}
+        @if (v.key === 'puces' && chips()) {
+          <span class="tabs__count">{{ formatNumber(chipTotal()) }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <div
+    id="nfc-panel"
+    class="nfc__panel"
+    role="tabpanel"
+    [attr.aria-labelledby]="'nfc-tab-' + view()"
+  >
+    @switch (view()) {
+      @case ('puces') {
+        <div class="filters" role="search" aria-label="Filtrer les puces">
+          <div class="field nfc__search">
+            <label for="nfc-q" class="field__label">Rechercher</label>
+            <input
+              id="nfc-q"
+              type="search"
+              class="input"
+              placeholder="Identifiant, nom ou téléphone du client…"
+              autocomplete="off"
+              [ngModel]="q()"
+              (ngModelChange)="onSearch($event)"
+            />
+          </div>
+          <div class="field">
+            <span class="field__label" id="nfc-status-label">Statut</span>
+            <div class="chips" role="group" aria-labelledby="nfc-status-label">
+              <button
+                type="button"
+                class="chip"
+                [class.is-selected]="chipStatus() === ''"
+                [attr.aria-pressed]="chipStatus() === ''"
+                (click)="setChipStatus('')"
+              >
+                Toutes
+              </button>
+              @for (s of chipStatuses; track s) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.is-selected]="chipStatus() === s"
+                  [attr.aria-pressed]="chipStatus() === s"
+                  (click)="setChipStatus(s)"
+                >
+                  {{ chipStatusLabels[s] }}
+                  <span class="chip__count">{{ chips()?.counts?.[s] ?? 0 }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="table-frame table-frame--stack">
+          <table class="table table--stack nfc__table" [attr.aria-busy]="loading()">
+            <caption class="visually-hidden">
+              Puces NFC
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Identifiant</th>
+                <th scope="col">Client</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Enregistrée le</th>
+                <th scope="col" class="actions">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of chips()?.items ?? []; track c.id) {
+                <tr class="nfc__row row--link">
+                  <td>
+                    <span class="nfc__uid">{{ formatUid(c.uid) }}</span>
+                    <span class="nfc__sub" [class.nfc__sub--none]="!c.label">{{
+                      c.label || 'Sans libellé'
+                    }}</span>
+                  </td>
+                  <td data-label="Client">
+                    <span class="nfc__client">{{ c.account.displayName }}</span>
+                    <span class="nfc__sub tabular">{{ formatPhone(c.account.phone) }}</span>
+                  </td>
+                  <td data-label="Statut">
+                    <kp-badge [variant]="chipVariants[c.status]">{{
+                      chipStatusLabels[c.status]
+                    }}</kp-badge>
+                    @if (c.statusReason && c.status !== 'ACTIVE') {
+                      <span class="nfc__sub nfc__reason">{{ c.statusReason }}</span>
+                    }
+                  </td>
+                  <td class="nowrap" data-label="Enregistrée le">{{ formatDate(c.createdAt) }}</td>
+                  <td class="actions">
+                    <button
+                      type="button"
+                      class="row-link"
+                      [attr.aria-label]="
+                        (canEdit() ? 'Gérer' : 'Voir') + ' la puce ' + formatUid(c.uid)
+                      "
+                      (click)="manage(c.id)"
+                    >
+                      {{ canEdit() ? 'Gérer' : 'Voir' }}
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M9 6l6 6-6 6"
+                          stroke="currentColor"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="table__empty">
+                    @if (loading()) {
+                      <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
+                    } @else if (q() || chipStatus()) {
+                      Aucune puce pour ces filtres.
+                    } @else {
+                      Aucune puce enregistrée.
+                      @if (canEdit()) {
+                        <button type="button" class="link-button" (click)="register()">
+                          Enregistrer une puce
+                        </button>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span aria-live="polite">{{ chipRange() }}</span>
+          <div class="pager__buttons">
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm btn--plain"
+              [disabled]="chipPage() <= 1 || loading()"
+              (click)="goTo(-1)"
+            >
+              Précédent
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm btn--plain"
+              [disabled]="!hasNext(chips()) || loading()"
+              (click)="goTo(1)"
+            >
+              Suivant
+            </button>
+          </div>
+        </div>
+      }
+
+      @default {
+        @let isFees = view() === 'frais';
+        @if (isFees) {
+          <div class="nfc__totals">
+            @for (t of transactions()?.feeTotals ?? []; track t.currency) {
+              <div class="nfc__total">
+                <span class="nfc__total-label">Frais prélevés · {{ t.currency }}</span>
+                <strong>{{ money(t.total, t.currency) }}</strong>
+              </div>
+            } @empty {
+              <div class="nfc__total nfc__total--empty">
+                <span class="nfc__total-label">Frais prélevés</span>
+                <strong>Aucun pour l'instant</strong>
+              </div>
+            }
+            @if (canViewCurrencies()) {
+              <p class="nfc__hint">
+                Les frais du paiement NFC se règlent dans
+                <a routerLink="/admin/parametres">Devises</a> → « Taux &amp; Frais » de chaque
+                devise → « Paiement NFC » (plages, % ou montant fixe, payé par le client ou le
+                marchand).
+              </p>
+            }
+          </div>
+        }
+
+        <div class="filters" role="search" aria-label="Filtrer les paiements">
+          @if (!isFees) {
+            <div class="field">
+              <label for="tx-status" class="field__label">Résultat</label>
+              <select
+                id="tx-status"
+                class="select"
+                [ngModel]="txStatus()"
+                (ngModelChange)="txStatus.set($event); applyFilters()"
+              >
+                <option value="">Tous</option>
+                @for (s of txStatuses; track s) {
+                  <option [value]="s">{{ txStatusLabels[s] }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="field">
+            <label for="tx-period" class="field__label">Période</label>
+            <select
+              id="tx-period"
+              class="select"
+              [ngModel]="period()"
+              (ngModelChange)="period.set($event); applyFilters()"
+            >
+              <option value="">Toutes les dates</option>
+              <option value="7">7 derniers jours</option>
+              <option value="30">30 derniers jours</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-frame table-frame--stack">
+          <table class="table table--stack nfc__table" [attr.aria-busy]="loading()">
+            <caption class="visually-hidden">
+              {{
+                isFees ? 'Frais prélevés sur les paiements NFC' : 'Paiements NFC'
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Date et heure</th>
+                <th scope="col">Client</th>
+                <th scope="col">Puce</th>
+                <th scope="col">Marchand</th>
+                <th scope="col" class="num">Montant</th>
+                <th scope="col" class="num">Frais</th>
+                @if (!isFees) {
+                  <th scope="col">Résultat</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of transactions()?.items ?? []; track t.id) {
+                <tr>
+                  <td class="nowrap">{{ formatDateTime(t.createdAt) }}</td>
+                  <td data-label="Client">{{ t.account.displayName }}</td>
+                  <td data-label="Puce">
+                    <span class="nfc__uid nfc__uid--sm">{{ formatUid(t.chip.uid) }}</span>
+                  </td>
+                  <td data-label="Marchand" [class.muted]="!t.merchant">
+                    {{ t.merchant?.displayName ?? '—' }}
+                  </td>
+                  <td class="num tabular" data-label="Montant">
+                    {{ money(t.amount, t.currency) }}
+                  </td>
+                  <td class="num tabular" data-label="Frais">
+                    {{ money(t.fee, t.currency) }}
+                    <span class="nfc__sub"
+                      >payés par {{ payerLabels[t.feePayer].toLowerCase() }}</span
+                    >
+                  </td>
+                  @if (!isFees) {
+                    <td data-label="Résultat">
+                      <kp-badge [variant]="txVariants[t.status]">{{
+                        txStatusLabels[t.status]
+                      }}</kp-badge>
+                      @if (t.failureReason) {
+                        <span class="nfc__sub">{{ t.failureReason }}</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="isFees ? 6 : 7" class="table__empty">
+                    @if (loading()) {
+                      <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
+                    } @else {
+                      <span class="nfc__empty">
+                        <strong>Aucun paiement NFC pour l'instant.</strong>
+                        Les paiements seront enregistrés ici dès la mise en service du moteur de
+                        paiement (phase 2), avec le client, la puce, le montant, les frais et le
+                        résultat.
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span aria-live="polite">{{ txRange() }}</span>
+          <div class="pager__buttons">
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm btn--plain"
+              [disabled]="txPage() <= 1 || loading()"
+              (click)="goTo(-1)"
+            >
+              Précédent
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm btn--plain"
+              [disabled]="!hasNext(transactions()) || loading()"
+              (click)="goTo(1)"
+            >
+              Suivant
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

@@ -1,0 +1,179 @@
+// Navigation dans les pages : onglets, filtres en pastilles, lignes cliquables
+
+// Onglets (Comptes, Puces NFC) : soulignement bleu de l'onglet actif
+.tabs {
+  display: flex;
+  gap: 4px;
+  box-shadow: inset 0 -1px 0 var(--border);
+  // Sur téléphone, les trois onglets restent sur une ligne (défilement si besoin)
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &.is-selected {
+      border-bottom-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+  }
+
+  @media (max-width: 480px) {
+    gap: 0;
+
+    &__tab {
+      padding: 10px 10px;
+      gap: 6px;
+    }
+  }
+
+  &__count {
+    min-width: 24px;
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--divider);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__tab.is-selected &__count {
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+  }
+}
+
+// Ligne entièrement cliquable
+.row--link {
+  position: relative;
+  cursor: pointer;
+
+  &:hover,
+  &:has(.row-link:focus-visible) {
+    background: #f3f7ff;
+  }
+}
+
+// Lien de ligne (« Voir la fiche », « Gérer ») : pastille discrète, pleine au survol de la ligne.
+// Son ::after couvre toute la ligne (classe .row--link sur le <tr>) : toute la ligne est cliquable.
+.row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 14px;
+  border: 1px solid #d5e0f5;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  svg {
+    transition: transform 0.15s;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .row--link:hover & {
+    background: linear-gradient(135deg, #2c6ae6 0%, var(--primary) 100%);
+    border-color: var(--primary);
+    color: #fff;
+
+    svg {
+      transform: translateX(2px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+// Filtre en pastilles (statuts)
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-body);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  &:hover {
+    border-color: var(--primary);
+  }
+
+  &.is-selected {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &__count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+}

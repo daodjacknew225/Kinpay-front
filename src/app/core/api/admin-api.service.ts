@@ -1,6 +1,22 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  ChangeNfcUidInput,
+  NfcChipDetailDto,
+  NfcChipDto,
+  NfcChipListResponse,
+  NfcChipStatus,
+  NfcChipStatusInput,
+  NfcTransactionListResponse,
+  NfcTransactionStatus,
+  RegisterNfcChipInput,
+  ReplaceNfcChipInput,
+  AccountDetailDto,
+  AccountListResponse,
+  AccountStatus,
+  AccountType,
+  CreateAccountInput,
+  InternalNoteDto,
   AdminDto,
   AdminStatus,
   AuditListResponse,
@@ -10,6 +26,7 @@ import type {
   CreateRoleInput,
   CurrencyCode,
   CurrencyDetailDto,
+  CurrencyDto,
   MarketRateDto,
   InviteAdminInput,
   MeResponse,
@@ -28,6 +45,39 @@ export interface AdminFilters {
   status?: AdminStatus;
   /** Recherche sur le prénom, le nom ou l'e-mail. */
   q?: string;
+}
+
+export interface AccountFilters {
+  type: AccountType;
+  status?: AccountStatus;
+  kycLevel?: number;
+  /** Inscrits depuis 7 ou 30 jours. */
+  since?: '7' | '30';
+  /** Nom, raison sociale, téléphone ou e-mail. */
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface NfcChipFilters {
+  status?: NfcChipStatus;
+  accountId?: string;
+  /** Identifiant (même partiel), nom ou téléphone du client. */
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface NfcTransactionFilters {
+  status?: NfcTransactionStatus;
+  chipId?: string;
+  accountId?: string;
+  /** Seulement les paiements avec frais prélevés. */
+  withFees?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface AuditFilters {
@@ -160,6 +210,23 @@ export class AdminApi {
     );
   }
 
+  /** Logo de la devise (D31) : l'image est envoyée telle quelle (PNG, JPEG, WebP ou SVG, 200 Ko au plus). */
+  uploadCurrencyLogo(code: CurrencyCode, file: Blob) {
+    return firstValueFrom(
+      this.http.put<CurrencyDto>(
+        `/api/admin/settings/currencies/${encodeURIComponent(code)}/logo`,
+        file,
+        { headers: { 'Content-Type': file.type } },
+      ),
+    );
+  }
+
+  removeCurrencyLogo(code: CurrencyCode) {
+    return firstValueFrom(
+      this.http.delete<void>(`/api/admin/settings/currencies/${encodeURIComponent(code)}/logo`),
+    );
+  }
+
   createExchangeRate(input: CreateExchangeRateInput) {
     return firstValueFrom(this.http.post<void>('/api/admin/settings/exchange-rates', input));
   }
@@ -175,6 +242,100 @@ export class AdminApi {
   setModuleEnabled(key: string, enabled: boolean) {
     return firstValueFrom(
       this.http.put<void>(`/api/admin/settings/modules/${encodeURIComponent(key)}`, { enabled }),
+    );
+  }
+
+  // ── Comptes : clients, agents, marchands ──
+  accounts(filters: AccountFilters) {
+    return firstValueFrom(
+      this.http.get<AccountListResponse>('/api/admin/accounts', { params: params(filters) }),
+    );
+  }
+
+  accountsCsv(filters: Omit<AccountFilters, 'page' | 'pageSize'>) {
+    return firstValueFrom(
+      this.http.get('/api/admin/accounts/export.csv', {
+        params: params(filters),
+        responseType: 'blob',
+      }),
+    );
+  }
+
+  createAccount(input: CreateAccountInput) {
+    return firstValueFrom(this.http.post<{ id: string }>('/api/admin/accounts', input));
+  }
+
+  account(id: string) {
+    return firstValueFrom(this.http.get<AccountDetailDto>(`/api/admin/accounts/${id}`));
+  }
+
+  blockAccount(id: string, reason: string) {
+    return firstValueFrom(this.http.post<void>(`/api/admin/accounts/${id}/block`, { reason }));
+  }
+
+  unblockAccount(id: string, reason?: string) {
+    return firstValueFrom(this.http.post<void>(`/api/admin/accounts/${id}/unblock`, { reason }));
+  }
+
+  resetAccountPin(id: string, reason?: string) {
+    return firstValueFrom(this.http.post<void>(`/api/admin/accounts/${id}/reset-pin`, { reason }));
+  }
+
+  /** Photo du compte (D33) : image envoyée telle quelle (JPEG, PNG ou WebP, 1 Mo au plus). */
+  uploadAccountPhoto(id: string, photo: Blob) {
+    return firstValueFrom(
+      this.http.put<void>(`/api/admin/accounts/${id}/photo`, photo, {
+        headers: { 'Content-Type': photo.type },
+      }),
+    );
+  }
+
+  removeAccountPhoto(id: string) {
+    return firstValueFrom(this.http.delete<void>(`/api/admin/accounts/${id}/photo`));
+  }
+
+  addAccountNote(id: string, body: string) {
+    return firstValueFrom(
+      this.http.post<InternalNoteDto>(`/api/admin/accounts/${id}/notes`, { body }),
+    );
+  }
+
+  // ── Puces NFC (D34) ──
+  nfcChips(filters: NfcChipFilters = {}) {
+    return firstValueFrom(
+      this.http.get<NfcChipListResponse>('/api/admin/nfc/chips', { params: params(filters) }),
+    );
+  }
+
+  nfcChip(id: string) {
+    return firstValueFrom(this.http.get<NfcChipDetailDto>(`/api/admin/nfc/chips/${id}`));
+  }
+
+  registerNfcChip(input: RegisterNfcChipInput) {
+    return firstValueFrom(this.http.post<NfcChipDto>('/api/admin/nfc/chips', input));
+  }
+
+  updateNfcChip(id: string, label: string) {
+    return firstValueFrom(this.http.patch<void>(`/api/admin/nfc/chips/${id}`, { label }));
+  }
+
+  changeNfcUid(id: string, input: ChangeNfcUidInput) {
+    return firstValueFrom(this.http.post<void>(`/api/admin/nfc/chips/${id}/uid`, input));
+  }
+
+  replaceNfcChip(id: string, input: ReplaceNfcChipInput) {
+    return firstValueFrom(this.http.post<NfcChipDto>(`/api/admin/nfc/chips/${id}/replace`, input));
+  }
+
+  setNfcChipStatus(id: string, input: NfcChipStatusInput) {
+    return firstValueFrom(this.http.post<void>(`/api/admin/nfc/chips/${id}/status`, input));
+  }
+
+  nfcTransactions(filters: NfcTransactionFilters = {}) {
+    return firstValueFrom(
+      this.http.get<NfcTransactionListResponse>('/api/admin/nfc/transactions', {
+        params: params(filters),
+      }),
     );
   }
 

@@ -39,6 +39,7 @@ describe('AdminSidebarComponent', () => {
       'Tableau de bord',
       'Clients, agents, marchands',
       'Validation KYC',
+      'Puces NFC',
       'Devises',
       'Administrateurs',
       'Rôles et permissions',

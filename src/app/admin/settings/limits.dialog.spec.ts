@@ -7,6 +7,9 @@ import { LimitsDialog } from './limits.dialog';
 
 const CDF = {
   code: 'CDF',
+  kind: 'FIAT' as const,
+  decimals: 2,
+  logoUrl: null,
   name: 'Franc congolais',
   symbol: 'FC',
   isDefault: true,

@@ -7,6 +7,7 @@
 @use 'styles/tables';
 @use 'styles/cards';
 @use 'styles/console';
+@use 'styles/navigation';
 
 // Styles structurels du CDK (menus, dialogues)
 @include cdk.overlay();

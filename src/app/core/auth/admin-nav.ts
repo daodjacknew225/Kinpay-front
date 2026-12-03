@@ -42,6 +42,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         screens: ['KYC'],
         badge: 'kycPending',
       },
+      { label: 'Puces NFC', path: '/admin/nfc', icon: 'nfc', screens: ['NFC'] },
     ],
   },
   {

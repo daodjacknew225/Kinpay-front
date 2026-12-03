@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import {
   DEFAULT_CURRENCY,
+  EDITABLE_FEE_PAYERS,
   FEE_OPERATIONS,
   FEE_OPERATION_LABELS,
   FEE_PAYER_LABELS,
@@ -21,6 +22,8 @@ import type {
   CurrencyDetailDto,
   CurrencyDto,
   FeeDto,
+  FeeOperation,
+  FeePayer,
   FeeTierDto,
   FeeTierType,
   MarketRateDto,
@@ -210,7 +213,25 @@ export interface RatesFeesData {
                         summary(op)
                       }}</span>
                     </div>
-                    <span class="op__payer">Payé par {{ payerLabels[fee.payer] }}</span>
+                    @if (payerChoices(op); as choices) {
+                      <label class="op__payer op__payer--edit">
+                        Payé par
+                        <select
+                          class="select select--sm"
+                          [disabled]="!data.canEditFees"
+                          [attr.aria-label]="'Qui paie les frais — ' + operationLabels[op]"
+                          (change)="setPayer(op, $any($event.target).value)"
+                        >
+                          @for (p of choices; track p) {
+                            <option [value]="p" [selected]="payerOf(fee) === p">
+                              {{ payerLabels[p] }}
+                            </option>
+                          }
+                        </select>
+                      </label>
+                    } @else {
+                      <span class="op__payer">Payé par {{ payerLabels[fee.payer] }}</span>
+                    }
                     <button
                       type="button"
                       class="btn btn--secondary btn--sm op__toggle"
@@ -405,6 +426,8 @@ export class RatesFeesDialog {
   readonly tierDraft = signal<Record<string, TierDraft[]>>({});
   /** Opérations dépliées. */
   readonly opened = signal<ReadonlySet<string>>(new Set());
+  /** Payeur choisi, pour les opérations où il est modifiable (Paiement NFC, D34). */
+  readonly payerDraft = signal<Record<string, FeePayer>>({});
 
   readonly reviewing = signal(false);
   readonly saving = signal(false);
@@ -424,14 +447,19 @@ export class RatesFeesDialog {
       tiers.forEach((tier, i) => {
         if (i > 0) {
           const fromId = this.tierId(op, i, 'from');
-          const e = decimalError(tier.from, 'amount', true);
+          const e = decimalError(tier.from, 'amount', true, this.currency.decimals);
           const previous = i === 1 ? '0' : fromInput(tiers[i - 1]!.from);
           if (e) out[fromId] = e;
           else if (previous !== null && Number(fromInput(tier.from)) <= Number(previous)) {
             out[fromId] = 'Doit être supérieur au seuil précédent.';
           }
         }
-        const e = decimalError(tier.value, tier.type === 'PERCENT' ? 'percent' : 'amount', true);
+        const e = decimalError(
+          tier.value,
+          tier.type === 'PERCENT' ? 'percent' : 'amount',
+          true,
+          this.currency.decimals,
+        );
         if (e) out[this.tierId(op, i, 'value')] = e;
       });
     }
@@ -448,12 +476,17 @@ export class RatesFeesDialog {
     );
   });
 
-  /** Opérations dont les plages ont changé, avec les plages à envoyer à l'API. */
+  /** Opérations dont les plages ou le payeur ont changé, avec ce qu'il faut envoyer à l'API. */
   readonly changedFees = computed(() =>
     (this.detail()?.fees ?? [])
       .map((fee) => {
         const tiers = this.tiersOf(fee.operation);
-        return sameTierList(fee.tiers, tiers) ? null : { fee, tiers };
+        const payer = this.payerOf(fee);
+        const tiersChanged = !sameTierList(fee.tiers, tiers);
+        const payerChanged = payer !== fee.payer;
+        return tiersChanged || payerChanged
+          ? { fee, tiers, payer, tiersChanged, payerChanged }
+          : null;
       })
       .filter((x) => x !== null),
   );
@@ -480,13 +513,23 @@ export class RatesFeesDialog {
         },
       );
     }
-    for (const { fee, tiers } of this.changedFees()) {
-      list.push({
-        section: `Frais en ${this.currency.code}`,
-        label: FEE_OPERATION_LABELS[fee.operation],
-        before: describeTiers(fee.tiers, symbol),
-        after: describeTiers(tiers, symbol),
-      });
+    for (const { fee, tiers, payer, tiersChanged, payerChanged } of this.changedFees()) {
+      if (tiersChanged) {
+        list.push({
+          section: `Frais en ${this.currency.code}`,
+          label: FEE_OPERATION_LABELS[fee.operation],
+          before: describeTiers(fee.tiers, symbol, this.currency.decimals),
+          after: describeTiers(tiers, symbol, this.currency.decimals),
+        });
+      }
+      if (payerChanged) {
+        list.push({
+          section: `Frais en ${this.currency.code}`,
+          label: `${FEE_OPERATION_LABELS[fee.operation]} · payé par`,
+          before: FEE_PAYER_LABELS[fee.payer],
+          after: FEE_PAYER_LABELS[payer],
+        });
+      }
     }
     return list;
   });
@@ -598,6 +641,19 @@ export class RatesFeesDialog {
     return this.draftOf(op).length ? 'Modifier' : 'Définir';
   }
 
+  /** Payeurs proposés si l'admin peut choisir qui paie (Paiement NFC) ; sinon null. */
+  payerChoices(op: string): readonly FeePayer[] | null {
+    return EDITABLE_FEE_PAYERS[op as FeeOperation] ?? null;
+  }
+
+  payerOf(fee: FeeDto): FeePayer {
+    return this.payerDraft()[fee.operation] ?? fee.payer;
+  }
+
+  setPayer(op: string, payer: FeePayer): void {
+    this.payerDraft.update((d) => ({ ...d, [op]: payer }));
+  }
+
   toggle(op: string): void {
     const next = new Set(this.opened());
     if (next.has(op)) next.delete(op);
@@ -617,6 +673,7 @@ export class RatesFeesDialog {
         value: fromInput(t.value),
       })),
       this.currency.symbol,
+      this.currency.decimals,
     );
   }
 
@@ -624,7 +681,9 @@ export class RatesFeesDialog {
   nextBound(op: string, index: number): string {
     const next = this.draftOf(op)[index + 1];
     const value = next ? fromInput(next.from) : null;
-    return value === null ? '…' : displayDecimal(value, 'amount', this.currency.symbol);
+    return value === null
+      ? '…'
+      : displayDecimal(value, 'amount', this.currency.symbol, this.currency.decimals);
   }
 
   tierId(op: string, index: number, field: 'from' | 'type' | 'value'): string {
@@ -694,9 +753,10 @@ export class RatesFeesDialog {
           source: this.fromMarket() ? 'API' : 'MANUAL',
         });
       }
-      const fees = this.changedFees().map(({ fee, tiers }) => ({
+      const fees = this.changedFees().map(({ fee, tiers, payer, payerChanged }) => ({
         operation: fee.operation,
         tiers,
+        ...(payerChanged ? { payer } : {}),
       }));
       if (fees.length > 0) await this.api.updateFees({ currency: this.currency.code, fees });
       this.ref.close(

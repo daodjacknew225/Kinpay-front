@@ -1,0 +1,259 @@
+<kp-dialog-shell
+  titleId="manage-chip-title"
+  [title]="text()?.title ?? 'Puce NFC'"
+  [subtitle]="chip() ? formatUid(chip()!.uid) + ' · ' + chip()!.account.displayName : 'Chargement…'"
+  [icon]="dialogIcon()"
+  [tone]="dialogTone()"
+>
+  @if (chip(); as c) {
+    @if (!task()) {
+      <!-- Détail -->
+      <div class="mc__head">
+        <span class="mc__uid">{{ formatUid(c.uid) }}</span>
+        <kp-badge [variant]="statusVariants[c.status]">{{ statusLabels[c.status] }}</kp-badge>
+      </div>
+      <dl class="mc__kv">
+        <div>
+          <dt>Libellé</dt>
+          <dd [class.muted]="!c.label">{{ c.label || 'Aucun' }}</dd>
+        </div>
+        <div>
+          <dt>Client</dt>
+          <dd>
+            @if (data.canViewAccounts) {
+              <a [routerLink]="['/admin/comptes', c.account.id]" (click)="ref.close()">{{
+                c.account.displayName
+              }}</a>
+            } @else {
+              {{ c.account.displayName }}
+            }
+            <span class="muted tabular"> · {{ formatPhone(c.account.phone) }}</span>
+            @if (c.account.status === 'BLOCKED') {
+              <kp-badge variant="danger">Compte bloqué</kp-badge>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Enregistrée</dt>
+          <dd>{{ formatDateTime(c.createdAt) }}{{ c.createdBy ? ' par ' + c.createdBy : '' }}</dd>
+        </div>
+        @if (c.statusChangedAt) {
+          <div>
+            <dt>Dernier changement de statut</dt>
+            <dd>
+              {{ formatDateTime(c.statusChangedAt) }}
+              @if (c.statusReason) {
+                <span class="muted"> · {{ c.statusReason }}</span>
+              }
+            </dd>
+          </div>
+        }
+        @if (c.replacedBy) {
+          <div>
+            <dt>Remplacée par</dt>
+            <dd class="mc__mono">{{ formatUid(c.replacedBy.uid) }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (editable()) {
+        <section class="mc__actions" aria-labelledby="mc-actions-title">
+          <h3 class="mc__subtitle" id="mc-actions-title">Actions</h3>
+          <div class="mc__buttons">
+            @for (a of actions(); track a) {
+              <button
+                type="button"
+                class="btn btn--sm"
+                [class.btn--danger]="a === 'BLOCK' || a === 'DEACTIVATE'"
+                [class.btn--secondary]="a !== 'BLOCK' && a !== 'DEACTIVATE'"
+                (click)="start(a)"
+              >
+                {{ actionLabels[a] }}
+              </button>
+            }
+          </div>
+          <div class="mc__buttons">
+            <button type="button" class="btn btn--secondary btn--sm" (click)="start('UID')">
+              Modifier l’identifiant
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="start('REPLACE')">
+              Remplacer la puce
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="start('LABEL')">
+              Modifier le libellé
+            </button>
+          </div>
+        </section>
+      } @else if (c.status === 'DEACTIVATED') {
+        <p class="alert alert--info mc__note">
+          Puce désactivée définitivement : elle ne peut plus être modifiée.
+        </p>
+      }
+
+      <section aria-labelledby="mc-history-title">
+        <h3 class="mc__subtitle" id="mc-history-title">Historique</h3>
+        <ol class="mc__history">
+          @for (h of c.history; track h.id) {
+            <li>
+              <span>
+                {{ h.actionLabel }}
+                @if (h.detail) {
+                  <span class="muted">— {{ h.detail }}</span>
+                }
+              </span>
+              <span class="mc__meta">{{ historyMeta(h) }}</span>
+            </li>
+          } @empty {
+            <li class="muted">Aucun événement.</li>
+          }
+        </ol>
+      </section>
+    } @else if (step() === 'form') {
+      <!-- Formulaire de l'action -->
+      <p class="mc__intro">{{ text()!.intro }}</p>
+      @if (needsUid()) {
+        <div class="field">
+          <span class="field__label">Identifiant actuel</span>
+          <span class="mc__mono">{{ formatUid(c.uid) }}</span>
+        </div>
+        <div class="dialog-row">
+          <div class="field">
+            <label for="mc-uid" class="field__label">
+              {{ task() === 'REPLACE' ? 'Identifiant de la nouvelle puce' : 'Nouvel identifiant' }}
+            </label>
+            <input
+              id="mc-uid"
+              class="input mc__mono-input"
+              autocomplete="off"
+              spellcheck="false"
+              cdkFocusInitial
+              [attr.aria-invalid]="shownErrors()['uid'] ? true : null"
+              [ngModel]="newUid()"
+              (ngModelChange)="newUid.set($event)"
+            />
+            @if (shownErrors()['uid']; as e) {
+              <span class="field__error">{{ e }}</span>
+            }
+          </div>
+          <div class="field">
+            <label for="mc-confirmUid" class="field__label">Saisissez-le à nouveau</label>
+            <input
+              id="mc-confirmUid"
+              class="input mc__mono-input"
+              autocomplete="off"
+              spellcheck="false"
+              [attr.aria-invalid]="shownErrors()['confirmUid'] ? true : null"
+              [ngModel]="confirmUid()"
+              (ngModelChange)="confirmUid.set($event)"
+              (paste)="$event.preventDefault()"
+            />
+            @if (shownErrors()['confirmUid']; as e) {
+              <span class="field__error">{{ e }}</span>
+            } @else {
+              <span class="field__hint">Copier-coller désactivé : confirmation exigée.</span>
+            }
+          </div>
+        </div>
+      }
+      @if (task() === 'LABEL' || task() === 'REPLACE') {
+        <div class="field">
+          <label for="mc-label" class="field__label">
+            Libellé{{ task() === 'REPLACE' ? ' de la nouvelle puce' : '' }}
+          </label>
+          <input
+            id="mc-label"
+            class="input"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Carte, bracelet…"
+            [ngModel]="label()"
+            (ngModelChange)="label.set($event)"
+          />
+        </div>
+      }
+      @if (needsReason()) {
+        <div class="field">
+          <label for="mc-reason" class="field__label">Motif</label>
+          <textarea
+            id="mc-reason"
+            class="textarea"
+            rows="3"
+            maxlength="500"
+            [attr.aria-invalid]="shownErrors()['reason'] ? true : null"
+            [placeholder]="
+              task() === 'BLOCK'
+                ? 'Ex. : perte déclarée par le client au support…'
+                : 'Ex. : à la demande du client…'
+            "
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event)"
+          ></textarea>
+          @if (shownErrors()['reason']; as e) {
+            <span class="field__error">{{ e }}</span>
+          } @else {
+            <span class="field__hint">Inscrit au journal d’audit.</span>
+          }
+        </div>
+      }
+    } @else {
+      <!-- Confirmation -->
+      <p class="mc__intro">Vérifiez avant de confirmer :</p>
+      <dl class="mc__review">
+        <div>
+          <dt>Action</dt>
+          <dd>{{ text()!.title }}</dd>
+        </div>
+        @if (needsUid()) {
+          <div>
+            <dt>Identifiant</dt>
+            <dd class="mc__mono">{{ formatUid(c.uid) }} → {{ formatUid(normalizedUid()) }}</dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Statut</dt>
+            <dd>{{ statusLabels[c.status] }} → {{ targetStatus() }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Motif</dt>
+          <dd>{{ reason().trim() }}</dd>
+        </div>
+      </dl>
+      @if (text()!.danger) {
+        <p class="alert alert--error mc__note">{{ text()!.intro }}</p>
+      }
+    }
+  } @else {
+    <p class="loading loading--block"><kp-spinner [size]="22" /> Chargement…</p>
+  }
+
+  <ng-container ngProjectAs="[dialogFooter]">
+    @if (task()) {
+      <button type="button" class="btn btn--secondary" [disabled]="running()" (click)="back()">
+        Retour
+      </button>
+      @if (step() === 'form') {
+        <button type="button" class="btn btn--primary" (click)="next()">
+          {{ task() === 'LABEL' ? 'Enregistrer' : 'Continuer' }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn"
+          [class.btn--danger]="text()!.danger"
+          [class.btn--primary]="!text()!.danger"
+          [disabled]="running()"
+          [attr.aria-busy]="running() || null"
+          (click)="run()"
+        >
+          @if (running()) {
+            <kp-spinner />
+          }
+          {{ text()!.confirm }}
+        </button>
+      }
+    } @else {
+      <button type="button" class="btn btn--secondary" (click)="ref.close()">Fermer</button>
+    }
+  </ng-container>
+</kp-dialog-shell>

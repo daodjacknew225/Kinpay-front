@@ -33,4 +33,13 @@ describe('Saisie des montants (écran Paramètres)', () => {
     expect(displayDecimal(null, 'amount', '$')).toBe('—');
     expect(displayDecimal('2850.125', 'rate')).toMatch(/^2\s850,125$/);
   });
+
+  it('suit les décimales de la devise : 8 pour BTC, aucune pour une devise entière (D31)', () => {
+    expect(decimalError('0,00012345', 'amount', false, 8)).toBeNull();
+    expect(decimalError('0,000123456', 'amount', false, 8)).toContain('8 décimales');
+    expect(decimalError('12,5', 'amount', false, 0)).toBe('Nombre entier positif.');
+    expect(decimalError('0,12345678', 'rate')).toBeNull();
+    expect(displayDecimal('0.00012', 'amount', '₿', 8)).toBe('0,00012 ₿');
+    expect(displayDecimal('0.00012', 'amount', '$')).toBe('0 $');
+  });
 });
