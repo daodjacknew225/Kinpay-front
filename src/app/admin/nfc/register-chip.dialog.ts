@@ -384,7 +384,7 @@ export class RegisterChipDialog {
       const delta = event.key === 'ArrowDown' ? 1 : -1;
       const next = (this.active() + delta + count) % count;
       this.active.set(next);
-      document.getElementById(`rc-opt-${next}`)?.scrollIntoView({ block: 'nearest' });
+      document.getElementById(`rc-opt-${next}`)?.scrollIntoView?.({ block: 'nearest' });
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const choice = this.results()[this.active()] ?? (count === 1 ? this.results()[0] : undefined);
