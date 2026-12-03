@@ -84,6 +84,68 @@ describe('RegisterChipDialog', () => {
     expect(close).toHaveBeenCalledWith('Puce 04:A2:3B:1C:5D:6E:80 associée à Doe John.');
   });
 
+  it('liste déroulante : les clients s’affichent à l’ouverture, filtre, choix au clavier', async () => {
+    const { el, http, close, settle, type, button } = await setup(RegisterChipDialog, {});
+    const trigger = el.querySelector<HTMLButtonElement>('#rc-client')!;
+    expect(trigger.getAttribute('role')).toBe('combobox');
+    expect(trigger.textContent).toContain('Choisir un client…');
+    trigger.click();
+    await settle();
+    const first = http.expectOne((r) => r.url === '/api/admin/accounts');
+    expect(first.request.params.get('type')).toBe('CLIENT');
+    expect(first.request.params.get('q')).toBeNull();
+    const client = (id: string, displayName: string, phone: string) => ({
+      id,
+      type: 'CLIENT',
+      displayName,
+      email: null,
+      phone,
+      kycLevel: 0,
+      kycPending: false,
+      status: 'ACTIVE',
+      createdAt: '2026-12-03T10:00:00.000Z',
+      photoUrl: null,
+    });
+    first.flush({
+      items: [
+        client('a1', 'Doe John', '+243908080848'),
+        client('a2', 'Grâce Mbuyi', '+243812345678'),
+      ],
+      page: 1,
+      pageSize: 50,
+      total: 2,
+      counts: { CLIENT: 2, AGENT: 0, MERCHANT: 0 },
+    });
+    await settle();
+    expect(el.querySelectorAll('[role="option"]')).toHaveLength(2);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Flèche bas puis Entrée : deuxième client
+    const search = el.querySelector<HTMLInputElement>('#rc-search')!;
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await settle();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
+    expect(trigger.textContent).toContain('Grâce Mbuyi');
+
+    await type('#rc-uid', '04A23B1C');
+    button('Enregistrer la puce')!.click();
+    await settle();
+    const req = http.expectOne('/api/admin/nfc/chips');
+    expect(req.request.body).toMatchObject({ accountId: 'a2', uid: '04A23B1C' });
+    req.flush(chip({ uid: '04A23B1C' }));
+    await settle();
+    expect(close).toHaveBeenCalledWith('Puce 04:A2:3B:1C associée à Grâce Mbuyi.');
+  });
+
+  it('sans client choisi : refus sans appel', async () => {
+    const { http, settle, type, button } = await setup(RegisterChipDialog, {});
+    await type('#rc-uid', '04A23B1C');
+    button('Enregistrer la puce')!.click();
+    await settle();
+    http.expectNone('/api/admin/nfc/chips');
+  });
+
   it('identifiant déjà attribué : message de l’API', async () => {
     const { http, close, settle, type, button } = await setup(RegisterChipDialog, {
       account: { id: 'a1', displayName: 'Doe John', phone: '+243908080848' },

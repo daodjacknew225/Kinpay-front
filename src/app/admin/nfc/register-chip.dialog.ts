@@ -45,60 +45,112 @@ const SEARCH_DELAY_MS = 300;
         subtitle="La puce est associée au client et active dès l'enregistrement. Un identifiant ne peut appartenir qu'à une seule puce."
         icon="check"
       >
-        <!-- Client -->
-        <div class="field">
+        <!-- Client : liste déroulante (avec recherche intégrée) -->
+        <div class="field rc__field">
           <span class="field__label" id="rc-client-label">Client</span>
-          @if (client(); as c) {
+          @if (data.account; as c) {
             <div class="rc__client">
-              <kp-avatar [src]="c.photoUrl" [name]="c.displayName" [size]="36" />
+              <kp-avatar [name]="c.displayName" [size]="36" />
               <span class="rc__client-text">
                 <strong>{{ c.displayName }}</strong>
                 <span class="muted">{{ formatPhone(c.phone) }}</span>
               </span>
-              @if (!data.account) {
-                <button type="button" class="link-button" (click)="clearClient()">Changer</button>
-              }
             </div>
           } @else {
-            <input
-              id="rc-search"
-              type="search"
-              class="input"
-              placeholder="Nom ou téléphone du client…"
-              autocomplete="off"
-              cdkFocusInitial
-              aria-labelledby="rc-client-label"
-              aria-describedby="rc-search-hint"
+            <button
+              type="button"
+              id="rc-client"
+              class="select rc__trigger"
+              role="combobox"
+              aria-haspopup="listbox"
+              aria-labelledby="rc-client-label rc-client"
+              aria-controls="rc-listbox"
+              [attr.aria-expanded]="open()"
               [attr.aria-invalid]="submitted() && !client() ? true : null"
-              [ngModel]="query()"
-              (ngModelChange)="onSearch($event)"
-              name="q"
-            />
-            <span class="field__hint" id="rc-search-hint">
-              @if (searching()) {
-                Recherche…
-              } @else if (searchError()) {
-                {{ searchError() }}
-              } @else if (query().trim().length >= 2 && results().length === 0) {
-                Aucun client trouvé.
+              cdkFocusInitial
+              (click)="toggle()"
+              (keydown)="onTriggerKey($event)"
+            >
+              @if (client(); as c) {
+                <kp-avatar [src]="c.photoUrl" [name]="c.displayName" [size]="26" />
+                <span class="rc__trigger-text">
+                  {{ c.displayName }} <span class="muted">· {{ formatPhone(c.phone) }}</span>
+                </span>
               } @else {
-                Comptes clients seulement.
+                <span class="rc__trigger-text rc__placeholder">Choisir un client…</span>
               }
-            </span>
-            @if (results().length) {
-              <ul class="rc__results" aria-label="Clients trouvés">
-                @for (r of results(); track r.id) {
-                  <li>
-                    <button type="button" class="rc__result" (click)="pick(r)">
-                      <kp-avatar [src]="r.photoUrl" [name]="r.displayName" [size]="32" />
+              <svg
+                class="rc__chevron"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 9l6 6 6-6"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+
+            @if (open()) {
+              <div class="rc__panel">
+                <input
+                  id="rc-search"
+                  type="search"
+                  class="input rc__search"
+                  placeholder="Filtrer : nom ou téléphone…"
+                  autocomplete="off"
+                  aria-label="Filtrer les clients"
+                  aria-controls="rc-listbox"
+                  [attr.aria-activedescendant]="activeId()"
+                  [ngModel]="query()"
+                  (ngModelChange)="onSearch($event)"
+                  (keydown)="onListKey($event)"
+                  name="q"
+                />
+                <ul id="rc-listbox" class="rc__list" role="listbox" aria-label="Clients">
+                  @for (r of results(); track r.id; let i = $index) {
+                    <li
+                      class="rc__option"
+                      role="option"
+                      [id]="'rc-opt-' + i"
+                      [class.is-active]="i === active()"
+                      [attr.aria-selected]="client()?.id === r.id"
+                      (mousedown)="$event.preventDefault()"
+                      tabindex="-1"
+                      (mouseenter)="active.set(i)"
+                      (click)="pick(r)"
+                      (keydown.enter)="pick(r)"
+                    >
+                      <kp-avatar [src]="r.photoUrl" [name]="r.displayName" [size]="30" />
                       <span class="rc__client-text">
                         <strong>{{ r.displayName }}</strong>
                         <span class="muted">{{ formatPhone(r.phone) }}</span>
                       </span>
-                    </button>
-                  </li>
-                }
-              </ul>
+                      @if (client()?.id === r.id) {
+                        <span class="rc__check" aria-hidden="true">✓</span>
+                      }
+                    </li>
+                  }
+                </ul>
+                <p class="rc__status" aria-live="polite">
+                  @if (searching()) {
+                    Chargement…
+                  } @else if (searchError()) {
+                    {{ searchError() }}
+                  } @else if (results().length === 0) {
+                    Aucun client trouvé.
+                  } @else if (total() > results().length) {
+                    {{ results().length }} premiers sur {{ total() }} : filtrez pour trouver un
+                    client.
+                  }
+                </p>
+              </div>
             }
           }
         </div>
@@ -178,31 +230,74 @@ const SEARCH_DELAY_MS = 300;
     .rc__client-text .muted {
       font-size: 12px;
     }
-    .rc__results {
-      list-style: none;
-      margin: 0;
-      padding: 4px;
+    .rc__field {
+      position: relative;
+    }
+    .rc__trigger {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .rc__chevron {
+      flex: none;
+      color: var(--text-muted);
+      transition: transform 0.15s;
+    }
+    .rc__trigger[aria-expanded='true'] .rc__chevron {
+      transform: rotate(180deg);
+    }
+    .rc__trigger-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rc__placeholder {
+      color: var(--text-muted);
+    }
+    /* Dans le flux : la fenêtre s'agrandit, la liste n'est jamais coupée par son bord */
+    .rc__panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      max-height: 220px;
+      box-shadow: 0 12px 28px rgba(11, 31, 68, 0.18);
+    }
+    .rc__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 240px;
       overflow-y: auto;
     }
-    .rc__result {
-      width: 100%;
+    .rc__option {
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 8px;
-      border: 0;
       border-radius: 6px;
-      background: none;
-      font: inherit;
       cursor: pointer;
     }
-    .rc__result:hover,
-    .rc__result:focus-visible {
+    .rc__option.is-active {
       background: var(--primary-soft);
-      outline: none;
+    }
+    .rc__check {
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .rc__status {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .rc__status:empty {
+      display: none;
     }
     .rc__uid {
       font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
@@ -221,8 +316,14 @@ export class RegisterChipDialog {
   readonly client = signal<ClientChoice | null>(
     this.data.account ? { ...this.data.account, photoUrl: null } : null,
   );
+  /** Liste déroulante ouverte. */
+  readonly open = signal(false);
   readonly query = signal('');
   readonly results = signal<ClientChoice[]>([]);
+  readonly total = signal(0);
+  /** Option mise en évidence au clavier. */
+  readonly active = signal(-1);
+  readonly activeId = computed(() => (this.active() >= 0 ? `rc-opt-${this.active()}` : null));
   readonly searching = signal(false);
   readonly searchError = signal<string | null>(null);
   readonly uid = signal('');
@@ -249,13 +350,55 @@ export class RegisterChipDialog {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
   }
 
+  /** Ouvre la liste (clients chargés à l'ouverture, filtre vide) ou la ferme. */
+  toggle(): void {
+    if (this.open()) {
+      this.close();
+      return;
+    }
+    this.open.set(true);
+    this.query.set('');
+    void this.search('');
+    setTimeout(() => document.getElementById('rc-search')?.focus());
+  }
+
+  private close(focusTrigger = true): void {
+    this.open.set(false);
+    this.active.set(-1);
+    if (focusTrigger) setTimeout(() => document.getElementById('rc-client')?.focus());
+  }
+
+  onTriggerKey(event: KeyboardEvent): void {
+    if ((event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') && !this.open()) {
+      event.preventDefault();
+      this.toggle();
+    }
+  }
+
+  /** Clavier dans la recherche : flèches, Entrée pour choisir, Échap pour fermer. */
+  onListKey(event: KeyboardEvent): void {
+    const count = this.results().length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!count) return;
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const next = (this.active() + delta + count) % count;
+      this.active.set(next);
+      document.getElementById(`rc-opt-${next}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const choice = this.results()[this.active()] ?? (count === 1 ? this.results()[0] : undefined);
+      if (choice) this.pick(choice);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+    }
+  }
+
   onSearch(value: string): void {
     this.query.set(value);
     clearTimeout(this.searchTimer);
-    if (value.trim().length < 2) {
-      this.results.set([]);
-      return;
-    }
     this.searchTimer = setTimeout(() => void this.search(value.trim()), SEARCH_DELAY_MS);
   }
 
@@ -264,15 +407,18 @@ export class RegisterChipDialog {
     this.searching.set(true);
     this.searchError.set(null);
     try {
-      const res = await this.api.accounts({ type: 'CLIENT', q, pageSize: 8 });
+      const res = await this.api.accounts({ type: 'CLIENT', q: q || undefined, pageSize: 50 });
       if (seq !== this.searchSeq) return;
       this.results.set(res.items.map((a: AccountListItemDto) => ({ ...a })));
+      this.total.set(res.total);
+      this.active.set(res.items.length ? 0 : -1);
     } catch (err) {
       if (seq !== this.searchSeq) return;
       const e = toApiError(err);
+      this.results.set([]);
       this.searchError.set(
         e.status === 403
-          ? 'Recherche impossible : il faut aussi la permission « Comptes : voir ».'
+          ? 'Liste impossible : il faut aussi la permission « Comptes : voir ».'
           : e.message,
       );
     } finally {
@@ -282,13 +428,8 @@ export class RegisterChipDialog {
 
   pick(c: ClientChoice): void {
     this.client.set(c);
-    this.results.set([]);
+    this.close(false);
     setTimeout(() => document.getElementById('rc-uid')?.focus());
-  }
-
-  clearClient(): void {
-    this.client.set(null);
-    this.query.set('');
   }
 
   async submit(): Promise<void> {
@@ -296,7 +437,7 @@ export class RegisterChipDialog {
     const client = this.client();
     if (!client) {
       this.snackbar.error('Choisissez le client.');
-      document.getElementById('rc-search')?.focus();
+      document.getElementById('rc-client')?.focus();
       return;
     }
     if (this.uidError()) {
