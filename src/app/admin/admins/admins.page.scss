@@ -9,6 +9,20 @@
     min-width: 820px;
   }
 
+  // Administrateur : photo (ou initiales) + nom et e-mail (D35)
+  &__holder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  &__holder-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
   &__name {
     font-weight: 600;
   }

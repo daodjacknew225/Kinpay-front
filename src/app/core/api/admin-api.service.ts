@@ -157,6 +157,32 @@ export class AdminApi {
     return firstValueFrom(this.http.patch<AdminDto>(`/api/admin/admins/${id}`, input));
   }
 
+  /** Photo de profil d'un administrateur (D35) : JPEG, PNG ou WebP, 1 Mo au plus. */
+  uploadAdminPhoto(id: string, photo: Blob) {
+    return firstValueFrom(
+      this.http.put<AdminDto>(`/api/admin/admins/${id}/photo`, photo, {
+        headers: { 'Content-Type': photo.type },
+      }),
+    );
+  }
+
+  removeAdminPhoto(id: string) {
+    return firstValueFrom(this.http.delete<void>(`/api/admin/admins/${id}/photo`));
+  }
+
+  /** Sa propre photo de profil (sans permission particulière). */
+  uploadMyPhoto(photo: Blob) {
+    return firstValueFrom(
+      this.http.put<AdminDto>('/api/admin/me/photo', photo, {
+        headers: { 'Content-Type': photo.type },
+      }),
+    );
+  }
+
+  removeMyPhoto() {
+    return firstValueFrom(this.http.delete<void>('/api/admin/me/photo'));
+  }
+
   resendInvite(id: string) {
     return firstValueFrom(this.http.post<AdminDto>(`/api/admin/admins/${id}/resend-invite`, null));
   }

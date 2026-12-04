@@ -1,4 +1,5 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
+import { firstValueFrom } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,6 +28,8 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
 import { adminStatusVariant, invitationExpired, invitationLabel } from './admin-display';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
+import { PhotoDialog } from '../../shared/ui/photo.dialog';
+import type { PhotoDialogData } from '../../shared/ui/photo.dialog';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 export interface ManageAdminData {
@@ -68,6 +71,7 @@ interface ActionDef {
       [subtitle]="admin.email"
       icon="user"
       [initials]="initials"
+      [photoUrl]="admin.photoUrl"
     >
       <div dialogHeaderExtra class="manage__badges">
         <kp-badge [variant]="statusVariant(admin.status)">{{
@@ -93,6 +97,18 @@ interface ActionDef {
         <div>
           <dt>Ajouté le</dt>
           <dd>{{ formatDate(admin.createdAt) }}</dd>
+        </div>
+        <div>
+          <dt>Photo</dt>
+          <dd>
+            {{ admin.photoUrl ? 'Oui' : 'Aucune' }}
+            @if (canEditPhoto) {
+              ·
+              <button type="button" class="link-button" (click)="editPhoto()">
+                {{ admin.photoUrl ? 'Changer' : 'Ajouter' }}
+              </button>
+            }
+          </dd>
         </div>
         @if (invitation) {
           <div>
@@ -228,6 +244,7 @@ export class ManageAdminDialog {
   private readonly api = inject(AdminApi);
   private readonly snackbar = inject(SnackbarService);
   private readonly injector = inject(Injector);
+  private readonly dialog = inject(Dialog);
   private readonly confirmTitle = viewChild<ElementRef<HTMLElement>>('confirmTitle');
 
   readonly admin = this.data.admin;
@@ -246,6 +263,8 @@ export class ManageAdminDialog {
     this.data.roles.find((r) => r.id === this.admin.role.id)?.key === SUPER_ADMIN_ROLE_KEY &&
     !this.data.actorIsSuperAdmin;
   readonly editable = this.data.canEdit && !this.protectedTarget;
+  /** Sa propre photo, ou celle d'un collègue avec « Administrateurs : modifier » (D35). */
+  readonly canEditPhoto = this.isSelf || this.editable;
   /** Le rôle actuel reste toujours dans la liste, même s'il n'est pas attribuable. */
   readonly roleOptions = this.data.assignableRoles.some((r) => r.id === this.admin.role.id)
     ? this.data.assignableRoles
@@ -346,6 +365,26 @@ export class ManageAdminDialog {
       this.busy.set(false);
       this.running.set(null);
     }
+  }
+
+  /** Photo de l'administrateur (D35) : fenêtre « Photo », puis cette fenêtre se ferme pour recharger la liste. */
+  async editPhoto(): Promise<void> {
+    const id = this.admin.id;
+    const ref = this.dialog.open<string, PhotoDialogData>(PhotoDialog, {
+      data: {
+        title: this.isSelf ? 'Ma photo' : `Photo de ${this.name}`,
+        name: this.name,
+        photoUrl: this.admin.photoUrl,
+        upload: (photo) =>
+          this.isSelf ? this.api.uploadMyPhoto(photo) : this.api.uploadAdminPhoto(id, photo),
+        remove: () => (this.isSelf ? this.api.removeMyPhoto() : this.api.removeAdminPhoto(id)),
+      },
+      panelClass: 'kp-dialog-panel',
+      ariaLabelledBy: 'photo-title',
+    });
+    const result = await firstValueFrom(ref.closed);
+    if (result)
+      this.ref.close(`${this.name} : ${result.charAt(0).toLowerCase()}${result.slice(1)}`);
   }
 
   private buildActions(): ActionDef[] {

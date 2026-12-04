@@ -286,6 +286,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/me/photo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Remplace sa propre photo de profil (image envoyée telle quelle, 1 Mo au plus) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'image/jpeg': string;
+          'image/png': string;
+          'image/webp': string;
+        };
+      };
+      responses: {
+        /** @description Administrateur avec la nouvelle photo */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Admin'];
+          };
+        };
+        400: components['responses']['Error'];
+        413: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    /** Retire sa propre photo de profil */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Photo retirée */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/roles': {
     parameters: {
       query?: never;
@@ -584,6 +646,75 @@ export interface paths {
       };
     };
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/admins/{id}/photo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Remplace la photo d'un administrateur (un Super Admin n'est modifiable que par un Super Admin) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'image/jpeg': string;
+          'image/png': string;
+          'image/webp': string;
+        };
+      };
+      responses: {
+        /** @description Administrateur avec la nouvelle photo */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Admin'];
+          };
+        };
+        400: components['responses']['Error'];
+        403: components['responses']['Error'];
+        404: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    /** Retire la photo d'un administrateur */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Photo retirée */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        403: components['responses']['Error'];
+        404: components['responses']['Error'];
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -2102,6 +2233,8 @@ export interface components {
       };
       permissions: components['schemas']['PermissionKey'][];
       mustChangePassword: boolean;
+      /** @description Photo de profil (lien signé de 5 min) ; null = initiales */
+      photoUrl: string | null;
       counters: {
         kycPending: number | null;
       };
@@ -2154,6 +2287,8 @@ export interface components {
       invitationExpiresAt: string | null;
       /** @description Vrai tant que l'invité ne s'est jamais connecté */
       canDelete: boolean;
+      /** @description Photo de profil (lien signé de 5 min) ; null = initiales */
+      photoUrl: string | null;
     };
     /** @enum {string} */
     AuditType: 'AUTH' | 'KYC' | 'ACCOUNT' | 'SETTINGS' | 'ROLES' | 'NFC';
@@ -2166,6 +2301,8 @@ export interface components {
       adminId: string | null;
       /** @description null = « Inconnu » */
       adminName: string | null;
+      /** @description Photo de l'auteur (lien signé de 5 min) ; null = initiales */
+      adminPhotoUrl: string | null;
       type: components['schemas']['AuditType'];
       /** @example ROLE_PERMISSIONS_UPDATED */
       action: string;

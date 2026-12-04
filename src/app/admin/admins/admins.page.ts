@@ -22,6 +22,7 @@ import type { AdminDto, AdminStatus, RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
@@ -45,7 +46,7 @@ const SEARCH_DELAY_MS = 300;
  */
 @Component({
   selector: 'kp-admins-page',
-  imports: [PageHeaderComponent, BadgeComponent, FormsModule, SpinnerComponent],
+  imports: [PageHeaderComponent, BadgeComponent, FormsModule, SpinnerComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admins.page.html',
   styleUrl: './admins.page.scss',

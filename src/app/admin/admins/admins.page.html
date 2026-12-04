@@ -73,10 +73,19 @@
         @for (admin of admins(); track admin.id) {
           <tr>
             <td>
-              <strong class="admins__name">{{
-                fullName(admin.firstName, admin.lastName)
-              }}</strong><br />
-              <span class="admins__email">{{ admin.email }}</span>
+              <div class="admins__holder">
+                <kp-avatar
+                  [src]="admin.photoUrl"
+                  [name]="admin.firstName + ' ' + admin.lastName"
+                  [size]="38"
+                />
+                <div class="admins__holder-text">
+                  <strong class="admins__name">{{
+                    fullName(admin.firstName, admin.lastName)
+                  }}</strong>
+                  <span class="admins__email">{{ admin.email }}</span>
+                </div>
+              </div>
             </td>
             <td data-label="Rôle">{{ admin.role.name }}</td>
             <td data-label="Statut">

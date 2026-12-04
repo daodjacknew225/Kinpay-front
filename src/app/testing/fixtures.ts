@@ -15,6 +15,7 @@ export function makeMe(
     role: { id: '22222222-2222-4222-8222-222222222222', name: 'Super Admin', key: 'SUPER_ADMIN' },
     permissions,
     mustChangePassword: false,
+    photoUrl: null,
     counters: { kycPending: null },
     ...overrides,
   };
@@ -36,6 +37,7 @@ export function makeAdmin(overrides: Partial<AdminDto> = {}): AdminDto {
     lockedUntil: null,
     invitationExpiresAt: null,
     canDelete: false,
+    photoUrl: null,
     ...overrides,
   };
 }

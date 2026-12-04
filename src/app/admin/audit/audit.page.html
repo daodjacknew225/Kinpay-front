@@ -81,7 +81,14 @@
         @for (log of data()?.items ?? []; track log.id) {
           <tr>
             <td class="nowrap">{{ formatDateTime(log.createdAt) }}</td>
-            <td data-label="Administrateur">{{ log.adminName ?? 'Inconnu' }}</td>
+            <td data-label="Administrateur">
+              <span class="audit__author">
+                @if (log.adminName) {
+                  <kp-avatar [src]="log.adminPhotoUrl" [name]="log.adminName" [size]="26" />
+                }
+                {{ log.adminName ?? 'Inconnu' }}
+              </span>
+            </td>
             <td data-label="Action">
               <span class="audit__type">{{ typeLabels[log.type] }}</span> {{ log.actionLabel }}
             </td>

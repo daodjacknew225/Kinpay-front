@@ -15,4 +15,11 @@
     font-weight: 600;
     white-space: nowrap;
   }
+
+  // Auteur : photo (ou initiales) + nom (D35)
+  &__author {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
 }

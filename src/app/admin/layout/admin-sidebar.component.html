@@ -42,7 +42,25 @@
   @if (me(); as user) {
     <div class="sidebar__user">
       <div class="sidebar__identity">
-        <div class="sidebar__avatar" aria-hidden="true">{{ user.initials }}</div>
+        <button
+          type="button"
+          class="sidebar__avatar-btn"
+          aria-label="Modifier ma photo"
+          title="Modifier ma photo"
+          (click)="editPhoto()"
+        >
+          <kp-avatar [src]="user.photoUrl" [name]="user.fullName" [size]="38" />
+          <span class="sidebar__avatar-edit" aria-hidden="true">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 8h3l2-3h6l2 3h3v11H4V8Z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+        </button>
         <div class="sidebar__who">
           <span class="sidebar__fullname">{{ user.fullName }}</span>
           <span class="sidebar__role">{{ user.role.name }}</span>

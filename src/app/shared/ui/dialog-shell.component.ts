@@ -15,7 +15,9 @@ export type DialogTone = 'primary' | 'success' | 'warning' | 'danger';
   template: `
     <header class="dlg__header">
       <div class="dlg__icon" [class]="'dlg__icon dlg__icon--' + tone()" aria-hidden="true">
-        @if (initials(); as letters) {
+        @if (photoUrl(); as src) {
+          <img class="dlg__photo" [src]="src" alt="" />
+        } @else if (initials(); as letters) {
           <span class="dlg__initials">{{ letters }}</span>
         } @else {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -124,6 +126,12 @@ export type DialogTone = 'primary' | 'success' | 'warning' | 'danger';
       background: var(--danger-bg);
       color: var(--danger-text);
     }
+    .dlg__photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+    }
     .dlg__initials {
       font-weight: 700;
       font-size: 15px;
@@ -214,6 +222,8 @@ export class DialogShellComponent {
   readonly tone = input<DialogTone>('primary');
   /** Initiales affichées à la place de l'icône (fiche d'un administrateur). */
   readonly initials = input<string | null>(null);
+  /** Photo de la personne (prioritaire sur les initiales). */
+  readonly photoUrl = input<string | null>(null);
 
   close(): void {
     this.ref?.close();
