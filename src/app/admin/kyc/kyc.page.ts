@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,10 +28,11 @@ import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
-import type { BadgeVariant } from '../../shared/ui/badge.component';
+import { openDocumentViewer } from '../../shared/ui/document-viewer.dialog';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { KYC_STATUS_VARIANTS } from './kyc-display';
 
 /** Au-delà, l'ancienneté s'affiche en rouge (SPECS écran 5). */
 const LATE_HOURS = 48;
@@ -39,13 +41,6 @@ const PROFILE_PLURALS: Record<KycProfile, string> = {
   CLIENT: 'Clients',
   AGENT: 'Agents',
   MERCHANT: 'Marchands',
-};
-
-const STATUS_VARIANTS: Record<KycStatus, BadgeVariant> = {
-  PENDING: 'warning',
-  INFO_REQUESTED: 'info',
-  APPROVED: 'success',
-  REJECTED: 'danger',
 };
 
 type Decision = 'approve' | 'reject' | 'info';
@@ -73,12 +68,13 @@ export class KycPage {
   private readonly store = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarService);
+  private readonly dialog = inject(Dialog);
 
   readonly profiles = KYC_PROFILES;
   readonly profilePlurals = PROFILE_PLURALS;
   readonly statuses = KYC_STATUSES;
   readonly statusLabels = KYC_STATUS_LABELS;
-  readonly statusVariants = STATUS_VARIANTS;
+  readonly statusVariants = KYC_STATUS_VARIANTS;
   readonly reasons = KYC_REASONS;
   readonly reasonLabels = KYC_REASON_LABELS;
   readonly checklistItems = KYC_CHECKLIST_ITEMS;
@@ -176,6 +172,18 @@ export class KycPage {
     } finally {
       this.loadingSubmission.set(false);
     }
+  }
+
+  /** Visionneuse (D37) : grand format, zoom, rotation, comparaison avec le selfie. */
+  openDocuments(index: number): void {
+    const s = this.submission();
+    if (!s) return;
+    openDocumentViewer(this.dialog, {
+      owner: s.account.displayName,
+      documents: s.documents,
+      index,
+      reload: async () => (await this.api.kycSubmission(s.id)).documents,
+    });
   }
 
   toggleCheck(item: KycChecklistItem, value: boolean): void {

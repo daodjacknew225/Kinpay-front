@@ -18,7 +18,7 @@ import {
   formatTime,
   fullName,
 } from '../../domain';
-import type { AdminDto, AdminStatus, RoleDto } from '../../domain';
+import type { AdminDto, AdminMailResultDto, AdminStatus, RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -35,7 +35,7 @@ import {
 import { InviteAdminDialog } from './invite-admin.dialog';
 import type { InviteAdminData } from './invite-admin.dialog';
 import { ManageAdminDialog } from './manage-admin.dialog';
-import type { ManageAdminData } from './manage-admin.dialog';
+import type { ManageAdminData, ManageAdminResult } from './manage-admin.dialog';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 const SEARCH_DELAY_MS = 300;
@@ -148,14 +148,19 @@ export class AdminsPage {
       roles,
       roleId: roles.find((r) => r.id === this.roleId())?.id ?? roles.find((r) => !r.key)?.id,
     };
-    const ref = this.dialog.open<AdminDto, InviteAdminData>(InviteAdminDialog, {
+    const ref = this.dialog.open<AdminMailResultDto, InviteAdminData>(InviteAdminDialog, {
       data,
       panelClass: 'kp-dialog-panel',
       ariaLabelledBy: 'invite-title',
     });
     const invited = await firstValueFrom(ref.closed);
     if (invited) {
-      this.snackbar.success(`Invitation envoyée à ${invited.email}.`);
+      if (invited.emailSent) this.snackbar.success(`Invitation envoyée à ${invited.email}.`);
+      else {
+        this.snackbar.alert(
+          `Invitation enregistrée, mais l'e-mail n'a pas pu partir vers ${invited.email}. Réessayez dans quelques minutes avec « Gérer » → « Renvoyer l'invitation ».`,
+        );
+      }
       await this.reload();
     }
   }
@@ -170,14 +175,15 @@ export class AdminsPage {
       canEdit: this.canEdit(),
       canDelete: this.canDelete(),
     };
-    const ref = this.dialog.open<string, ManageAdminData>(ManageAdminDialog, {
+    const ref = this.dialog.open<ManageAdminResult, ManageAdminData>(ManageAdminDialog, {
       data,
       panelClass: ['kp-dialog-panel', 'kp-dialog-panel--wide'],
       ariaLabelledBy: 'manage-admin-title',
     });
     const result = await firstValueFrom(ref.closed);
     if (result) {
-      this.snackbar.success(result);
+      if (typeof result === 'string') this.snackbar.success(result);
+      else this.snackbar.alert(result.alert);
       await this.reload();
       // Son propre nom a pu changer : le bas du menu latéral se met à jour.
       if (admin.id === this.store.me()?.id) await this.refreshMe();

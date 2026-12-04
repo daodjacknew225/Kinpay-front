@@ -252,12 +252,17 @@
 
           @if (a.kyc?.documents; as docs) {
             <ul class="kyc-docs" aria-label="Documents du dossier validé">
-              @for (d of docs; track d.kind) {
+              @for (d of docs; track d.kind; let i = $index) {
                 <li>
-                  <a class="kyc-docs__item" [href]="d.url" target="_blank" rel="noopener">
+                  <button
+                    type="button"
+                    class="kyc-docs__item"
+                    [attr.aria-label]="d.label + ' — ouvrir dans la visionneuse'"
+                    (click)="openKycDocuments(i)"
+                  >
                     <img [src]="d.url" [alt]="d.label" loading="lazy" />
                     <span class="kyc-docs__label">{{ d.label }}</span>
-                  </a>
+                  </button>
                 </li>
               } @empty {
                 <li class="kyc-docs__empty">Aucun document joint au dossier.</li>
@@ -267,6 +272,37 @@
             <p class="field__hint">
               Documents visibles avec la permission « Validation KYC : voir ».
             </p>
+          }
+
+          <!-- Tous les dossiers du compte (D37) -->
+          @if (a.kycSubmissions.length) {
+            <div class="kyc-files">
+              <h3 class="kyc-files__title">Dossiers déposés ({{ a.kycSubmissions.length }})</h3>
+              <ol class="kyc-files__list">
+                @for (s of a.kycSubmissions; track s.id) {
+                  <li class="kyc-files__item">
+                    <div class="kyc-files__main">
+                      <span class="kyc-files__what"
+                        >{{ kycRequest(s) }} · déposé le {{ formatDate(s.submittedAt) }}</span
+                      >
+                      <span class="kyc-files__outcome">{{ kycOutcome(s) }}</span>
+                    </div>
+                    <kp-badge [variant]="kycStatusVariants[s.status]">{{
+                      kycStatusLabels[s.status]
+                    }}</kp-badge>
+                    @if (canViewKyc()) {
+                      <a
+                        class="link-button kyc-files__link"
+                        routerLink="/admin/kyc"
+                        [queryParams]="{ dossier: s.id, statut: s.status }"
+                        [attr.aria-label]="'Voir le dossier déposé le ' + formatDate(s.submittedAt)"
+                        >Voir</a
+                      >
+                    }
+                  </li>
+                }
+              </ol>
+            </div>
           }
         </section>
       </div>

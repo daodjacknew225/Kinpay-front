@@ -1,7 +1,7 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import type { AdminDto, RoleDto } from '../../domain';
+import type { AdminMailResultDto, RoleDto } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
@@ -82,7 +82,7 @@ export interface InviteAdminData {
   `,
 })
 export class InviteAdminDialog {
-  readonly ref = inject<DialogRef<AdminDto>>(DialogRef);
+  readonly ref = inject<DialogRef<AdminMailResultDto>>(DialogRef);
   readonly data = inject<InviteAdminData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
   private readonly snackbar = inject(SnackbarService);

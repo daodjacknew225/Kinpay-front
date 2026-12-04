@@ -132,10 +132,14 @@
   &__doc {
     position: relative;
     display: block;
+    width: 100%;
     height: 150px;
+    padding: 0;
+    border: 0;
     border-radius: var(--radius-sm);
     overflow: hidden;
     background: var(--divider);
+    cursor: zoom-in;
 
     img {
       width: 100%;
@@ -152,6 +156,21 @@
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
+  }
+
+  // Loupe : la vignette s'ouvre dans la visionneuse (D37)
+  &__doc-zoom {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(11, 31, 68, 0.72);
+    color: #fff;
   }
 
   &__doc-label {

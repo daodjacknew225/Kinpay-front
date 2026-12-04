@@ -15,11 +15,13 @@ import {
   formatPhone,
   formatTime,
   formatNfcUid,
+  KYC_STATUS_LABELS,
   NFC_CHIP_STATUS_LABELS,
 } from '../../domain';
 import type {
   AccountDetailDto,
   AccountHistoryEntryDto,
+  AccountKycSubmissionDto,
   AccountLimitDto,
   NfcChipDto,
 } from '../../domain';
@@ -30,9 +32,11 @@ import { downscaleImage } from '../../core/util/image';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { CurrencyLogoComponent } from '../../shared/ui/currency-logo.component';
+import { openDocumentViewer } from '../../shared/ui/document-viewer.dialog';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { KYC_STATUS_VARIANTS } from '../kyc/kyc-display';
 import { SubmitKycDialog } from '../kyc/submit-kyc.dialog';
 import type { SubmitKycData } from '../kyc/submit-kyc.dialog';
 import { ManageChipDialog } from '../nfc/manage-chip.dialog';
@@ -104,6 +108,8 @@ export class AccountPage {
   readonly canEdit = computed(() => this.store.can('ACCOUNTS', 'EDIT'));
   readonly canViewNfc = computed(() => this.store.can('NFC'));
   readonly canViewKyc = computed(() => this.store.can('KYC'));
+  readonly kycStatusLabels = KYC_STATUS_LABELS;
+  readonly kycStatusVariants = KYC_STATUS_VARIANTS;
   /** Dépôt d'un dossier (D36) : « Validation KYC : modifier », niveau 2 pas encore atteint, aucun dossier en attente. */
   readonly canSubmitKyc = computed(() => {
     const a = this.account();
@@ -179,6 +185,32 @@ export class AccountPage {
     } catch (err) {
       this.snackbar.error(toApiError(err).message);
     }
+  }
+
+  /** « niveau 1 demandé » → « Niveau 1 demandé » */
+  kycRequest(s: AccountKycSubmissionDto): string {
+    return s.requestLabel.charAt(0).toLocaleUpperCase('fr') + s.requestLabel.slice(1);
+  }
+
+  /** Décision d'un dossier : « Refusé le 20/11/2026 par Awa Kanku · motif : photo illisible ». */
+  kycOutcome(s: AccountKycSubmissionDto): string {
+    if (!s.reviewedAt) return 'En attente de décision';
+    const by = s.reviewedBy ? ` par ${s.reviewedBy}` : '';
+    const reason = s.reasonLabel ? ` · motif : ${s.reasonLabel.toLocaleLowerCase('fr')}` : '';
+    return `${KYC_STATUS_LABELS[s.status]} le ${formatDate(s.reviewedAt)}${by}${reason}`;
+  }
+
+  /** Pièces du dossier validé dans la visionneuse (D37). */
+  openKycDocuments(index: number): void {
+    const a = this.account();
+    const docs = a?.kyc?.documents;
+    if (!a || !docs) return;
+    openDocumentViewer(this.dialog, {
+      owner: a.displayName,
+      documents: docs,
+      index,
+      reload: async () => (await this.api.account(this.id)).kyc?.documents ?? [],
+    });
   }
 
   async submitKyc(): Promise<void> {

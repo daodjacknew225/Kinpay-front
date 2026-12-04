@@ -1,9 +1,12 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import type { PermissionKey } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { ROLE_IDS, makeAdmin, makeMe, makeRoles } from '../../testing/fixtures';
 import { AdminsPage } from './admins.page';
 
@@ -113,5 +116,65 @@ describe('AdminsPage', () => {
     expect(el.querySelector('.table__empty')?.textContent).toContain(
       'Aucun administrateur pour ces filtres.',
     );
+  });
+});
+
+describe('AdminsPage : e-mail non parti (D37)', () => {
+  async function setupWithDialog(result: unknown) {
+    const open = vi.fn().mockReturnValue({ closed: of(result) });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+        },
+        { provide: Dialog, useValue: { open } },
+      ],
+    });
+    TestBed.inject(AuthStore).setMe(makeMe({}, ['ADMINS:VIEW', 'ADMINS:EDIT']));
+    const fixture = TestBed.createComponent(AdminsPage);
+    const http = TestBed.inject(HttpTestingController);
+    const el = fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+    };
+    await fixture.whenStable();
+    http.expectOne('/api/admin/roles').flush(makeRoles());
+    http.expectOne('/api/admin/admins').flush([makeAdmin()]);
+    await settle();
+    const button = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.trim().startsWith(label),
+      )!;
+    return { http, settle, button };
+  }
+
+  it('invitation enregistrée mais e-mail non parti : alerte, puis liste rechargée', async () => {
+    const { http, settle, button } = await setupWithDialog({
+      ...makeAdmin({ email: 'nadine@kinpay.cd', status: 'INVITED' }),
+      emailSent: false,
+    });
+    button('+ Inviter un administrateur').click();
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()).toMatchObject({
+      kind: 'error',
+      text: expect.stringContaining("l'e-mail n'a pas pu partir vers nadine@kinpay.cd"),
+    });
+    http.expectOne('/api/admin/admins').flush([]);
+  });
+
+  it('« Gérer » : l’alerte de la fenêtre est affichée telle quelle', async () => {
+    const { http, settle, button } = await setupWithDialog({ alert: 'Le lien n’a pas pu partir.' });
+    button('Gérer').click();
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()).toMatchObject({
+      kind: 'error',
+      text: 'Le lien n’a pas pu partir.',
+    });
+    http.expectOne('/api/admin/admins').flush([]);
   });
 });

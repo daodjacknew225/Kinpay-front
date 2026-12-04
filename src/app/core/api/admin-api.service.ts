@@ -25,6 +25,7 @@ import type {
   CreateAccountInput,
   InternalNoteDto,
   AdminDto,
+  AdminMailResultDto,
   AdminStatus,
   AuditListResponse,
   AuditType,
@@ -164,7 +165,7 @@ export class AdminApi {
   }
 
   inviteAdmin(input: InviteAdminInput) {
-    return firstValueFrom(this.http.post<AdminDto>('/api/admin/admins/invite', input));
+    return firstValueFrom(this.http.post<AdminMailResultDto>('/api/admin/admins/invite', input));
   }
 
   updateAdmin(id: string, input: UpdateAdminInput) {
@@ -198,7 +199,9 @@ export class AdminApi {
   }
 
   resendInvite(id: string) {
-    return firstValueFrom(this.http.post<AdminDto>(`/api/admin/admins/${id}/resend-invite`, null));
+    return firstValueFrom(
+      this.http.post<AdminMailResultDto>(`/api/admin/admins/${id}/resend-invite`, null),
+    );
   }
 
   /** Annule une invitation jamais acceptée (l'administrateur est supprimé). */
@@ -212,7 +215,7 @@ export class AdminApi {
 
   sendPasswordReset(id: string) {
     return firstValueFrom(
-      this.http.post<AdminDto>(`/api/admin/admins/${id}/send-password-reset`, null),
+      this.http.post<AdminMailResultDto>(`/api/admin/admins/${id}/send-password-reset`, null),
     );
   }
 

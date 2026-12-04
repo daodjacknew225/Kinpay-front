@@ -12,6 +12,8 @@ export interface Snackbar {
 export const SNACKBAR_DURATION_MS = 2000;
 /** Durée d'affichage d'une erreur : un peu plus longue, pour laisser le temps de la lire. */
 export const SNACKBAR_ERROR_DURATION_MS = 4000;
+/** Alerte qui demande une action (ex. e-mail non parti, D37) : le temps de la lire en entier. */
+export const SNACKBAR_ALERT_DURATION_MS = 9000;
 
 /**
  * Message bref affiché en bas de l'écran après une opération (snackbar), puis effacé.
@@ -39,6 +41,11 @@ export class SnackbarService {
 
   error(text: string): void {
     this.show(text, 'error', SNACKBAR_ERROR_DURATION_MS);
+  }
+
+  /** Action faite, mais quelque chose reste à faire : affichée plus longtemps qu'une erreur. */
+  alert(text: string): void {
+    this.show(text, 'error', SNACKBAR_ALERT_DURATION_MS);
   }
 
   dismiss(): void {

@@ -91,18 +91,28 @@
       </header>
 
       <ul class="kyc__docs" aria-label="Documents du dossier">
-        @for (d of s.documents; track d.id) {
+        @for (d of s.documents; track d.id; let i = $index) {
           <li>
-            <a
+            <button
+              type="button"
               class="kyc__doc"
-              [href]="d.url"
-              target="_blank"
-              rel="noopener"
-              [attr.aria-label]="d.label + ' — ouvrir en grand'"
+              [attr.aria-label]="d.label + ' — ouvrir dans la visionneuse'"
+              (click)="openDocuments(i)"
             >
               <img [src]="d.url" [alt]="d.label" />
               <span class="kyc__doc-label">{{ d.label }}</span>
-            </a>
+              <span class="kyc__doc-zoom" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2" />
+                  <path
+                    d="M20 20l-4.5-4.5M11 8.5v5M8.5 11h5"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </button>
           </li>
         }
       </ul>

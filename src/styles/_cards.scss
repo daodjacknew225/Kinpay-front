@@ -86,6 +86,14 @@
   width: min(880px, calc(100vw - 32px));
 }
 
+// Visionneuse des pièces KYC (D37) : presque tout l'écran, fond sombre pour les photos
+.kp-dialog-panel--viewer {
+  width: min(1280px, calc(100vw - 32px));
+  height: calc(100vh - 32px);
+  background: #0b1f44;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
 .dialog {
   padding: 24px;
   display: flex;

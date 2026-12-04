@@ -42,6 +42,7 @@ function detail(over: Partial<AccountDetailDto> = {}): AccountDetailDto {
       approvedBy: 'M. Lukusa',
       documents: [{ kind: 'ID_FRONT', label: 'Pièce recto', url: '/api/files/kyc/a.jpg?x=1' }],
     },
+    kycSubmissions: [],
     limits: [
       {
         currency: 'CDF',
@@ -162,6 +163,83 @@ describe('AccountPage', () => {
     expect(button('Bloquer le compte')).toBeTruthy();
     expect(button('Envoyer un SMS')?.disabled).toBe(true);
     http.verify();
+  });
+
+  it('tous les dossiers KYC (D37) et pièces dans la visionneuse', async () => {
+    const { http, el, settle, open } = await setup(['ACCOUNTS:VIEW', 'KYC:VIEW']);
+    http.expectOne('/api/admin/accounts/a1').flush(
+      detail({
+        kycSubmissions: [
+          {
+            id: 'k3',
+            status: 'PENDING',
+            requestedLevel: 2,
+            requestLabel: 'niveau 2 demandé',
+            submittedAt: '2026-12-01T10:00:00.000Z',
+            reviewedAt: null,
+            reviewedBy: null,
+            reasonLabel: null,
+          },
+          {
+            id: 'k1',
+            status: 'REJECTED',
+            requestedLevel: 1,
+            requestLabel: 'niveau 1 demandé',
+            submittedAt: '2026-11-19T10:00:00.000Z',
+            reviewedAt: '2026-11-20T10:00:00.000Z',
+            reviewedBy: 'Awa Kanku',
+            reasonLabel: 'Photo illisible',
+          },
+        ],
+      }),
+    );
+    await settle();
+
+    const items = [...el.querySelectorAll('.kyc-files__item')].map((i) =>
+      i.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(el.querySelector('.kyc-files__title')?.textContent).toContain('Dossiers déposés (2)');
+    expect(items[0]).toContain('Niveau 2 demandé · déposé le 01/12/2026');
+    expect(items[0]).toContain('En attente de décision');
+    expect(items[1]).toContain('Refusé le 20/11/2026 par Awa Kanku · motif : photo illisible');
+    const link = el.querySelector<HTMLAnchorElement>('.kyc-files__link')!;
+    expect(link.getAttribute('href')).toBe('/admin/kyc?dossier=k3&statut=PENDING');
+
+    el.querySelector<HTMLButtonElement>('.kyc-docs__item')!.click();
+    expect(open).toHaveBeenCalledTimes(1);
+    const config = open.mock.calls[0]![1] as {
+      data: { owner: string; index: number; documents: unknown[] };
+      panelClass: string[];
+    };
+    expect(config.data).toMatchObject({ owner: 'Jonathan Kasongo', index: 0 });
+    expect(config.data.documents).toHaveLength(1);
+    expect(config.panelClass).toContain('kp-dialog-panel--viewer');
+  });
+
+  it('sans « Validation KYC : voir » : liste des dossiers sans lien', async () => {
+    const { http, el, settle } = await setup(['ACCOUNTS:VIEW']);
+    http.expectOne('/api/admin/accounts/a1').flush(
+      detail({
+        kyc: { ...detail().kyc!, documents: null },
+        kycSubmissions: [
+          {
+            id: 'k1',
+            status: 'APPROVED',
+            requestedLevel: 2,
+            requestLabel: 'niveau 2 demandé',
+            submittedAt: '2026-09-12T10:00:00.000Z',
+            reviewedAt: '2026-09-14T10:02:00.000Z',
+            reviewedBy: 'M. Lukusa',
+            reasonLabel: null,
+          },
+        ],
+      }),
+    );
+    await settle();
+    expect(el.querySelector('.kyc-files__item')?.textContent).toContain(
+      'Validé le 14/09/2026 par M. Lukusa',
+    );
+    expect(el.querySelector('.kyc-files__link')).toBeNull();
   });
 
   it('compte bloqué : bandeau avec le motif et bouton « Débloquer »', async () => {

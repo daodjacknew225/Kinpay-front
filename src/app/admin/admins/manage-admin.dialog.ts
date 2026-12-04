@@ -32,6 +32,12 @@ import { PhotoDialog } from '../../shared/ui/photo.dialog';
 import type { PhotoDialogData } from '../../shared/ui/photo.dialog';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 
+/**
+ * Résultat de la fenêtre : message de réussite, ou alerte quand l'action est faite mais que
+ * l'e-mail n'a pas pu partir (D37).
+ */
+export type ManageAdminResult = string | { alert: string };
+
 export interface ManageAdminData {
   admin: AdminDto;
   /** Tous les rôles (pour retrouver celui de l'administrateur). */
@@ -239,7 +245,7 @@ interface ActionDef {
   `,
 })
 export class ManageAdminDialog {
-  readonly ref = inject<DialogRef<string>>(DialogRef);
+  readonly ref = inject<DialogRef<ManageAdminResult>>(DialogRef);
   private readonly data = inject<ManageAdminData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
   private readonly snackbar = inject(SnackbarService);
@@ -330,14 +336,20 @@ export class ManageAdminDialog {
     await this.execute(async () => {
       switch (action.key) {
         case 'resend':
-          await this.api.resendInvite(id);
-          return `Nouvelle invitation envoyée à ${email}, avec un nouveau mot de passe temporaire.`;
+          return (await this.api.resendInvite(id)).emailSent
+            ? `Nouvelle invitation envoyée à ${email}, avec un nouveau mot de passe temporaire.`
+            : {
+                alert: `L'e-mail d'invitation n'a pas pu partir vers ${email}. Réessayez dans quelques minutes ; l'échec est noté au journal d'audit.`,
+              };
         case 'unlock':
           await this.api.unlockAdmin(id);
           return `Le compte de ${this.name} est débloqué.`;
         case 'reset':
-          await this.api.sendPasswordReset(id);
-          return `Lien de réinitialisation envoyé à ${email}.`;
+          return (await this.api.sendPasswordReset(id)).emailSent
+            ? `Lien de réinitialisation envoyé à ${email}.`
+            : {
+                alert: `Le lien n'a pas pu être envoyé à ${email} (sessions fermées quand même). Réessayez dans quelques minutes ; l'échec est noté au journal d'audit.`,
+              };
         case 'disable':
           await this.api.updateAdmin(id, { status: 'DISABLED' });
           return `Le compte de ${this.name} est désactivé.`;
@@ -354,7 +366,7 @@ export class ManageAdminDialog {
     });
   }
 
-  private async execute(task: () => Promise<string>): Promise<void> {
+  private async execute(task: () => Promise<ManageAdminResult>): Promise<void> {
     this.busy.set(true);
     try {
       this.ref.close(await task());

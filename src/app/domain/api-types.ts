@@ -12,6 +12,8 @@ export type MeResponse = Omit<Schemas['Me'], 'permissions'> & { permissions: Per
 export type LoginResponse = Omit<Schemas['LoginResponse'], 'me'> & { me: MeResponse };
 export type RoleDto = Omit<Schemas['Role'], 'permissions'> & { permissions: PermissionKey[] };
 export type AdminDto = Schemas['Admin'];
+/** Invitation, renvoi ou lien de mot de passe : emailSent = false si l'e-mail n'est pas parti (D37). */
+export type AdminMailResultDto = Schemas['AdminMailResult'];
 export type AuditLogDto = Schemas['AuditLog'];
 export type AuditListResponse = Schemas['AuditList'];
 
@@ -39,6 +41,7 @@ export type UpdateLimitsInput = Schemas['UpdateLimitsInput'];
 export type AccountListItemDto = Schemas['AccountListItem'];
 export type AccountListResponse = Schemas['AccountList'];
 export type AccountDetailDto = Schemas['AccountDetail'];
+export type AccountKycSubmissionDto = Schemas['AccountKycSubmission'];
 export type AccountLimitDto = Schemas['AccountLimit'];
 export type AccountHistoryEntryDto = Schemas['AccountHistoryEntry'];
 export type InternalNoteDto = Schemas['InternalNote'];

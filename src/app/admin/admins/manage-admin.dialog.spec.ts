@@ -135,6 +135,20 @@ describe('ManageAdminDialog', () => {
     expect(close).toHaveBeenCalledWith('Le compte de Mireille KABEYA est désactivé.');
   });
 
+  it('e-mail non parti (D37) : la fenêtre se ferme avec une alerte, pas un succès', async () => {
+    const { http, close, click, settle } = await setup(
+      makeAdmin({ status: 'INVITED', canDelete: true }),
+    );
+    await click("Renvoyer l'invitation");
+    http
+      .expectOne('/api/admin/admins/33333333-3333-4333-8333-333333333333/resend-invite')
+      .flush({ ...makeAdmin({ status: 'INVITED' }), emailSent: false });
+    await settle();
+    expect(close).toHaveBeenCalledWith({
+      alert: expect.stringContaining("L'e-mail d'invitation n'a pas pu partir"),
+    });
+  });
+
   it("affiche l'erreur de l'API et revient aux actions", async () => {
     const { http, close, click, settle } = await setup(
       makeAdmin({ status: 'INVITED', canDelete: true }),

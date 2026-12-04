@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -75,8 +76,10 @@ function submission(over: Partial<KycSubmissionDto> = {}): KycSubmissionDto {
 }
 
 async function setup(permissions: PermissionKey[] = ['KYC:VIEW', 'KYC:EDIT', 'KYC:APPROVE']) {
+  const open = vi.fn();
   TestBed.configureTestingModule({
     providers: [
+      { provide: Dialog, useValue: { open } },
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
@@ -101,7 +104,7 @@ async function setup(permissions: PermissionKey[] = ['KYC:VIEW', 'KYC:EDIT', 'KY
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
       b.textContent?.trim().startsWith(label),
     );
-  return { el, http, settle, button };
+  return { el, http, settle, button, open };
 }
 
 describe('KycPage', () => {
@@ -121,6 +124,18 @@ describe('KycPage', () => {
     expect(el.textContent).toContain('•••• 4821');
     expect(el.textContent).toContain('Lingwala, Kinshasa');
     expect(el.textContent).toContain('La notification par SMS arrivera en phase 2');
+  });
+
+  it('une vignette ouvre la visionneuse sur ce document (D37)', async () => {
+    const { el, open } = await setup();
+    el.querySelectorAll<HTMLButtonElement>('.kyc__doc')[2]!.click();
+    expect(open).toHaveBeenCalledTimes(1);
+    const config = open.mock.calls[0]![1] as {
+      data: { owner: string; index: number; documents: { kind: string }[] };
+    };
+    expect(config.data.owner).toBe('Grâce Mbuyi');
+    expect(config.data.index).toBe(2);
+    expect(config.data.documents.map((d) => d.kind)).toEqual(['ID_FRONT', 'ID_BACK', 'SELFIE']);
   });
 
   it('valider : bouton actif seulement quand les 4 points sont cochés', async () => {

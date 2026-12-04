@@ -521,13 +521,13 @@ export interface paths {
         };
       };
       responses: {
-        /** @description Invitation envoyée */
+        /** @description Invitation envoyée (emailSent = false : action enregistrée mais e-mail non parti, à renvoyer) */
         201: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Admin'];
+            'application/json': components['schemas']['AdminMailResult'];
           };
         };
         409: components['responses']['Error'];
@@ -632,13 +632,13 @@ export interface paths {
       };
       requestBody?: never;
       responses: {
-        /** @description Invitation renvoyée */
+        /** @description Invitation renvoyée (emailSent = false : action enregistrée mais e-mail non parti, à renvoyer) */
         200: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Admin'];
+            'application/json': components['schemas']['AdminMailResult'];
           };
         };
         403: components['responses']['Error'];
@@ -784,13 +784,13 @@ export interface paths {
       };
       requestBody?: never;
       responses: {
-        /** @description Lien envoyé */
+        /** @description Lien envoyé (emailSent = false : action enregistrée mais e-mail non parti, à renvoyer) */
         200: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['Admin'];
+            'application/json': components['schemas']['AdminMailResult'];
           };
         };
         403: components['responses']['Error'];
@@ -2913,6 +2913,26 @@ export interface components {
       /** @description Lien signé valable 5 minutes */
       url: string;
     };
+    /** @description Administrateur, et résultat de l'envoi de l'e-mail (D37) */
+    AdminMailResult: components['schemas']['Admin'] & {
+      /** @description false si l'e-mail n'a pas pu partir (inscrit au journal, EMAIL_NOT_SENT) */
+      emailSent: boolean;
+    };
+    /** @description Un dossier KYC dans la fiche d'un compte (D37) */
+    AccountKycSubmission: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['KycStatus'];
+      requestedLevel: number;
+      /** @description « niveau 1 demandé », « niveau agent », « RCCM + identité » */
+      requestLabel: string;
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      reviewedAt: string | null;
+      reviewedBy: string | null;
+      reasonLabel: string | null;
+    };
     AccountKyc: {
       level: components['schemas']['AccountKycLevel'];
       idTypeLabel: string;
@@ -2966,6 +2986,8 @@ export interface components {
       /** Format: date-time */
       lastLoginAt: string | null;
       kyc: components['schemas']['AccountKyc'] | null;
+      /** @description Tous les dossiers KYC du compte, du plus récent au plus ancien */
+      kycSubmissions: components['schemas']['AccountKycSubmission'][];
       limits: components['schemas']['AccountLimit'][];
       history: components['schemas']['AccountHistoryEntry'][];
       notes: components['schemas']['InternalNote'][];
