@@ -1,4 +1,4 @@
-import type { AdminDto, MeResponse, PermissionKey, RoleDto } from '../domain';
+import type { AdminDto, MeResponse, NfcChipDto, PermissionKey, RoleDto } from '../domain';
 
 /** Profil d'administrateur pour les tests de composants. */
 export function makeMe(
@@ -68,4 +68,21 @@ export function makeRoles(): RoleDto[] {
       permissions: [],
     },
   ];
+}
+
+/** Puce NFC de test (écran « Puces NFC » et ses fenêtres). */
+export function makeChip(over: Partial<NfcChipDto> = {}): NfcChipDto {
+  return {
+    id: 'c1',
+    uid: '04A23B1C5D6E80',
+    label: 'Carte',
+    status: 'ACTIVE',
+    statusReason: null,
+    statusChangedAt: null,
+    createdAt: '2026-12-03T10:00:00.000Z',
+    createdBy: 'D. Kalala',
+    account: { id: 'a1', displayName: 'Doe John', phone: '+243908080848', status: 'ACTIVE' },
+    replacedBy: null,
+    ...over,
+  };
 }

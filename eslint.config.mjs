@@ -32,6 +32,25 @@ export default tseslint.config(
     },
   },
   {
+    // Un fichier de test n'en importe jamais un autre : Vitest enregistrerait ses tests au mauvais
+    // endroit (« No test suite found », échec intermittent en CI, D37). Fixtures : src/app/testing.
+    files: ['**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/*.spec', '**/*.spec.ts'],
+              message:
+                'Ne pas importer un fichier de test : placer la fixture dans src/app/testing.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Fichier généré depuis docs/openapi.yaml de l'API
     files: ['src/app/core/api/api-schema.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },

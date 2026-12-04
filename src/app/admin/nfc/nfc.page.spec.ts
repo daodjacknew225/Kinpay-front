@@ -6,24 +6,8 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of } from 'rxjs';
 import type { NfcChipDto, NfcChipListResponse, PermissionKey } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
-import { makeMe } from '../../testing/fixtures';
+import { makeChip as chip, makeMe } from '../../testing/fixtures';
 import { NfcPage } from './nfc.page';
-
-export function chip(over: Partial<NfcChipDto> = {}): NfcChipDto {
-  return {
-    id: 'c1',
-    uid: '04A23B1C5D6E80',
-    label: 'Carte',
-    status: 'ACTIVE',
-    statusReason: null,
-    statusChangedAt: null,
-    createdAt: '2026-12-03T10:00:00.000Z',
-    createdBy: 'D. Kalala',
-    account: { id: 'a1', displayName: 'Doe John', phone: '+243908080848', status: 'ACTIVE' },
-    replacedBy: null,
-    ...over,
-  };
-}
 
 function list(items: NfcChipDto[]): NfcChipListResponse {
   return {

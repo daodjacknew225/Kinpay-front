@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { NfcChipDetailDto } from '../../domain';
 import { ManageChipDialog } from './manage-chip.dialog';
-import { chip } from './nfc.page.spec';
+import { makeChip as chip } from '../../testing/fixtures';
 import { RegisterChipDialog } from './register-chip.dialog';
 
 async function setup<T>(component: Type<T>, data: unknown) {
