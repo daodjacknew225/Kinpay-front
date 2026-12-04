@@ -1,0 +1,266 @@
+<kp-page-header icon="id-card" title="Validation KYC" [subtitle]="summary()" />
+
+<div class="page-body page-body--compact kyc">
+  <!-- File d'attente -->
+  <aside class="kyc__queue card" aria-labelledby="kyc-queue-title">
+    <h2 class="visually-hidden" id="kyc-queue-title">File d'attente</h2>
+    <div class="kyc__filters">
+      <div class="field">
+        <label for="kyc-type" class="field__label">Filtrer par type</label>
+        <select
+          id="kyc-type"
+          class="select"
+          [ngModel]="type()"
+          (ngModelChange)="type.set($event); applyFilters()"
+        >
+          <option value="">Tous ({{ totalAll() }})</option>
+          @for (p of profiles; track p) {
+            <option [value]="p">{{ profilePlurals[p] }} ({{ queue()?.counts?.[p] ?? 0 }})</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="kyc-status" class="field__label">Statut</label>
+        <select
+          id="kyc-status"
+          class="select"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event); applyFilters()"
+        >
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusLabels[s] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <ul class="kyc__list" [attr.aria-busy]="loadingQueue()">
+      @for (item of queue()?.items ?? []; track item.id) {
+        <li>
+          <button
+            type="button"
+            class="kyc__item"
+            [class.is-selected]="item.id === selectedId()"
+            [attr.aria-current]="item.id === selectedId() ? 'true' : null"
+            (click)="select(item.id)"
+          >
+            <span class="kyc__item-main">
+              <strong>{{ item.account.displayName }}</strong>
+              <span class="kyc__item-sub"
+                >{{ typeLabels[item.account.type] }} · {{ item.requestLabel }}</span
+              >
+            </span>
+            <span class="kyc__age" [class.is-late]="isLate(item)">{{ age(item.submittedAt) }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="kyc__empty">
+          @if (loadingQueue()) {
+            <span class="loading"><kp-spinner [size]="16" /> Chargement…</span>
+          } @else {
+            Aucun dossier « {{ statusLabels[status()].toLowerCase() }} ».
+          }
+        </li>
+      }
+    </ul>
+  </aside>
+
+  <!-- Dossier sélectionné -->
+  <section class="kyc__detail card card--roomy" aria-labelledby="kyc-detail-title">
+    @if (submission(); as s) {
+      <header class="kyc__head">
+        <div>
+          <h2 class="card__title card__title--lg" id="kyc-detail-title">
+            {{ s.account.displayName }}
+          </h2>
+          <p class="kyc__meta">
+            <span class="tabular">{{ formatPhone(s.account.phone) }}</span> ·
+            {{ typeLabels[s.account.type].toLowerCase() }} inscrit le
+            {{ formatDate(s.account.createdAt) }} · demande le niveau {{ s.requestedLevel }} (actuel
+            : {{ s.account.kycLevel }})
+          </p>
+        </div>
+        <div class="kyc__head-side">
+          <kp-badge [variant]="statusVariants[s.status]">{{ statusLabels[s.status] }}</kp-badge>
+          @if (canViewAccounts()) {
+            <a class="link-button" [routerLink]="['/admin/comptes', s.account.id]"
+              >Ouvrir la fiche du compte</a
+            >
+          }
+        </div>
+      </header>
+
+      <ul class="kyc__docs" aria-label="Documents du dossier">
+        @for (d of s.documents; track d.id) {
+          <li>
+            <a
+              class="kyc__doc"
+              [href]="d.url"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="d.label + ' — ouvrir en grand'"
+            >
+              <img [src]="d.url" [alt]="d.label" />
+              <span class="kyc__doc-label">{{ d.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+
+      <div class="kyc__columns">
+        <div class="kyc__block">
+          <h3 class="kyc__subtitle">Informations déclarées</h3>
+          <dl class="kyc__kv">
+            <div>
+              <dt>Nom complet</dt>
+              <dd>{{ declaredName(s) || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Date de naissance</dt>
+              <dd>{{ s.account.birthDate ? formatDate(s.account.birthDate) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>Pièce</dt>
+              <dd>{{ s.idTypeLabel }}</dd>
+            </div>
+            <div>
+              <dt>N° de pièce</dt>
+              <dd class="tabular">{{ s.idNumberMasked }}</dd>
+            </div>
+            <div>
+              <dt>Commune</dt>
+              <dd>{{ place(s) }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <fieldset class="kyc__block kyc__checks" [disabled]="!isPending() || !!deciding()">
+          <legend class="kyc__subtitle">Points de contrôle</legend>
+          @for (item of checklistItems; track item) {
+            <label class="kyc__check">
+              <input
+                type="checkbox"
+                class="checkbox"
+                [checked]="checklist()[item]"
+                (change)="toggleCheck(item, $any($event.target).checked)"
+              />
+              {{ checklistLabels[item] }}
+            </label>
+          }
+        </fieldset>
+      </div>
+
+      @if (isPending()) {
+        @if (canApprove() || canEdit()) {
+          <div class="field kyc__reason">
+            <label for="kyc-reason" class="field__label">Motif (si refus ou complément)</label>
+            <select
+              id="kyc-reason"
+              class="select"
+              [ngModel]="reason()"
+              (ngModelChange)="reason.set($event)"
+              [disabled]="!!deciding()"
+            >
+              <option value="">Choisir un motif…</option>
+              @for (r of reasons; track r) {
+                <option [value]="r">{{ reasonLabels[r] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="kyc__actions">
+            @if (canApprove()) {
+              <button
+                type="button"
+                class="btn btn--danger"
+                [disabled]="!!deciding()"
+                [attr.aria-busy]="deciding() === 'reject' || null"
+                (click)="decide('reject')"
+              >
+                @if (deciding() === 'reject') {
+                  <kp-spinner />
+                }
+                Refuser
+              </button>
+            }
+            @if (canEdit()) {
+              <button
+                type="button"
+                class="btn btn--secondary"
+                [disabled]="!!deciding()"
+                [attr.aria-busy]="deciding() === 'info' || null"
+                (click)="decide('info')"
+              >
+                @if (deciding() === 'info') {
+                  <kp-spinner />
+                }
+                Demander un complément
+              </button>
+            }
+            @if (canApprove()) {
+              <button
+                type="button"
+                class="btn btn--success"
+                [disabled]="!!deciding() || !allChecked()"
+                [attr.aria-busy]="deciding() === 'approve' || null"
+                [attr.title]="allChecked() ? null : 'Cochez tous les points de contrôle'"
+                (click)="decide('approve')"
+              >
+                @if (deciding() === 'approve') {
+                  <kp-spinner />
+                }
+                Valider le niveau {{ s.requestedLevel }}
+              </button>
+            }
+          </div>
+          <p class="kyc__note">
+            La décision est enregistrée dans le journal d'audit. La notification par SMS arrivera en
+            phase 2.
+          </p>
+        } @else {
+          <p class="alert alert--info kyc__note">
+            Vous pouvez consulter ce dossier ; la décision revient aux rôles qui ont « Validation
+            KYC : valider ».
+          </p>
+        }
+      } @else {
+        <p class="alert alert--info kyc__note">
+          {{ statusLabels[s.status] }}{{ s.reviewedAt ? ' le ' + formatDateTime(s.reviewedAt) : ''
+          }}{{ s.reviewedBy ? ' par ' + s.reviewedBy : ''
+          }}{{ s.reasonLabel ? ' · motif : ' + s.reasonLabel.toLowerCase() : '' }}.
+        </p>
+      }
+
+      @if (s.history.length) {
+        <div class="kyc__block">
+          <h3 class="kyc__subtitle">Historique du dossier</h3>
+          <ol class="kyc__history">
+            @for (h of s.history; track h.id) {
+              <li>
+                <span
+                  >{{ h.actionLabel }}
+                  @if (h.detail) {
+                    <span class="muted">— {{ h.detail }}</span>
+                  }
+                </span>
+                <span class="kyc__history-meta"
+                  >{{ h.author ?? 'Système' }} · {{ formatDateTime(h.createdAt) }}</span
+                >
+              </li>
+            }
+          </ol>
+        </div>
+      }
+    } @else if (loadingSubmission()) {
+      <p class="loading loading--block"><kp-spinner [size]="22" /> Chargement du dossier…</p>
+    } @else {
+      <div class="kyc__none">
+        <h2 class="card__title" id="kyc-detail-title">Aucun dossier sélectionné</h2>
+        <p class="muted">
+          Les dossiers sont déposés par les clients depuis l'application (phase 2), ou par l'équipe
+          depuis la fiche d'un compte : « Déposer un dossier KYC ».
+        </p>
+      </div>
+    }
+  </section>
+</div>

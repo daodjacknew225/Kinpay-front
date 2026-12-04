@@ -398,3 +398,17 @@
     color: var(--text-muted);
   }
 }
+
+// Dossier KYC ouvert et dépôt (D36)
+.kyc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.kyc__open {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warning-text);
+}

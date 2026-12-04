@@ -28,6 +28,7 @@ function detail(over: Partial<AccountDetailDto> = {}): AccountDetailDto {
     blockedAt: null,
     kycLevel: 2,
     kycPending: false,
+    openKyc: null,
     pinResetRequired: false,
     createdAt: '2026-09-12T17:21:00.000Z',
     createdBy: null,

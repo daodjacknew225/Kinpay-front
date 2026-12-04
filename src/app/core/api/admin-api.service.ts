@@ -1,6 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  KycChecklistItem,
+  KycProfile,
+  KycQueueResponse,
+  KycReason,
+  KycStatus,
+  KycSubmissionDto,
+  SubmitKycInput,
   ChangeNfcUidInput,
   NfcChipDetailDto,
   NfcChipDto,
@@ -55,6 +62,13 @@ export interface AccountFilters {
   since?: '7' | '30';
   /** Nom, raison sociale, téléphone ou e-mail. */
   q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface KycFilters {
+  type?: KycProfile;
+  status?: KycStatus;
   page?: number;
   pageSize?: number;
 }
@@ -323,6 +337,40 @@ export class AdminApi {
   addAccountNote(id: string, body: string) {
     return firstValueFrom(
       this.http.post<InternalNoteDto>(`/api/admin/accounts/${id}/notes`, { body }),
+    );
+  }
+
+  // ── Validation KYC (D36) ──
+  kycQueue(filters: KycFilters = {}) {
+    return firstValueFrom(
+      this.http.get<KycQueueResponse>('/api/admin/kyc', { params: params(filters) }),
+    );
+  }
+
+  kycSubmission(id: string) {
+    return firstValueFrom(this.http.get<KycSubmissionDto>(`/api/admin/kyc/${id}`));
+  }
+
+  approveKyc(id: string, checklist: Record<KycChecklistItem, boolean>) {
+    return firstValueFrom(this.http.post<void>(`/api/admin/kyc/${id}/approve`, { checklist }));
+  }
+
+  rejectKyc(id: string, reason: KycReason, checklist: Record<KycChecklistItem, boolean>) {
+    return firstValueFrom(
+      this.http.post<void>(`/api/admin/kyc/${id}/reject`, { reason, checklist }),
+    );
+  }
+
+  requestKycInfo(id: string, reason: KycReason, checklist: Record<KycChecklistItem, boolean>) {
+    return firstValueFrom(
+      this.http.post<void>(`/api/admin/kyc/${id}/request-info`, { reason, checklist }),
+    );
+  }
+
+  /** Dépôt d'un dossier (ou de son complément) pour un compte : photos en base64. */
+  submitKyc(accountId: string, input: SubmitKycInput) {
+    return firstValueFrom(
+      this.http.post<KycSubmissionDto>(`/api/admin/accounts/${accountId}/kyc`, input),
     );
   }
 

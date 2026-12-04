@@ -218,6 +218,38 @@
             }
           </p>
 
+          <!-- Dossier ouvert et dépôt par l'équipe (D36) -->
+          @if (a.openKyc || canSubmitKyc()) {
+            <div class="kyc__actions">
+              @if (a.openKyc; as open) {
+                <span class="kyc__open">
+                  {{
+                    open.status === 'PENDING'
+                      ? 'Dossier en attente de décision.'
+                      : 'Complément demandé au titulaire.'
+                  }}
+                </span>
+                @if (canViewKyc()) {
+                  <a
+                    class="link-button"
+                    routerLink="/admin/kyc"
+                    [queryParams]="{ dossier: open.id, statut: open.status }"
+                    >Voir le dossier</a
+                  >
+                }
+              }
+              @if (canSubmitKyc()) {
+                <button type="button" class="btn btn--secondary btn--sm" (click)="submitKyc()">
+                  {{
+                    a.openKyc?.status === 'INFO_REQUESTED'
+                      ? 'Déposer le complément'
+                      : 'Déposer un dossier KYC'
+                  }}
+                </button>
+              }
+            </div>
+          }
+
           @if (a.kyc?.documents; as docs) {
             <ul class="kyc-docs" aria-label="Documents du dossier validé">
               @for (d of docs; track d.kind) {

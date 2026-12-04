@@ -1648,6 +1648,301 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/kyc': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** File d'attente des dossiers (par statut, filtre par type ; les plus anciens d'abord quand ils attendent une décision) */
+    get: {
+      parameters: {
+        query?: {
+          type?: components['schemas']['KycProfile'];
+          status?: components['schemas']['KycStatus'];
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Page de dossiers */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['KycQueue'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/kyc/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Dossier complet (documents par lien signé, informations déclarées, points de contrôle, historique) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Dossier */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['KycSubmission'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/kyc/{id}/documents/{docId}/url': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Nouveau lien signé (5 min) d'un document du dossier */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+          docId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Lien signé */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              url: string;
+              expiresIn: number;
+            };
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/kyc/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Valide le dossier (tous les points de contrôle cochés) ; le compte passe au niveau demandé */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ApproveKycInput'];
+        };
+      };
+      responses: {
+        /** @description Dossier validé */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/kyc/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refuse le dossier (motif obligatoire) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DecideKycInput'];
+        };
+      };
+      responses: {
+        /** @description Dossier refusé */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/kyc/{id}/request-info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Demande un complément (motif obligatoire) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DecideKycInput'];
+        };
+      };
+      responses: {
+        /** @description Complément demandé */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/kyc': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Dépose un dossier pour le compte (ou le complément d'un dossier en attente de complément) — photos en base64, 16 Mo au plus */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SubmitKycInput'];
+        };
+      };
+      responses: {
+        /** @description Dossier en attente */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['KycSubmission'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+        413: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/nfc/chips': {
     parameters: {
       query?: never;
@@ -2650,6 +2945,13 @@ export interface components {
       blockedAt: string | null;
       kycLevel: components['schemas']['AccountKycLevel'];
       kycPending: boolean;
+      /** @description Dossier KYC qui attend une décision ou un complément */
+      openKyc: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        status: 'PENDING' | 'INFO_REQUESTED';
+      } | null;
       pinResetRequired: boolean;
       /** Format: date-time */
       createdAt: string;
@@ -2809,6 +3111,121 @@ export interface components {
       /** @enum {string} */
       action: 'SUSPEND' | 'REACTIVATE' | 'BLOCK' | 'UNBLOCK' | 'DEACTIVATE';
       reason: string;
+    };
+    /** @enum {string} */
+    KycStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'INFO_REQUESTED';
+    /** @enum {string} */
+    KycProfile: 'CLIENT' | 'AGENT' | 'MERCHANT';
+    /** @enum {string} */
+    IdType: 'VOTER_CARD' | 'PASSPORT' | 'DRIVER_LICENSE';
+    /** @enum {string} */
+    KycReason: 'ILLEGIBLE_PHOTO' | 'EXPIRED_ID' | 'SELFIE_MISMATCH' | 'INCONSISTENT_INFO';
+    KycChecklist: {
+      photosReadable: boolean;
+      nameMatches: boolean;
+      idValid: boolean;
+      selfieMatches: boolean;
+    };
+    KycQueueItem: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['KycStatus'];
+      profile: components['schemas']['KycProfile'];
+      requestedLevel: components['schemas']['AccountKycLevel'];
+      /** @example niveau 1 demandé */
+      requestLabel: string;
+      /**
+       * Format: date-time
+       * @description Dépôt (ou dernier complément) ; sert à l'ancienneté
+       */
+      submittedAt: string;
+      account: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+        type: components['schemas']['AccountType'];
+      };
+    };
+    KycQueue: {
+      items: components['schemas']['KycQueueItem'][];
+      page: number;
+      pageSize: number;
+      total: number;
+      counts: {
+        CLIENT: number;
+        AGENT: number;
+        MERCHANT: number;
+      };
+    };
+    KycDocument: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: 'ID_FRONT' | 'ID_BACK' | 'SELFIE' | 'RCCM';
+      label: string;
+      /** @description Lien signé valable 5 minutes */
+      url: string;
+    };
+    KycSubmission: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['KycStatus'];
+      profile: components['schemas']['KycProfile'];
+      requestedLevel: components['schemas']['AccountKycLevel'];
+      requestLabel: string;
+      /** Format: date-time */
+      submittedAt: string;
+      account: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+        type: components['schemas']['AccountType'];
+        phone: string;
+        kycLevel: components['schemas']['AccountKycLevel'];
+        /** Format: date-time */
+        createdAt: string;
+        firstName: string | null;
+        lastName: string | null;
+        businessName: string | null;
+        /** Format: date */
+        birthDate: string | null;
+        commune: string | null;
+        city: string | null;
+      };
+      idType: components['schemas']['IdType'];
+      idTypeLabel: string;
+      /** @example •••• 4821 */
+      idNumberMasked: string;
+      checklist: components['schemas']['KycChecklist'];
+      reason: components['schemas']['KycReason'] | null;
+      reasonLabel: string | null;
+      /** Format: date-time */
+      reviewedAt: string | null;
+      reviewedBy: string | null;
+      documents: components['schemas']['KycDocument'][];
+      history: components['schemas']['AccountHistoryEntry'][];
+    };
+    ApproveKycInput: {
+      checklist: components['schemas']['KycChecklist'];
+    };
+    DecideKycInput: {
+      reason: components['schemas']['KycReason'];
+      checklist?: components['schemas']['KycChecklist'];
+    };
+    SubmitKycInput: {
+      /** @enum {integer} */
+      requestedLevel: 1 | 2;
+      idType: components['schemas']['IdType'];
+      /** @description 4 à 30 lettres ou chiffres (espaces et tirets ignorés) ; chiffré en base, seuls les 4 derniers caractères sont affichés */
+      idNumber: string;
+      documents: {
+        /** @enum {string} */
+        kind: 'ID_FRONT' | 'ID_BACK' | 'SELFIE' | 'RCCM';
+        /** @enum {string} */
+        mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+        /** @description Image en base64 (sans préfixe data:), 3 Mo au plus */
+        data: string;
+      }[];
     };
   };
   responses: {

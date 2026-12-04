@@ -54,3 +54,10 @@ export type RegisterNfcChipInput = Schemas['RegisterNfcChipInput'];
 export type ChangeNfcUidInput = Schemas['ChangeNfcUidInput'];
 export type ReplaceNfcChipInput = Schemas['ReplaceNfcChipInput'];
 export type NfcChipStatusInput = Schemas['NfcChipStatusInput'];
+
+// Validation KYC (D36)
+export type KycQueueItemDto = Schemas['KycQueueItem'];
+export type KycQueueResponse = Schemas['KycQueue'];
+export type KycSubmissionDto = Schemas['KycSubmission'];
+export type KycDocumentDto = Schemas['KycDocument'];
+export type SubmitKycInput = Schemas['SubmitKycInput'];

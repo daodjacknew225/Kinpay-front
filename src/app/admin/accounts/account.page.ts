@@ -33,6 +33,8 @@ import { CurrencyLogoComponent } from '../../shared/ui/currency-logo.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { SubmitKycDialog } from '../kyc/submit-kyc.dialog';
+import type { SubmitKycData } from '../kyc/submit-kyc.dialog';
 import { ManageChipDialog } from '../nfc/manage-chip.dialog';
 import type { ManageChipData } from '../nfc/manage-chip.dialog';
 import { NFC_STATUS_VARIANTS } from '../nfc/nfc-display';
@@ -101,6 +103,14 @@ export class AccountPage {
 
   readonly canEdit = computed(() => this.store.can('ACCOUNTS', 'EDIT'));
   readonly canViewNfc = computed(() => this.store.can('NFC'));
+  readonly canViewKyc = computed(() => this.store.can('KYC'));
+  /** Dépôt d'un dossier (D36) : « Validation KYC : modifier », niveau 2 pas encore atteint, aucun dossier en attente. */
+  readonly canSubmitKyc = computed(() => {
+    const a = this.account();
+    return (
+      !!a && this.store.can('KYC', 'EDIT') && a.kycLevel < 2 && a.openKyc?.status !== 'PENDING'
+    );
+  });
   readonly canEditNfc = computed(() => this.store.can('NFC', 'EDIT'));
   readonly typeSlug = computed(() => {
     const a = this.account();
@@ -169,6 +179,23 @@ export class AccountPage {
     } catch (err) {
       this.snackbar.error(toApiError(err).message);
     }
+  }
+
+  async submitKyc(): Promise<void> {
+    const a = this.account();
+    if (!a) return;
+    const ref = this.dialog.open<string, SubmitKycData>(SubmitKycDialog, {
+      data: {
+        account: { id: a.id, displayName: a.displayName, type: a.type, kycLevel: a.kycLevel },
+        complement: a.openKyc?.status === 'INFO_REQUESTED',
+      },
+      panelClass: ['kp-dialog-panel', 'kp-dialog-panel--wide'],
+      ariaLabelledBy: 'submit-kyc-title',
+    });
+    const result = await firstValueFrom(ref.closed);
+    if (!result) return;
+    this.snackbar.success(result);
+    await this.load();
   }
 
   async registerChip(): Promise<void> {

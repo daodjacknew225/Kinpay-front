@@ -94,12 +94,7 @@ export const routes: Routes = [
         path: 'kyc',
         title: 'KinPay Cash Admin · Validation KYC',
         canActivate: [permissionGuard('KYC')],
-        loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
-        data: {
-          title: 'Validation KYC',
-          icon: 'id-card',
-          text: 'La file d’attente et l’examen des dossiers arrivent au sprint 2.',
-        },
+        loadComponent: () => import('./admin/kyc/kyc.page').then((m) => m.KycPage),
       },
       {
         path: 'parametres',
