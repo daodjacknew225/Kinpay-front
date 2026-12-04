@@ -64,3 +64,7 @@ export type KycQueueResponse = Schemas['KycQueue'];
 export type KycSubmissionDto = Schemas['KycSubmission'];
 export type KycDocumentDto = Schemas['KycDocument'];
 export type SubmitKycInput = Schemas['SubmitKycInput'];
+
+// Tableau de bord (D38)
+export type DashboardDto = Schemas['Dashboard'];
+export type DashboardKycItemDto = Schemas['DashboardKycItem'];

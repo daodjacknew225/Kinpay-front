@@ -76,10 +76,10 @@ export class AccountsPage {
   readonly formatPhone = formatPhone;
   readonly formatNumber = formatNumber;
 
-  readonly type = signal<AccountType>(
-    accountTypeFromSlug(inject(ActivatedRoute).snapshot.queryParamMap.get('type')),
-  );
-  readonly q = signal('');
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly type = signal<AccountType>(accountTypeFromSlug(this.query.get('type')));
+  /** Recherche reçue dans l'adresse (« Rechercher un compte » du tableau de bord). */
+  readonly q = signal(this.query.get('q')?.trim().slice(0, 100) ?? '');
   readonly status = signal<AccountStatus | ''>('');
   readonly kycLevel = signal('');
   readonly since = signal<'' | '7' | '30'>('');

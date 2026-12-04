@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  DashboardDto,
   KycChecklistItem,
   KycProfile,
   KycQueueResponse,
@@ -116,6 +117,11 @@ function params(filters: object): HttpParams {
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
   private readonly http = inject(HttpClient);
+
+  /** Indicateurs du tableau de bord (D38) : un bloc vaut null sans la permission de son écran. */
+  dashboard() {
+    return firstValueFrom(this.http.get<DashboardDto>('/api/admin/dashboard'));
+  }
 
   me() {
     return firstValueFrom(this.http.get<MeResponse>('/api/admin/me'));

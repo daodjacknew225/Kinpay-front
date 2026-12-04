@@ -3,7 +3,7 @@ import { adminAuthGuard, guestGuard, permissionGuard, sessionGuard } from './cor
 
 /**
  * Routes (design/DESIGN.md, « Correspondance écrans → routes »). Tous les écrans sont chargés à la demande.
- * Les écrans des sprints 2 et 3 affichent pour l'instant un emplacement réservé.
+ * Support et Contenu du site affichent pour l’instant « Bientôt disponible ».
  */
 export const routes: Routes = [
   // Site public : sprint 3. En attendant, l'accueil mène à la connexion admin.
@@ -65,12 +65,8 @@ export const routes: Routes = [
         pathMatch: 'full',
         title: 'KinPay Cash Admin · Tableau de bord',
         canActivate: [permissionGuard('DASHBOARD')],
-        loadComponent: () => import('./admin/pending/pending.page').then((m) => m.PendingPage),
-        data: {
-          title: 'Tableau de bord',
-          icon: 'dashboard',
-          text: 'Les indicateurs et la file KYC arrivent au sprint 3.',
-        },
+        loadComponent: () =>
+          import('./admin/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       {
         path: 'comptes',

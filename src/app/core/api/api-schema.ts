@@ -348,6 +348,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/dashboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Indicateurs du tableau de bord (D38)
+     * @description Permission « Tableau de bord : voir ». Chaque bloc suit en plus la permission de son écran : `accounts` avec « Comptes : voir », `kyc` avec « Validation KYC : voir », `recentActivity` avec « Journal d'audit : voir » ; sans elle, il vaut null.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Indicateurs */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Dashboard'];
+          };
+        };
+        401: components['responses']['Error'];
+        403: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/roles': {
     parameters: {
       query?: never;
@@ -3147,6 +3188,62 @@ export interface components {
       nameMatches: boolean;
       idValid: boolean;
       selfieMatches: boolean;
+    };
+    DashboardKycItem: {
+      /** Format: uuid */
+      id: string;
+      profile: components['schemas']['KycProfile'];
+      /** @example niveau 1 demandé */
+      requestLabel: string;
+      /**
+       * Format: date-time
+       * @description Dépôt (ou dernier complément) ; sert à l'ancienneté
+       */
+      submittedAt: string;
+      account: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+        type: components['schemas']['AccountType'];
+        /** @example +243812345678 */
+        phone: string;
+      };
+    };
+    Dashboard: {
+      /** Format: date-time */
+      generatedAt: string;
+      /** @description null sans « Comptes : voir » */
+      accounts: {
+        clients: {
+          total: number;
+          /** @description Inscrits ces 7 derniers jours */
+          newThisWeek: number;
+        };
+        agents: {
+          total: number;
+          active: number;
+        };
+        merchants: {
+          total: number;
+          /** @description Dossier KYC en attente ou en attente de complément (D8) */
+          activating: number;
+        };
+        /** @description Chaque client compté une fois ; un client bloqué l'est d'abord */
+        clientsByStatus: {
+          verified: number;
+          pending: number;
+          none: number;
+          blocked: number;
+        };
+      } | null;
+      /** @description null sans « Validation KYC : voir » */
+      kyc: {
+        /** @description Dossiers en attente (même nombre que la pastille du menu) */
+        pending: number;
+        oldest: components['schemas']['DashboardKycItem'][];
+      } | null;
+      /** @description 3 dernières actions des administrateurs, hors connexions ; null sans « Journal d'audit : voir » */
+      recentActivity: components['schemas']['AuditLog'][] | null;
     };
     KycQueueItem: {
       /** Format: uuid */

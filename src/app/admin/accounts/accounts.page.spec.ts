@@ -170,3 +170,14 @@ describe('AccountsPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin/comptes', 'new-id']);
   });
 });
+
+describe('AccountsPage : recherche reçue dans l’adresse', () => {
+  it('reprend « q » (champ « Rechercher un compte » du tableau de bord)', async () => {
+    const { http, el, settle } = await setup(undefined, { q: '0812' });
+    const req = http.expectOne(isList('CLIENT'));
+    expect(req.request.params.get('q')).toBe('0812');
+    req.flush(page([item()]));
+    await settle();
+    expect(el.querySelector<HTMLInputElement>('#acc-q')?.value).toBe('0812');
+  });
+});

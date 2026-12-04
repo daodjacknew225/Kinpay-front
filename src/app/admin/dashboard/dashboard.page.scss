@@ -1,0 +1,255 @@
+// Tableau de bord (maquette Main.dc.html)
+.dash {
+  &__search {
+    .input {
+      width: 280px;
+      max-width: 100%;
+    }
+
+    @media (max-width: 640px) {
+      flex: 1 1 100%;
+
+      .input {
+        width: 100%;
+      }
+    }
+  }
+
+  &__none {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  // Quatre indicateurs
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+  }
+
+  &__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    text-decoration: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+
+    &:is(a):hover {
+      border-color: rgba(29, 91, 214, 0.35);
+      box-shadow: 0 2px 8px rgba(11, 31, 68, 0.06);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    &--warning {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+
+      .dash__stat-label {
+        color: var(--warning-text);
+      }
+    }
+  }
+
+  &__stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  &__stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__stat-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+
+    &.is-up {
+      color: var(--success-btn);
+    }
+  }
+
+  &__stat-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--warning-text);
+  }
+
+  // Rangées de deux blocs (large + étroit), l'un sous l'autre sur petit écran
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  &__wide {
+    flex: 2 1 480px;
+  }
+
+  &__narrow {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+
+  &__more {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 12px 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  // Dossiers KYC les plus anciens
+  &__table {
+    // Le tableau défile dans son cadre plutôt que de couper noms et numéros
+    td:first-child {
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      padding-left: 0;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: 0;
+    }
+
+    thead tr {
+      background: none;
+    }
+  }
+
+  &__phone {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  &__late {
+    color: var(--danger-strong);
+    font-weight: 600;
+  }
+
+  // Clients par statut
+  &__bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__bar-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+
+    strong {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__bar-track {
+    height: 8px;
+    background: var(--divider);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+
+  &__bar-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+
+    &--primary {
+      background: var(--primary);
+    }
+
+    &--warning {
+      background: var(--warning-dot);
+    }
+
+    &--neutral {
+      background: var(--navy-heading);
+    }
+
+    &--danger {
+      background: var(--danger-strong);
+    }
+  }
+
+  // Dernières actions
+  &__actions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  &__action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--divider);
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  &__action-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__action-time {
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  // Encadré pointillé : grand livre en phase 2
+  &__phase2 {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    border: 1px dashed var(--placeholder-border);
+    border-radius: var(--radius-md);
+
+    p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+  }
+}
