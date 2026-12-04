@@ -3209,6 +3209,16 @@ export interface components {
         phone: string;
       };
     };
+    DashboardSignupDay: {
+      /**
+       * Format: date
+       * @example 2026-12-04
+       */
+      date: string;
+      clients: number;
+      agents: number;
+      merchants: number;
+    };
     Dashboard: {
       /** Format: date-time */
       generatedAt: string;
@@ -3216,7 +3226,7 @@ export interface components {
       accounts: {
         clients: {
           total: number;
-          /** @description Inscrits ces 7 derniers jours */
+          /** @description Inscrits ces 7 derniers jours, aujourd'hui compris (heure de Kinshasa) */
           newThisWeek: number;
         };
         agents: {
@@ -3235,14 +3245,18 @@ export interface components {
           none: number;
           blocked: number;
         };
+        /** @description Inscriptions des 30 derniers jours (heure de Kinshasa), du plus ancien à aujourd'hui */
+        signups: components['schemas']['DashboardSignupDay'][];
       } | null;
       /** @description null sans « Validation KYC : voir » */
       kyc: {
         /** @description Dossiers en attente (même nombre que la pastille du menu) */
         pending: number;
+        /** @description Dont en attente depuis plus de 48 h */
+        late: number;
         oldest: components['schemas']['DashboardKycItem'][];
       } | null;
-      /** @description 3 dernières actions des administrateurs, hors connexions ; null sans « Journal d'audit : voir » */
+      /** @description 5 dernières actions des administrateurs, hors connexions ; null sans « Journal d'audit : voir » */
       recentActivity: components['schemas']['AuditLog'][] | null;
     };
     KycQueueItem: {

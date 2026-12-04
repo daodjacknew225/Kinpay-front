@@ -19,7 +19,10 @@ export type IconName =
   | 'lock'
   | 'clock'
   | 'logout'
-  | 'nfc';
+  | 'nfc'
+  | 'store'
+  | 'arrow-right'
+  | 'trend';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -126,6 +129,20 @@ export type IconName =
             <rect x="3" y="5" width="12" height="14" rx="2" />
             <path d="M7 9.5h4M7 13h2" />
             <path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12" />
+          }
+          @case ('store') {
+            <path d="M4 9.5V20h16V9.5" />
+            <path
+              d="M3 9.5 5 4h14l2 5.5c0 1.4-1.2 2.5-2.7 2.5s-2.6-1.1-2.6-2.5c0 1.4-1.2 2.5-2.7 2.5S9.3 10.9 9.3 9.5c0 1.4-1.2 2.5-2.6 2.5S3 10.9 3 9.5Z"
+            />
+            <path d="M10 20v-4.5h4V20" />
+          }
+          @case ('arrow-right') {
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          }
+          @case ('trend') {
+            <path d="M3 17l6-6 4 4 8-8" />
+            <path d="M15 7h6v6" />
           }
           @case ('logout') {
             <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" />

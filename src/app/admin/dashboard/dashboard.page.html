@@ -28,7 +28,7 @@
   </button>
 </kp-page-header>
 
-<div class="page-body dash">
+<div class="page-body dash" [class.is-refreshing]="loading() && data()">
   @if (error(); as message) {
     <div class="alert alert--error" role="alert">
       {{ message }}
@@ -48,163 +48,233 @@
       </p>
     }
 
-    <!-- Indicateurs -->
+    <!-- Chiffres clés -->
     @if (d.accounts || d.kyc) {
       <div class="dash__stats">
         @if (d.accounts; as a) {
-          <a
-            class="dash__stat"
-            routerLink="/admin/comptes"
-            [queryParams]="{ type: typeSlugs.CLIENT }"
-          >
-            <span class="dash__stat-label">Clients</span>
-            <span class="dash__stat-value">{{ formatNumber(a.clients.total) }}</span>
-            <span class="dash__stat-sub" [class.is-up]="a.clients.newThisWeek > 0"
-              >+{{ formatNumber(a.clients.newThisWeek) }} cette semaine</span
-            >
+          <a class="stat" routerLink="/admin/comptes" [queryParams]="{ type: typeSlugs.CLIENT }">
+            <span class="stat__head">
+              <span class="stat__icon stat__icon--blue"><kp-icon name="users" [size]="20" /></span>
+              <span class="stat__label">Clients</span>
+            </span>
+            <span class="stat__value">{{ formatNumber(a.clients.total) }}</span>
+            <span class="stat__foot">
+              @if (a.clients.newThisWeek > 0) {
+                <span class="stat__delta"
+                  ><kp-icon name="trend" [size]="14" [stroke]="2.2" />+{{
+                    formatNumber(a.clients.newThisWeek)
+                  }}</span
+                >
+                sur 7 jours
+              } @else {
+                Aucun nouveau sur 7 jours
+              }
+            </span>
           </a>
-          <a
-            class="dash__stat"
-            routerLink="/admin/comptes"
-            [queryParams]="{ type: typeSlugs.AGENT }"
-          >
-            <span class="dash__stat-label">Agents</span>
-            <span class="dash__stat-value">{{ formatNumber(a.agents.total) }}</span>
-            <span class="dash__stat-sub">{{ plural(a.agents.active, 'actif', 'actifs') }}</span>
+          <a class="stat" routerLink="/admin/comptes" [queryParams]="{ type: typeSlugs.AGENT }">
+            <span class="stat__head">
+              <span class="stat__icon stat__icon--orange"
+                ><kp-icon name="user-cog" [size]="20"
+              /></span>
+              <span class="stat__label">Agents</span>
+            </span>
+            <span class="stat__value">{{ formatNumber(a.agents.total) }}</span>
+            <span class="stat__foot">
+              {{ plural(a.agents.active, 'actif', 'actifs') }}
+              <span class="stat__meter" aria-hidden="true"
+                ><span [style.width.%]="activeAgentsPercent()"></span
+              ></span>
+            </span>
           </a>
-          <a
-            class="dash__stat"
-            routerLink="/admin/comptes"
-            [queryParams]="{ type: typeSlugs.MERCHANT }"
-          >
-            <span class="dash__stat-label">Marchands</span>
-            <span class="dash__stat-value">{{ formatNumber(a.merchants.total) }}</span>
-            <span class="dash__stat-sub"
+          <a class="stat" routerLink="/admin/comptes" [queryParams]="{ type: typeSlugs.MERCHANT }">
+            <span class="stat__head">
+              <span class="stat__icon stat__icon--teal"><kp-icon name="store" [size]="20" /></span>
+              <span class="stat__label">Marchands</span>
+            </span>
+            <span class="stat__value">{{ formatNumber(a.merchants.total) }}</span>
+            <span class="stat__foot"
               >{{ formatNumber(a.merchants.activating) }} en cours d'activation</span
             >
           </a>
         }
         @if (d.kyc; as k) {
-          <div class="dash__stat dash__stat--warning">
-            <span class="dash__stat-label">Dossiers KYC en attente</span>
-            <span class="dash__stat-value">{{ formatNumber(k.pending) }}</span>
-            <a class="dash__stat-link" routerLink="/admin/kyc">Examiner les dossiers →</a>
-          </div>
+          <a class="stat stat--warning" routerLink="/admin/kyc">
+            <span class="stat__head">
+              <span class="stat__icon stat__icon--warning"
+                ><kp-icon name="id-card" [size]="20"
+              /></span>
+              <span class="stat__label">Dossiers KYC en attente</span>
+            </span>
+            <span class="stat__value">{{ formatNumber(k.pending) }}</span>
+            <span class="stat__foot">
+              @if (k.late > 0) {
+                <span class="stat__late"
+                  ><kp-icon name="alert" [size]="14" [stroke]="2.2" />{{ formatNumber(k.late) }} en
+                  retard</span
+                >
+                (plus de 48 h)
+              } @else {
+                Aucun en retard
+              }
+            </span>
+          </a>
         }
       </div>
     }
 
+    <!-- Travail à faire + répartition des clients -->
     @if (d.kyc || d.accounts) {
       <div class="dash__row">
         @if (d.kyc; as k) {
-          <section class="card dash__wide" aria-labelledby="dash-kyc">
+          <section class="card dash__main" aria-labelledby="dash-kyc">
             <div class="card__head">
-              <h2 class="card__title" id="dash-kyc">Dossiers KYC les plus anciens</h2>
-              <a class="dash__more" routerLink="/admin/kyc">Tout voir</a>
+              <div class="dash__title">
+                <h2 class="card__title" id="dash-kyc">Dossiers KYC à traiter</h2>
+                <span class="card__subtitle">Les plus anciens d'abord</span>
+              </div>
+              <a class="dash__more" routerLink="/admin/kyc"
+                >Tout voir <kp-icon name="arrow-right" [size]="14"
+              /></a>
             </div>
             @if (k.oldest.length) {
-              <div class="table-scroll">
-                <table class="table table--compact dash__table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Titulaire</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Soumis</th>
-                      <th scope="col" class="actions">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (item of k.oldest; track item.id) {
-                      <tr>
-                        <td>
-                          {{ item.account.displayName }}
-                          <span class="dash__phone">{{ formatPhone(item.account.phone) }}</span>
-                        </td>
-                        <td>{{ typeLabels[item.account.type] }}</td>
-                        <td class="nowrap" [class.dash__late]="isLate(item)">{{ age(item) }}</td>
-                        <td class="actions">
-                          <a
-                            class="btn btn--primary btn--sm"
-                            routerLink="/admin/kyc"
-                            [queryParams]="{ dossier: item.id }"
-                            [attr.aria-label]="'Examiner le dossier de ' + item.account.displayName"
-                            >Examiner</a
-                          >
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+              <ul class="queue">
+                @for (item of k.oldest; track item.id) {
+                  <li class="queue__item">
+                    <kp-avatar [src]="null" [name]="item.account.displayName" [size]="38" />
+                    <span class="queue__main">
+                      <strong>{{ item.account.displayName }}</strong>
+                      <span class="queue__sub"
+                        >{{ typeLabels[item.account.type] }} · {{ item.requestLabel }} ·
+                        <span class="nowrap">{{ formatPhone(item.account.phone) }}</span></span
+                      >
+                    </span>
+                    <span class="queue__age" [class.is-late]="isLate(item)">
+                      <kp-icon [name]="isLate(item) ? 'alert' : 'clock'" [size]="13" />
+                      {{ age(item) }}
+                    </span>
+                    <a
+                      class="btn btn--secondary btn--sm"
+                      routerLink="/admin/kyc"
+                      [queryParams]="{ dossier: item.id }"
+                      [attr.aria-label]="'Examiner le dossier de ' + item.account.displayName"
+                      >Examiner</a
+                    >
+                  </li>
+                }
+              </ul>
             } @else {
-              <p class="dash__empty">Aucun dossier en attente.</p>
+              <div class="dash__done">
+                <span class="dash__done-icon"><kp-icon name="check" [size]="22" /></span>
+                Aucun dossier en attente : la file est vide.
+              </div>
             }
           </section>
         }
 
         @if (d.accounts; as a) {
-          <section class="card card--roomy dash__narrow" aria-labelledby="dash-status">
-            <h2 class="card__title" id="dash-status">Clients par statut</h2>
+          <section class="card dash__side" aria-labelledby="dash-status">
+            <div class="dash__title">
+              <h2 class="card__title" id="dash-status">Clients par statut</h2>
+              <span class="card__subtitle">{{ plural(a.clients.total, 'client', 'clients') }}</span>
+            </div>
             @if (a.clients.total) {
-              <ul class="dash__bars">
-                @for (bar of statusBars(); track bar.key) {
-                  <li class="dash__bar">
-                    <div class="dash__bar-text">
-                      <span>{{ bar.label }}</span>
-                      <strong>{{ formatNumber(bar.count) }}</strong>
-                    </div>
-                    <div class="dash__bar-track" aria-hidden="true">
-                      <div
-                        class="dash__bar-fill"
-                        [class]="'dash__bar-fill dash__bar-fill--' + bar.tone"
-                        [style.width.%]="bar.percent"
-                      ></div>
-                    </div>
+              <div class="split" role="img" [attr.aria-label]="splitLabel()">
+                @for (p of statusParts(); track p.key) {
+                  @if (p.count) {
+                    <span
+                      class="split__part"
+                      [style.flex-grow]="p.count"
+                      [style.background]="p.color"
+                    ></span>
+                  }
+                }
+              </div>
+              <ul class="split-list">
+                @for (p of statusParts(); track p.key) {
+                  <li>
+                    <span class="split-list__dot" [style.background]="p.color"></span>
+                    <span class="split-list__label">{{ p.label }}</span>
+                    <strong>{{ formatNumber(p.count) }}</strong>
+                    <span class="split-list__share">{{ p.percent }}</span>
                   </li>
                 }
               </ul>
             } @else {
               <p class="dash__empty">Aucun client pour l'instant.</p>
             }
+            <a
+              class="dash__more dash__foot"
+              routerLink="/admin/comptes"
+              [queryParams]="{ type: typeSlugs.CLIENT }"
+              >Voir les clients <kp-icon name="arrow-right" [size]="14"
+            /></a>
           </section>
         }
       </div>
     }
 
-    <div class="dash__row">
-      @if (d.recentActivity; as logs) {
-        <section class="card dash__wide" aria-labelledby="dash-audit">
-          <div class="card__head">
-            <h2 class="card__title" id="dash-audit">Dernières actions des administrateurs</h2>
-            <a class="dash__more" routerLink="/admin/audit">Journal d'audit</a>
-          </div>
-          @if (logs.length) {
-            <ul class="dash__actions">
-              @for (log of logs; track log.id) {
-                <li class="dash__action">
-                  <kp-avatar [src]="log.adminPhotoUrl" [name]="log.adminName ?? '?'" [size]="28" />
-                  <span class="dash__action-text">
-                    <strong>{{ log.adminName ?? 'Inconnu' }}</strong> · {{ log.actionLabel }}
-                    @if (log.targetLabel) {
-                      · {{ log.targetLabel }}
-                    }
-                  </span>
-                  <span class="dash__action-time">{{ when(log) }}</span>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="dash__empty">Aucune action pour l'instant.</p>
-          }
-        </section>
-      }
-      <section class="dash__phase2 dash__narrow" aria-labelledby="dash-phase2">
-        <h2 class="card__title" id="dash-phase2">Volumes et soldes en CDF / USD</h2>
+    <!-- Tendance + dernières actions -->
+    @if (d.accounts || d.recentActivity) {
+      <div class="dash__row">
+        @if (d.accounts; as a) {
+          <section class="card dash__main" aria-labelledby="dash-signups">
+            <div class="dash__title">
+              <h2 class="card__title" id="dash-signups">Inscriptions</h2>
+              <span class="card__subtitle"
+                >30 derniers jours ·
+                {{ plural(signupsTotal(), 'nouveau compte', 'nouveaux comptes') }}</span
+              >
+            </div>
+            <kp-signups-chart [days]="a.signups" />
+          </section>
+        }
+        @if (d.recentActivity; as logs) {
+          <section class="card dash__side" aria-labelledby="dash-audit">
+            <div class="card__head">
+              <h2 class="card__title" id="dash-audit">Dernières actions</h2>
+              <a class="dash__more" routerLink="/admin/audit"
+                >Journal <kp-icon name="arrow-right" [size]="14"
+              /></a>
+            </div>
+            @if (logs.length) {
+              <ol class="timeline">
+                @for (log of logs; track log.id) {
+                  <li class="timeline__item">
+                    <kp-avatar
+                      [src]="log.adminPhotoUrl"
+                      [name]="log.adminName ?? '?'"
+                      [size]="30"
+                    />
+                    <span class="timeline__body">
+                      <span class="timeline__text"
+                        ><strong>{{ log.adminName ?? 'Inconnu' }}</strong> ·
+                        {{ log.actionLabel }}</span
+                      >
+                      @if (log.targetLabel) {
+                        <span class="timeline__target">{{ log.targetLabel }}</span>
+                      }
+                    </span>
+                    <span class="timeline__time">{{ when(log) }}</span>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="dash__empty">Aucune action pour l'instant.</p>
+            }
+          </section>
+        }
+      </div>
+    }
+
+    <section class="dash__phase2" aria-labelledby="dash-phase2">
+      <span class="dash__phase2-icon"><kp-icon name="coins" [size]="20" /></span>
+      <div>
+        <h2 class="dash__phase2-title" id="dash-phase2">Volumes et soldes en CDF / USD</h2>
         <p>
-          Ce bloc sera branché sur le grand livre en phase&nbsp;2&nbsp;: volumes du jour, soldes des
+          Branchés sur le grand livre en phase&nbsp;2&nbsp;: volumes du jour, soldes des
           portefeuilles, revenus des frais.
         </p>
-      </section>
-    </div>
+      </div>
+    </section>
   }
 </div>

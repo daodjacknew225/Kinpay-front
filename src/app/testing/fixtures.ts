@@ -1,4 +1,11 @@
-import type { AdminDto, MeResponse, NfcChipDto, PermissionKey, RoleDto } from '../domain';
+import type {
+  AdminDto,
+  DashboardSignupDayDto,
+  MeResponse,
+  NfcChipDto,
+  PermissionKey,
+  RoleDto,
+} from '../domain';
 
 /** Profil d'administrateur pour les tests de composants. */
 export function makeMe(
@@ -85,4 +92,21 @@ export function makeChip(over: Partial<NfcChipDto> = {}): NfcChipDto {
     replacedBy: null,
     ...over,
   };
+}
+
+/**
+ * Inscriptions des 30 derniers jours (tableau de bord) : tous à 0 sauf les jours donnés, repérés
+ * par leur rang (0 = il y a 29 jours, 29 = aujourd'hui). Dates fixes : du 05/11 au 04/12/2026.
+ */
+export function makeSignups(
+  days: Record<number, Partial<Omit<DashboardSignupDayDto, 'date'>>> = {},
+): DashboardSignupDayDto[] {
+  const end = Date.UTC(2026, 11, 4);
+  return Array.from({ length: 30 }, (_, i) => ({
+    date: new Date(end - (29 - i) * 86_400_000).toISOString().slice(0, 10),
+    clients: 0,
+    agents: 0,
+    merchants: 0,
+    ...days[i],
+  }));
 }
