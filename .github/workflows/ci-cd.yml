@@ -31,7 +31,9 @@ jobs:
       - name: Lint (ESLint, accessibilité des templates, Prettier)
         run: npm run lint
       - name: Tests de composants (Vitest)
-        run: npm test
+        # Rapporteurs passés ici : le builder Angular ignore ceux de vitest.config.ts.
+        # « github-actions » publie chaque échec en annotation, lisible sans les journaux.
+        run: npm test -- --reporters=default --reporters=github-actions
       - name: Build de production
         run: npm run build
       - uses: actions/upload-artifact@v4

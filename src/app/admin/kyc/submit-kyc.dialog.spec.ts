@@ -49,6 +49,9 @@ async function setup(data: SubmitKycData) {
   return { el, http, close, settle, pick, type, submit };
 }
 
+/** Lecture des photos (FileReader) : plus lente sur les serveurs de CI. */
+const WAIT = { timeout: 5_000, interval: 20 };
+
 const client = { id: 'a1', displayName: 'Grâce Mbuyi', type: 'CLIENT' as const, kycLevel: 0 };
 
 describe('SubmitKycDialog', () => {
@@ -77,7 +80,7 @@ describe('SubmitKycDialog', () => {
     await pick('ID_BACK');
     await pick('SELFIE');
     await submit();
-    const req = http.expectOne('/api/admin/accounts/a1/kyc');
+    const req = await vi.waitFor(() => http.expectOne('/api/admin/accounts/a1/kyc'), WAIT);
     expect(req.request.body).toMatchObject({
       requestedLevel: 1,
       idType: 'VOTER_CARD',
@@ -90,8 +93,10 @@ describe('SubmitKycDialog', () => {
     ]);
     expect(req.request.body.documents[0].data).toBe('iVBORw==');
     req.flush({});
-    await new Promise((r) => setTimeout(r, 10));
-    expect(close).toHaveBeenCalledWith('Dossier KYC déposé : il attend une décision.');
+    await vi.waitFor(
+      () => expect(close).toHaveBeenCalledWith('Dossier KYC déposé : il attend une décision.'),
+      WAIT,
+    );
   });
 
   it('marchand : niveau 2 fixe et RCCM demandé ; complément : seuls les documents à remplacer', async () => {
@@ -107,10 +112,15 @@ describe('SubmitKycDialog', () => {
     await type('#sk-idnumber', '12345678');
     await pick('SELFIE');
     await submit();
-    const req = http.expectOne('/api/admin/accounts/a1/kyc');
+    const req = await vi.waitFor(() => http.expectOne('/api/admin/accounts/a1/kyc'), WAIT);
     expect(req.request.body.documents.map((d: { kind: string }) => d.kind)).toEqual(['SELFIE']);
     req.flush({});
-    await new Promise((r) => setTimeout(r, 10));
-    expect(close).toHaveBeenCalledWith('Complément déposé : le dossier est de nouveau en attente.');
+    await vi.waitFor(
+      () =>
+        expect(close).toHaveBeenCalledWith(
+          'Complément déposé : le dossier est de nouveau en attente.',
+        ),
+      WAIT,
+    );
   });
 });
