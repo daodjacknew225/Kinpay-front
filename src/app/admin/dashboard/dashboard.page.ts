@@ -175,6 +175,14 @@ export class DashboardPage {
         run: () => void this.createAccount('CLIENT'),
       },
       can('ACCOUNTS', 'EDIT') && {
+        key: 'agent',
+        label: 'Ajouter un agent',
+        hint: 'Nouveau compte agent',
+        icon: 'user-cog',
+        tone: 'orange',
+        run: () => void this.createAccount('AGENT'),
+      },
+      can('ACCOUNTS', 'EDIT') && {
         key: 'merchant',
         label: 'Créer un marchand',
         hint: 'Nouveau compte marchand',

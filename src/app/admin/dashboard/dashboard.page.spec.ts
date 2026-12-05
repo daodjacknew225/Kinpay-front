@@ -202,6 +202,7 @@ describe('DashboardPage', () => {
     await respond(dashboard());
     expect(text('.quick__label')).toEqual([
       'Ajouter un client',
+      'Ajouter un agent',
       'Créer un marchand',
       'Enregistrer une puce',
       'Gérer les puces NFC',
@@ -244,6 +245,20 @@ describe('DashboardPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin/comptes', 'new-id']);
   });
 
+  it('« Ajouter un agent » ouvre la création d’un agent', async () => {
+    const { el, respond, settle } = await setup();
+    await respond(dashboard());
+    const open = vi
+      .spyOn(TestBed.inject(Dialog), 'open')
+      .mockReturnValue({ closed: of(undefined) } as never);
+    el.querySelectorAll<HTMLButtonElement>('button.quick__item')[1]!.click();
+    await settle();
+    expect(open).toHaveBeenCalledWith(
+      CreateAccountDialog,
+      expect.objectContaining({ data: { type: 'AGENT' } }),
+    );
+  });
+
   it('« Enregistrer une puce » : message de réussite et tableau de bord rechargé', async () => {
     const { el, respond, settle, http } = await setup();
     await respond(dashboard());
@@ -251,7 +266,7 @@ describe('DashboardPage', () => {
       .spyOn(TestBed.inject(Dialog), 'open')
       .mockReturnValue({ closed: of('Puce enregistrée.') } as never);
     const success = vi.spyOn(TestBed.inject(SnackbarService), 'success');
-    el.querySelectorAll<HTMLButtonElement>('button.quick__item')[2]!.click();
+    el.querySelectorAll<HTMLButtonElement>('button.quick__item')[3]!.click();
     await settle();
     expect(open).toHaveBeenCalledWith(RegisterChipDialog, expect.anything());
     expect(success).toHaveBeenCalledWith('Puce enregistrée.');
