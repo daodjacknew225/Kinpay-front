@@ -118,7 +118,7 @@ describe('CurrenciesPage', () => {
     expect(el.querySelectorAll('.currency-card')).toHaveLength(4);
     expect(el.querySelector('.currency-add')).toBeNull();
     expect(el.querySelector('[aria-label^="Modifier la devise"]')).toBeNull();
-    expect(el.querySelector('kp-page-header button')).toBeNull();
+    expect(el.querySelector('.page-header__actions > button')).toBeNull();
   });
 
   it('options par carte : Modifier, Taux & Frais, Plafonds KYC (désactivée : Modifier seul)', async () => {

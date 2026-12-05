@@ -2,15 +2,13 @@ import { inject } from '@angular/core';
 import type { CanActivateFn } from '@angular/router';
 import { Router } from '@angular/router';
 import type { Screen } from '../../domain';
-import { ADMIN_NAV } from './admin-nav';
+import { adminNavLinks } from './admin-nav';
 import { AuthStore } from './auth.store';
 
 /** Premier écran de la console que l'administrateur a le droit de voir. */
 export function firstAllowedPath(store: AuthStore): string {
-  for (const group of ADMIN_NAV) {
-    for (const item of group.items) {
-      if (!item.noActive && item.screens.some((s) => store.can(s))) return item.path;
-    }
+  for (const link of adminNavLinks()) {
+    if (link.screens.some((s) => store.can(s))) return link.path;
   }
   return '/admin/aucun-acces';
 }

@@ -26,7 +26,15 @@ export type IconName =
   | 'bell'
   | 'calendar'
   | 'plus'
-  | 'chevron-right';
+  | 'chevron-right'
+  | 'chevron-down'
+  | 'home'
+  | 'card'
+  | 'bitcoin'
+  | 'swap'
+  | 'shield-check'
+  | 'bars'
+  | 'settings';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -161,6 +169,39 @@ export type IconName =
           }
           @case ('chevron-right') {
             <path d="M9 6l6 6-6 6" />
+          }
+          @case ('chevron-down') {
+            <path d="M6 9l6 6 6-6" />
+          }
+          @case ('home') {
+            <path d="M3.5 11 12 4l8.5 7" />
+            <path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" />
+          }
+          @case ('card') {
+            <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+            <path d="M2.5 10h19M6.5 15h4" />
+          }
+          @case ('bitcoin') {
+            <circle cx="12" cy="12" r="9" />
+            <path
+              d="M9.5 7.5v9M9.5 7.5h3.2a2 2 0 0 1 0 4H9.5h3.8a2.25 2.25 0 0 1 0 4.5H9.5M11 6v1.5M11 16.5V18"
+            />
+          }
+          @case ('swap') {
+            <path d="M4 8h15l-4-4M20 16H5l4 4" />
+          }
+          @case ('shield-check') {
+            <path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z" />
+            <path d="m8.8 12 2.3 2.3 4.3-4.6" />
+          }
+          @case ('bars') {
+            <path d="M5 20v-6M10 20V9M15 20v-8M20 20V4" />
+          }
+          @case ('settings') {
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+            />
           }
           @case ('logout') {
             <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" />

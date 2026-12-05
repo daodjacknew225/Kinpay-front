@@ -1,4 +1,4 @@
-// Menu latéral — structure des maquettes admin (Main.dc.html…), finition modernisée (D26)
+// Menu latéral — maquette « menu » du porteur du projet (D39) : liste sans sections, encart en bas
 
 :host {
   display: flex;
@@ -11,70 +11,56 @@
 
 .sidebar {
   flex: 1;
-  padding: 22px 14px 18px;
+  padding: 20px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 
   &__brand {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px 9px;
+    gap: 10px;
     padding: 2px 6px 14px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   }
 
   &__logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
     background: linear-gradient(135deg, #3b7bf0 0%, var(--primary) 55%, #1747a8 100%);
     box-shadow: 0 6px 14px rgba(29, 91, 214, 0.45);
     color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
-    font-size: 16px;
+    font-weight: 800;
+    font-size: 19px;
+  }
+
+  &__brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
   }
 
   &__name {
     color: #ffffff;
     font-weight: 700;
-    font-size: 17px;
+    font-size: 18px;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
 
-  &__tag {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  &__tagline {
+    font-size: 11.5px;
     color: #bcd0f7;
-    background: rgba(29, 91, 214, 0.25);
-    border: 1px solid rgba(120, 160, 240, 0.35);
-    border-radius: var(--radius-pill);
-    padding: 2px 8px;
   }
 
-  &__group {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  &__group-label {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--navy-heading);
-    padding: 0 12px 6px;
-  }
-
-  &__list {
+  &__list,
+  &__sub {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -83,27 +69,44 @@
     gap: 2px;
   }
 
+  // Sous-menu (Paramètres) : décalé, trait vertical à gauche
+  &__sub {
+    margin: 2px 0 4px 21px;
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+
+    .sidebar__link {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+  }
+
   &__link {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 10px;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
     border-radius: 10px;
-    font-size: 13.5px;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
     color: var(--navy-text);
     text-decoration: none;
+    cursor: pointer;
     transition:
       background-color 0.15s,
-      color 0.15s,
-      transform 0.15s;
+      color 0.15s;
 
-    &:hover {
+    &:hover:not(.is-soon) {
       color: #ffffff;
       background: rgba(255, 255, 255, 0.07);
     }
 
-    &:hover .sidebar__icon {
+    &:hover:not(.is-soon) .sidebar__icon {
       opacity: 1;
     }
 
@@ -124,16 +127,47 @@
         opacity: 1;
       }
     }
+
+    // Écran prévu (phase 2) : grisé, non cliquable
+    &.is-soon {
+      cursor: default;
+      color: rgba(201, 211, 230, 0.55);
+
+      .sidebar__icon {
+        opacity: 0.45;
+      }
+    }
   }
 
   &__icon {
-    opacity: 0.75;
+    flex: none;
+    opacity: 0.8;
     transition: opacity 0.15s;
   }
 
   &__label {
     flex: 1;
     min-width: 0;
+  }
+
+  &__soon {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: rgba(201, 211, 230, 0.7);
+  }
+
+  &__chevron {
+    flex: none;
+    opacity: 0.7;
+    transition: transform 0.15s;
+
+    &.is-open {
+      transform: rotate(180deg);
+    }
   }
 
   &__count {
@@ -146,119 +180,92 @@
     box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
   }
 
-  &__user {
-    margin-top: auto;
-    padding: 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  &__identity {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  &__avatar {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    border-radius: var(--radius-pill);
-    background: linear-gradient(135deg, #3b7bf0 0%, var(--primary) 100%);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 13px;
-  }
-
-  // Photo de l'utilisateur : bouton qui ouvre « Ma photo » (D35)
-  &__avatar-btn {
+  // ── Encart « KinPay Cash » (décoratif) ──
+  &__promo {
     position: relative;
-    flex-shrink: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    cursor: pointer;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
-
-    &:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 2px;
-    }
-
-    &:hover .sidebar__avatar-edit,
-    &:focus-visible .sidebar__avatar-edit {
-      opacity: 1;
-    }
-  }
-
-  &__avatar-edit {
-    position: absolute;
-    right: -3px;
-    bottom: -3px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #ffffff;
-    color: var(--primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    opacity: 0.85;
-    transition: opacity 0.15s;
-  }
-
-  &__who {
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    min-width: 0;
-  }
-
-  &__fullname {
-    font-size: 14px;
-    font-weight: 600;
+    gap: 4px;
+    margin-top: auto;
+    padding: 84px 16px 18px;
+    border-radius: 16px;
+    background:
+      radial-gradient(90% 70% at 100% 0%, rgba(111, 168, 255, 0.35) 0%, transparent 70%),
+      linear-gradient(160deg, #1f56d8 0%, #163fa6 55%, #0f2c78 100%);
+    box-shadow:
+      0 10px 24px rgba(4, 14, 40, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     color: #ffffff;
-    overflow-wrap: anywhere;
-  }
 
-  &__role {
-    font-size: 12px;
-    color: var(--navy-text);
-  }
-
-  &__logout {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--navy-text);
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      color 0.15s,
-      border-color 0.15s;
-
-    &:hover {
-      color: #ffffff;
-      background: rgba(239, 68, 68, 0.16);
-      border-color: rgba(239, 68, 68, 0.45);
+    // Ondulation en bas
+    &::after {
+      content: '';
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      bottom: -40px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
     }
+
+    // Écran peu haut : l'encart laisse la place au menu
+    @media (max-height: 720px) {
+      display: none;
+    }
+  }
+
+  &__promo-card {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    width: 120px;
+    height: 74px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #8bbcff 0%, #4f8af5 55%, #2f66dc 100%);
+    box-shadow:
+      0 10px 20px rgba(4, 14, 40, 0.4),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+    transform: rotate(-10deg);
+  }
+
+  &__promo-chip {
+    position: absolute;
+    left: 12px;
+    top: 14px;
+    width: 20px;
+    height: 15px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #ffe7a3, #e8b94a);
+  }
+
+  &__promo-waves {
+    position: absolute;
+    left: 38px;
+    top: 13px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &__promo-brand {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    font-style: italic;
+  }
+
+  &__promo-title {
+    position: relative;
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  &__promo-text {
+    position: relative;
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.9);
   }
 }

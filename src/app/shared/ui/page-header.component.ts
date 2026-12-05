@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from './icon.component';
+import { ProfileMenuComponent } from './profile-menu.component';
 import type { IconName } from './icon.component';
 
 /**
@@ -9,7 +10,7 @@ import type { IconName } from './icon.component';
  */
 @Component({
   selector: 'kp-page-header',
-  imports: [IconComponent],
+  imports: [IconComponent, ProfileMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -32,6 +33,8 @@ import type { IconName } from './icon.component';
       </div>
       <div class="page-header__actions">
         <ng-content />
+        <!-- Administrateur connecté, en haut à droite de chaque écran (D39) -->
+        <kp-profile-menu />
       </div>
     </header>
   `,

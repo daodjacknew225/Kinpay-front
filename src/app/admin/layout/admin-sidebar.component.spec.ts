@@ -1,89 +1,153 @@
+import { Component } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { ALL_PERMISSIONS, permissionKey } from '../../domain';
+import type { PermissionKey } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe } from '../../testing/fixtures';
 import { AdminSidebarComponent } from './admin-sidebar.component';
 
-async function render(me: ReturnType<typeof makeMe>) {
+@Component({ template: '' })
+class BlankPage {}
+
+const ALL = ALL_PERMISSIONS.map((p) => permissionKey(p.screen, p.action));
+
+async function render(permissions: PermissionKey[], me: Parameters<typeof makeMe>[0] = {}) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideRouter([{ path: '**', component: BlankPage }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
   });
-  TestBed.inject(AuthStore).setMe(me);
+  TestBed.inject(AuthStore).setMe(makeMe(me, permissions));
   const fixture = TestBed.createComponent(AdminSidebarComponent);
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
-  const links = [...el.querySelectorAll('a')].map((a) =>
-    a.textContent?.replace(/\s+/g, ' ').trim(),
-  );
-  return { el, links };
+  /** Texte visible, ses blocs (libellé, mention « Bientôt »…) séparés par une espace. */
+  const clean = (n: Element) =>
+    [...n.childNodes]
+      .filter((c) => c.nodeType === Node.ELEMENT_NODE || c.nodeType === Node.TEXT_NODE)
+      .map((c) => c.textContent ?? '')
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const links = () => [...el.querySelectorAll('a.sidebar__link')].map(clean);
+  const entries = () => [...el.querySelectorAll('.sidebar__list > li > .sidebar__link')].map(clean);
+  const active = () => [...el.querySelectorAll('.sidebar__link.is-active')].map(clean);
+  const go = async (url: string) => {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await fixture.whenStable();
+  };
+  return { fixture, el, links, entries, active, go };
 }
 
 describe('AdminSidebarComponent', () => {
-  it("affiche en bas le nom complet, les initiales et le rôle de l'administrateur connecté", async () => {
-    const all = ALL_PERMISSIONS.map((p) => permissionKey(p.screen, p.action));
-    const { el } = await render(makeMe({}, all));
-    expect(el.querySelector('.sidebar__fullname')?.textContent).toBe('Chadrack KALUME');
-    // Sans photo : initiales, dans un bouton qui ouvre « Ma photo » (D35)
-    const avatar = el.querySelector('.sidebar__avatar-btn');
-    expect(avatar?.getAttribute('aria-label')).toBe('Modifier ma photo');
-    expect(avatar?.querySelector('kp-avatar')?.textContent?.trim()).toBe('CK');
-    expect(el.querySelector('.sidebar__role')?.textContent).toBe('Super Admin');
-    const logout = el.querySelector('button.sidebar__logout');
-    expect(logout?.textContent?.trim()).toBe('Se déconnecter');
+  it('marque et nom : « KinPay Cash », « Plateforme d’Administration »', async () => {
+    const { el } = await render(ALL);
+    expect(el.querySelector('.sidebar__name')?.textContent).toBe('KinPay Cash');
+    expect(el.querySelector('.sidebar__tagline')?.textContent).toBe("Plateforme d'Administration");
   });
 
-  it('montre tous les écrans au Super Admin', async () => {
-    const all = ALL_PERMISSIONS.map((p) => permissionKey(p.screen, p.action));
-    const { links } = await render(makeMe({}, all));
-    expect(links).toEqual([
+  it('Super Admin : liste de la maquette, écrans de phase 2 grisés « Bientôt », Paramètres', async () => {
+    const { el, entries } = await render(ALL);
+    expect(entries()).toEqual([
       'Tableau de bord',
-      'Clients, agents, marchands',
-      'Validation KYC',
-      'Puces NFC',
-      'Devises',
+      'Comptes clients',
+      'Agents',
+      'Marchands',
+      'Puce NFC',
+      'Cartes virtuelles Bientôt',
+      'Portefeuilles Crypto Bientôt',
+      'Transactions Bientôt',
+      'KYC / Vérification',
+      'Rapports & Statistiques Bientôt',
+      'Support Bientôt',
+      'Contenu du site Bientôt',
+      'Paramètres',
+    ]);
+    // Les entrées « Bientôt » ne sont ni des liens ni focalisables
+    const soon = el.querySelectorAll('.sidebar__link.is-soon');
+    expect(soon).toHaveLength(6);
+    expect([...soon].every((s) => s.tagName === 'SPAN' && s.getAttribute('aria-disabled'))).toBe(
+      true,
+    );
+    expect(el.querySelector('.sidebar__group-label')).toBeNull();
+  });
+
+  it('les comptes mènent chacun à leur onglet', async () => {
+    const { el } = await render(ALL);
+    const hrefs = [...el.querySelectorAll('a.sidebar__link')]
+      .map((a) => a.getAttribute('href'))
+      .slice(0, 4);
+    expect(hrefs).toEqual([
+      '/admin',
+      '/admin/comptes?type=clients',
+      '/admin/comptes?type=agents',
+      '/admin/comptes?type=marchands',
+    ]);
+  });
+
+  it('Paramètres se déplie : devises, administrateurs, rôles, journal', async () => {
+    const { el, links, fixture } = await render(ALL);
+    const toggle = el.querySelector<HTMLButtonElement>('.sidebar__toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.sidebar__sub')).toBeNull();
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('.sidebar__sub')?.id).toBe(toggle.getAttribute('aria-controls'));
+    expect(links().slice(-4)).toEqual([
+      'Devises et taux',
       'Administrateurs',
       'Rôles et permissions',
       "Journal d'audit",
-      'Support',
-      'Contenu du site',
     ]);
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(el.querySelector('.sidebar__sub')).toBeNull();
   });
 
-  it("masque les écrans que le rôle n'autorise pas (Support)", async () => {
-    const { el, links } = await render(
-      makeMe({ role: { id: 'r', name: 'Support', key: null } }, [
-        'DASHBOARD:VIEW',
-        'ACCOUNTS:VIEW',
-        'KYC:VIEW',
-        'SUPPORT:VIEW',
-        'SUPPORT:EDIT',
-      ]),
-    );
-    expect(links).toEqual([
+  it('surbrillance : onglet de l’écran Comptes, sous-menu ouvert sur l’un de ses écrans', async () => {
+    const { el, active, go } = await render(ALL);
+    await go('/admin/comptes');
+    expect(active()).toEqual(['Comptes clients']);
+    await go('/admin/comptes?type=agents');
+    expect(active()).toEqual(['Agents']);
+    await go('/admin/kyc?dossier=k1');
+    expect(active()).toEqual(['KYC / Vérification']);
+    expect(el.querySelector('.sidebar__link.is-active')?.getAttribute('aria-current')).toBe('page');
+    await go('/admin/roles');
+    expect(active()).toEqual(['Rôles et permissions']);
+    expect(el.querySelector('.sidebar__toggle')?.getAttribute('aria-expanded')).toBe('true');
+    await go('/admin');
+    expect(active()).toEqual(['Tableau de bord']);
+  });
+
+  it("masque les écrans que le rôle n'autorise pas ; Paramètres disparaît s'il est vide", async () => {
+    const { links, el } = await render(['DASHBOARD:VIEW', 'ACCOUNTS:VIEW', 'KYC:VIEW']);
+    expect(links()).toEqual([
       'Tableau de bord',
-      'Clients, agents, marchands',
-      'Validation KYC',
-      'Support',
+      'Comptes clients',
+      'Agents',
+      'Marchands',
+      'KYC / Vérification',
     ]);
-    // Les groupes vides disparaissent
-    const groups = [...el.querySelectorAll('.sidebar__group-label')].map((g) => g.textContent);
-    expect(groups).toEqual(['Pilotage', 'Comptes', 'Autres']);
+    expect(el.querySelector('.sidebar__toggle')).toBeNull();
+    // Les entrées « Bientôt » restent visibles
+    expect(el.querySelectorAll('.sidebar__link.is-soon')).toHaveLength(6);
   });
 
-  it('affiche la pastille orange du nombre de dossiers KYC en attente', async () => {
-    const { el } = await render(makeMe({ counters: { kycPending: 17 } }, ['KYC:VIEW']));
+  it('pastille du nombre de dossiers KYC en attente ; encart « KinPay Cash » en bas', async () => {
+    const { el } = await render(['KYC:VIEW'], { counters: { kycPending: 17 } });
     expect(el.querySelector('.sidebar__count')?.textContent).toBe('17');
-  });
-
-  it('avec une photo : la photo remplace les initiales (D35)', async () => {
-    const { el } = await render(
-      makeMe({ photoUrl: '/api/files/administrateurs/photos/a.jpg?x=1' }, ['DASHBOARD:VIEW']),
-    );
-    expect(el.querySelector('.sidebar__avatar-btn img')?.getAttribute('src')).toBe(
-      '/api/files/administrateurs/photos/a.jpg?x=1',
-    );
+    expect(el.querySelector('.sidebar__promo-title')?.textContent).toBe('KinPay Cash');
+    expect(el.querySelector('.sidebar__promo')?.getAttribute('aria-hidden')).toBe('true');
+    // Le profil n'est plus dans le menu (en haut à droite des écrans)
+    expect(el.querySelector('.sidebar__user')).toBeNull();
   });
 });

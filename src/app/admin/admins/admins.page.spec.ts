@@ -83,7 +83,7 @@ describe('AdminsPage', () => {
     http.expectOne('/api/admin/roles').flush(makeRoles());
     http.expectOne('/api/admin/admins').flush([makeAdmin()]);
     await settle();
-    expect(el.querySelector('kp-page-header button')).toBeNull();
+    expect(el.querySelector('.page-header__actions > button')).toBeNull();
     expect(el.querySelector('tbody button')?.textContent?.trim()).toBe('Voir');
   });
 
