@@ -1,25 +1,8 @@
-<kp-page-header icon="dashboard" title="Tableau de bord" [subtitle]="subtitle()">
-  <div class="dash__when">
-    <span class="dash__when-icon"><kp-icon name="calendar" [size]="18" /></span>
-    <span class="dash__when-text">
-      <strong>{{ today() }}</strong>
-      <span>{{ clock() }}</span>
-    </span>
-  </div>
-  @if (data()?.kyc; as k) {
-    <a
-      class="dash__bell"
-      routerLink="/admin/kyc"
-      [attr.aria-label]="bellLabel()"
-      [title]="bellLabel()"
-    >
-      <kp-icon name="bell" [size]="20" />
-      @if (k.late) {
-        <span class="dash__bell-count" aria-hidden="true">{{ k.late > 99 ? '99+' : k.late }}</span>
-      }
-    </a>
-  }
-</kp-page-header>
+<kp-page-header
+  icon="dashboard"
+  title="Tableau de bord"
+  subtitle="Vue d'ensemble de l'activité de KinPay Cash."
+/>
 
 <div class="page-body dash" [class.is-refreshing]="loading() && data()">
   @if (error(); as message) {

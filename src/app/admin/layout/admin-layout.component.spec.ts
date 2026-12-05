@@ -32,6 +32,14 @@ async function setup() {
 }
 
 describe('AdminLayoutComponent (menu sur petit écran)', () => {
+  it('en-tête commun au-dessus du contenu, hors de la zone qui défile', async () => {
+    const { el } = await setup();
+    const topbar = el.querySelector('.admin-topbar')!;
+    expect(topbar.querySelector('kp-admin-header')).not.toBeNull();
+    expect(topbar.closest('main')).toBeNull();
+    expect(el.querySelector('main#contenu router-outlet')).not.toBeNull();
+  });
+
   it('le bouton « Menu » ouvre le tiroir et y place le focus', async () => {
     const { el, button, shell, settle } = await setup();
     expect(button.getAttribute('aria-controls')).toBe('admin-menu');

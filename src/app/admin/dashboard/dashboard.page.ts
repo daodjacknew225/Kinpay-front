@@ -1,19 +1,11 @@
 import { Dialog } from '@angular/cdk/dialog';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   ACCOUNT_TYPE_LABELS,
   NFC_TRANSACTION_STATUS_LABELS,
   formatDate,
-  formatLongDate,
   formatMoney,
   formatNumber,
   formatPhone,
@@ -50,8 +42,6 @@ import { DashboardHeroesComponent } from './dashboard-heroes.component';
 /** Au-delà, l'ancienneté d'un dossier KYC passe en rouge (comme l'écran KYC). */
 const LATE_HOURS = 48;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Rafraîchissement de l'horloge de l'en-tête. */
-const CLOCK_MS = 30_000;
 
 type StatusKey = keyof NonNullable<DashboardDto['accounts']>['clientsByStatus'];
 
@@ -131,21 +121,6 @@ export class DashboardPage {
   readonly error = signal<string | null>(null);
   /** Période de la courbe des comptes, en jours. */
   readonly range = signal<7 | 30>(30);
-  readonly now = signal(new Date());
-
-  readonly subtitle = computed(() => {
-    const first = this.store.me()?.firstName;
-    return `${first ? `Bonjour ${first}, b` : 'B'}ienvenue sur KinPay Cash Admin.`;
-  });
-  readonly today = computed(() => formatLongDate(this.now()));
-  readonly clock = computed(() => `${formatTime(this.now())} (UTC+1)`);
-  readonly bellLabel = computed(() => {
-    const late = this.data()?.kyc?.late ?? 0;
-    return late
-      ? `${late} dossier${late > 1 ? 's' : ''} KYC en retard (plus de 48 h)`
-      : 'Aucun dossier KYC en retard';
-  });
-
   readonly empty = computed(() => {
     const d = this.data();
     return !!d && !d.accounts && !d.kyc && !d.nfc && !d.recentActivity;
@@ -329,8 +304,6 @@ export class DashboardPage {
 
   constructor() {
     void this.load();
-    const timer = setInterval(() => this.now.set(new Date()), CLOCK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   async load(): Promise<void> {

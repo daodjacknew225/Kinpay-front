@@ -1,18 +1,16 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from './icon.component';
-import { ProfileMenuComponent } from './profile-menu.component';
 import type { IconName } from './icon.component';
 
 /**
- * En-tête des pages admin : pastille d'icône (optionnelle), fil d'Ariane (optionnel), titre,
- * sous-titre, actions, puis l'administrateur connecté toujours en haut à droite (D39). Contenu
- * projeté : [breadcrumb], [titleExtras] (badges à côté du titre), et les actions (par défaut).
- * Le titre passe à la ligne plutôt que de pousser le reste ; si la place manque, seules les
- * actions descendent sous le titre, le profil reste sur la ligne du titre.
+ * Titre de section des pages admin, dans la page sous l'en-tête unique de la console (D39) :
+ * pastille d'icône (optionnelle), fil d'Ariane (optionnel), titre, sous-titre, actions à droite.
+ * Contenu projeté : [breadcrumb], [titleExtras] (badges à côté du titre), et les actions (par
+ * défaut). Si la place manque, les actions passent sous le titre.
  */
 @Component({
   selector: 'kp-page-header',
-  imports: [IconComponent, ProfileMenuComponent],
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -38,22 +36,12 @@ import type { IconName } from './icon.component';
           <ng-content />
         </div>
       </div>
-      <!-- Administrateur connecté, en haut à droite de chaque écran (D39) -->
-      <kp-profile-menu class="page-header__profile" />
     </header>
   `,
   styles: `
-    // Deux colonnes : titre et actions (qui passent sous le titre si la place manque), puis le profil
+    // Titre de section sur le fond de la page (pas de bandeau : l'en-tête est au-dessus)
     .page-header {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 16px;
-      align-items: center;
-      padding: 22px 32px;
-      background:
-        radial-gradient(80% 140% at 0% 0%, var(--primary-soft) 0%, transparent 70%), var(--surface);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 2px rgba(11, 31, 68, 0.03);
+      padding: 26px 32px 0;
     }
     .page-header__main {
       display: flex;
@@ -116,12 +104,9 @@ import type { IconName } from './icon.component';
     .page-header__actions:empty {
       display: none;
     }
-    .page-header__profile {
-      align-self: start;
-    }
     @media (max-width: 640px) {
       .page-header {
-        padding: 16px;
+        padding: 18px 16px 0;
       }
       .page-header__icon {
         width: 40px;

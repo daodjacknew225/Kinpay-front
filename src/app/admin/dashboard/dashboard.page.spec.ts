@@ -158,22 +158,14 @@ async function setup(permissions: PermissionKey[] = ALL) {
 }
 
 describe('DashboardPage', () => {
-  it('en-tête : salutation, date et heure de Kinshasa, cloche des dossiers KYC en retard', async () => {
+  it('en-tête de la page : titre et sous-titre (salutation, date et cloche dans l’en-tête commun)', async () => {
     const { el, respond } = await setup();
     await respond(dashboard());
+    expect(el.querySelector('.page-header__title')?.textContent?.trim()).toBe('Tableau de bord');
     expect(el.querySelector('.page-header__subtitle')?.textContent).toBe(
-      'Bonjour Chadrack, bienvenue sur KinPay Cash Admin.',
+      "Vue d'ensemble de l'activité de KinPay Cash.",
     );
-    expect(el.querySelector('.dash__when strong')?.textContent).toMatch(
-      /^\p{Lu}\p{L}+ \d+ \p{L}+ 2026$/u,
-    );
-    expect(el.querySelector('.dash__when-text span')?.textContent).toMatch(
-      /^\d\d:\d\d \(UTC\+1\)$/,
-    );
-    const bell = el.querySelector('.dash__bell')!;
-    expect(bell.getAttribute('href')).toBe('/admin/kyc');
-    expect(bell.getAttribute('aria-label')).toBe('3 dossiers KYC en retard (plus de 48 h)');
-    expect(bell.querySelector('.dash__bell-count')?.textContent).toBe('3');
+    expect(el.querySelector('.hdr__bell, .hdr__when')).toBeNull();
   });
 
   it('cartes vedettes : clients, validation KYC, paiements NFC, puces ; chacune mène à son écran', async () => {
@@ -377,7 +369,6 @@ describe('DashboardPage', () => {
     const { el, respond, text } = await setup(['DASHBOARD:VIEW', 'ACCOUNTS:VIEW']);
     await respond(dashboard({ kyc: null, nfc: null, recentActivity: null }));
     expect(el.querySelectorAll('.hero')).toHaveLength(1);
-    expect(el.querySelector('.dash__bell')).toBeNull();
     expect(el.querySelector('.quick')).toBeNull();
     expect(el.querySelector('.pay')).toBeNull();
     expect(el.querySelector('.queue')).toBeNull();
@@ -428,10 +419,6 @@ describe('DashboardPage', () => {
       'Puces actives',
     ]);
     expect(el.querySelector('.hero__chip')).toBeNull();
-    expect(el.querySelector('.dash__bell')?.getAttribute('aria-label')).toBe(
-      'Aucun dossier KYC en retard',
-    );
-    expect(el.querySelector('.dash__bell-count')).toBeNull();
   });
 
   it('erreur : message et « Réessayer »', async () => {

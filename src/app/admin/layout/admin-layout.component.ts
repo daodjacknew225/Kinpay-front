@@ -11,54 +11,60 @@ import {
 } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AdminHeaderComponent } from './admin-header.component';
 import { AdminSidebarComponent } from './admin-sidebar.component';
 
 /**
  * Gabarit de la console : menu latéral + zone de contenu.
  * - Écran large (≥ 900 px) : menu bleu nuit de 240 px à gauche, fixe pendant le défilement.
- * - Petit écran : barre du haut avec un bouton « Menu » qui ouvre le menu en tiroir
+ * - En-tête unique (D39) en haut de la zone de contenu, fixe pendant le défilement : salutation,
+ *   date, cloche KYC, profil ; le titre de chaque écran est dans la page, en dessous.
+ * - Petit écran : l'en-tête porte aussi le bouton « Menu » qui ouvre le menu en tiroir
  *   (fermeture par Échap, clic à côté ou changement de page).
  */
 @Component({
   selector: 'kp-admin-layout',
-  imports: [RouterOutlet, AdminSidebarComponent],
+  imports: [RouterOutlet, AdminSidebarComponent, AdminHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closeMenu(true)' },
   template: `
     <div class="admin-shell" [class.is-menu-open]="menuOpen()">
       <a class="skip-link" href="#contenu">Aller au contenu</a>
 
-      <header class="admin-topbar">
-        <button
-          #menuButton
-          type="button"
-          class="admin-topbar__menu"
-          aria-controls="admin-menu"
-          [attr.aria-expanded]="menuOpen()"
-          (click)="toggleMenu()"
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-            @if (menuOpen()) {
-              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" />
-            } @else {
-              <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" />
-            }
-          </svg>
-          <span>Menu</span>
-        </button>
-        <span class="admin-topbar__brand">
-          <span class="admin-topbar__logo" aria-hidden="true">K</span>
-          KinPay Cash
-          <span class="admin-topbar__tag">Admin</span>
-        </span>
-      </header>
-
       <div class="admin-backdrop" aria-hidden="true" (click)="closeMenu()"></div>
       <kp-admin-sidebar id="admin-menu" #menu />
 
-      <main class="admin-main" id="contenu" tabindex="-1">
-        <router-outlet />
-      </main>
+      <div class="admin-main">
+        <!-- En-tête unique, fixé en haut de tous les écrans (D39) -->
+        <header class="admin-topbar">
+          <button
+            #menuButton
+            type="button"
+            class="admin-topbar__menu"
+            aria-controls="admin-menu"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="toggleMenu()"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              @if (menuOpen()) {
+                <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" />
+              } @else {
+                <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" />
+              }
+            </svg>
+            <span>Menu</span>
+          </button>
+          <span class="admin-topbar__brand">
+            <span class="admin-topbar__logo" aria-hidden="true">K</span>
+            KinPay Cash
+          </span>
+          <kp-admin-header />
+        </header>
+
+        <main class="admin-content" id="contenu" tabindex="-1">
+          <router-outlet />
+        </main>
+      </div>
     </div>
   `,
   styles: `
@@ -80,12 +86,34 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
       display: flex;
       flex-direction: column;
     }
-    .admin-main:focus {
-      outline: none;
+    // En-tête unique : reste en haut pendant le défilement de la page
+    .admin-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 72px;
+      padding: 12px 32px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(11, 31, 68, 0.05);
     }
-    .admin-topbar,
+    .admin-topbar__menu,
+    .admin-topbar__brand,
     .admin-backdrop {
       display: none;
+    }
+    .admin-content {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .admin-content:focus {
+      outline: none;
     }
     .skip-link {
       position: absolute;
@@ -107,17 +135,8 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
         flex-direction: column;
       }
       .admin-topbar {
-        position: sticky;
-        top: 0;
-        z-index: 900;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        height: 56px;
-        padding: 0 12px;
-        background: linear-gradient(90deg, #0d2350 0%, var(--navy) 100%);
-        color: #ffffff;
-        box-shadow: 0 4px 14px rgba(11, 31, 68, 0.25);
+        min-height: 60px;
+        padding: 8px 12px;
       }
       .admin-topbar__menu {
         display: inline-flex;
@@ -125,10 +144,10 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
         gap: 8px;
         height: 40px;
         padding: 0 12px;
-        border: 1px solid var(--navy-border);
+        border: 1px solid var(--border);
         border-radius: var(--radius-sm);
-        background: transparent;
-        color: #ffffff;
+        background: var(--surface);
+        color: var(--text);
         font: inherit;
         font-size: 14px;
         font-weight: 600;
@@ -140,6 +159,7 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
         gap: 8px;
         font-weight: 700;
         font-size: 16px;
+        color: var(--text);
         white-space: nowrap;
         min-width: 0;
       }
@@ -148,21 +168,11 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
         height: 28px;
         border-radius: 8px;
         background: linear-gradient(135deg, #3b7bf0 0%, var(--primary) 55%, #1747a8 100%);
+        color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         font-size: 14px;
-      }
-      .admin-topbar__tag {
-        font-size: 10.5px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: #bcd0f7;
-        background: rgba(29, 91, 214, 0.25);
-        border: 1px solid rgba(120, 160, 240, 0.35);
-        border-radius: 999px;
-        padding: 2px 8px;
       }
       kp-admin-sidebar {
         position: fixed;
@@ -189,6 +199,11 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
         inset: 0;
         z-index: 950;
         background: rgba(11, 31, 68, 0.45);
+      }
+    }
+    @media (max-width: 420px) {
+      .admin-topbar__brand {
+        display: none;
       }
     }
 
