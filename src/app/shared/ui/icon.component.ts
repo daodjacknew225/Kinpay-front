@@ -22,7 +22,11 @@ export type IconName =
   | 'nfc'
   | 'store'
   | 'arrow-right'
-  | 'trend';
+  | 'trend'
+  | 'bell'
+  | 'calendar'
+  | 'plus'
+  | 'chevron-right';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -143,6 +147,20 @@ export type IconName =
           @case ('trend') {
             <path d="M3 17l6-6 4 4 8-8" />
             <path d="M15 7h6v6" />
+          }
+          @case ('bell') {
+            <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+            <path d="M10 20.5a2 2 0 0 0 4 0" />
+          }
+          @case ('calendar') {
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          }
+          @case ('plus') {
+            <path d="M12 5v14M5 12h14" />
+          }
+          @case ('chevron-right') {
+            <path d="M9 6l6 6-6 6" />
           }
           @case ('logout') {
             <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" />

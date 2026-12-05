@@ -1,0 +1,82 @@
+@if (data().accounts; as a) {
+  <a class="hero hero--blue" routerLink="/admin/comptes" [queryParams]="{ type: typeSlugs.CLIENT }">
+    <span class="hero__head">
+      <span class="hero__label">Clients</span>
+      <span class="hero__icon"><kp-icon name="users" [size]="20" /></span>
+    </span>
+    <span class="hero__value">{{ formatNumber(a.clients.total) }}</span>
+    <span class="hero__foot">
+      @if (a.clients.newThisWeek > 0) {
+        <span class="hero__chip"
+          ><kp-icon name="trend" [size]="14" [stroke]="2.2" />+{{
+            formatNumber(a.clients.newThisWeek)
+          }}</span
+        >
+        sur 7 jours
+      } @else {
+        Aucun nouveau sur 7 jours
+      }
+    </span>
+  </a>
+}
+@if (data().kyc; as k) {
+  <a class="hero hero--violet" routerLink="/admin/kyc">
+    <span class="hero__head">
+      <span class="hero__label">Validation KYC</span>
+      <span class="hero__icon"><kp-icon name="id-card" [size]="20" /></span>
+    </span>
+    <span class="hero__value">{{ formatNumber(k.pending) }} <small>en attente</small></span>
+    <span class="hero__tiles">
+      <span class="hero__tile" [class.is-alert]="k.late > 0"
+        ><strong>{{ formatNumber(k.late) }}</strong> en retard</span
+      >
+      <span class="hero__tile"
+        ><strong>{{ formatNumber(k.infoRequested) }}</strong> à compléter</span
+      >
+      <span class="hero__tile"
+        ><strong>{{ formatNumber(k.approvedThisWeek) }}</strong> validés 7 j</span
+      >
+    </span>
+  </a>
+}
+@if (data().nfc; as n) {
+  <a class="hero hero--navy" routerLink="/admin/nfc" [queryParams]="{ vue: 'transactions' }">
+    <span class="hero__head">
+      <span class="hero__label">Paiements NFC</span>
+      <span class="hero__icon"><kp-icon name="coins" [size]="20" /></span>
+    </span>
+    <span class="hero__value">{{ formatNumber(n.payments.count) }} <small>sur 7 jours</small></span>
+    <span class="hero__foot">
+      @if (paymentsDelta(); as delta) {
+        <span class="hero__chip" [class.is-down]="!delta.up">{{ delta.text }}</span>
+        vs 7 jours d'avant
+      } @else {
+        Aucun paiement sur 14 jours
+      }
+    </span>
+    @if (paymentVolumes().length) {
+      <span class="hero__volumes">
+        @for (v of paymentVolumes(); track v) {
+          <span>{{ v }}</span>
+        }
+      </span>
+    }
+    <span class="hero__card-art" aria-hidden="true"></span>
+  </a>
+  <a class="hero hero--teal" routerLink="/admin/nfc">
+    <span class="hero__head">
+      <span class="hero__label">Puces NFC</span>
+      <span class="hero__icon"><kp-icon name="nfc" [size]="20" /></span>
+    </span>
+    <span class="hero__value">{{ formatNumber(n.activeChips) }} <small>actives</small></span>
+    <span class="hero__foot">
+      @if (n.newChipsThisWeek > 0) {
+        <span class="hero__chip">+{{ formatNumber(n.newChipsThisWeek) }}</span>
+        enregistrées sur 7 jours
+      } @else {
+        Aucune nouvelle sur 7 jours
+      }
+    </span>
+    <span class="hero__waves" aria-hidden="true"></span>
+  </a>
+}

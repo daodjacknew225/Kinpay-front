@@ -3219,6 +3219,25 @@ export interface components {
       agents: number;
       merchants: number;
     };
+    DashboardNfc: {
+      activeChips: number;
+      /** @description Puces enregistrées ces 7 derniers jours */
+      newChipsThisWeek: number;
+      payments: {
+        /** @description Paiements réussis ces 7 derniers jours */
+        count: number;
+        /** @description Paiements réussis les 7 jours d'avant */
+        previousCount: number;
+        /** @description Montants des paiements réussis ces 7 derniers jours, par devise */
+        volumes: {
+          /** @example CDF */
+          currency: string;
+          /** @example 40000.5 */
+          total: string;
+        }[];
+      };
+      recentPayments: components['schemas']['NfcTransaction'][];
+    };
     Dashboard: {
       /** Format: date-time */
       generatedAt: string;
@@ -3254,8 +3273,14 @@ export interface components {
         pending: number;
         /** @description Dont en attente depuis plus de 48 h */
         late: number;
+        /** @description En attente d'un complément du titulaire */
+        infoRequested: number;
+        /** @description Validés ces 7 derniers jours */
+        approvedThisWeek: number;
         oldest: components['schemas']['DashboardKycItem'][];
       } | null;
+      /** @description null sans « Puces NFC : voir » */
+      nfc: components['schemas']['DashboardNfc'] | null;
       /** @description 5 dernières actions des administrateurs, hors connexions ; null sans « Journal d'audit : voir » */
       recentActivity: components['schemas']['AuditLog'][] | null;
     };

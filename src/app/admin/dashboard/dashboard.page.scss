@@ -1,43 +1,124 @@
-// Tableau de bord (D38) : cartes enrichies, file KYC, répartition, tendance, dernières actions
+// Tableau de bord (D38) d'après la maquette : cartes vedettes en dégradé, actions rapides,
+// évolution des comptes, répartition, paiements NFC, résumé, file KYC, dernières actions
+
+// Teintes des pastilles d'icônes (actions rapides, résumé)
+.tone {
+  &--blue {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  &--violet {
+    background: #efe9ff;
+    color: #5b3cc4;
+  }
+
+  &--teal {
+    background: #e0f6f0;
+    color: #00765f;
+  }
+
+  &--orange {
+    background: #fff0e6;
+    color: #b5480f;
+  }
+
+  &--slate {
+    background: #eef1f6;
+    color: #3d4656;
+  }
+}
 
 .dash {
   transition: opacity 0.15s;
 
-  // Actualisation : l'écran garde son contenu, légèrement estompé (pas de saut de mise en page)
   &.is-refreshing {
     opacity: 0.6;
   }
 
-  &__search {
-    .input {
-      width: 300px;
-      max-width: 100%;
+  // En-tête : date et heure de Kinshasa
+  &__when {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px 7px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(11, 31, 68, 0.04);
+  }
+
+  &__when-icon {
+    display: inline-flex;
+    padding: 7px;
+    border-radius: 9px;
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  &__when-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    font-size: 12px;
+    color: var(--text-muted);
+
+    strong {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+  }
+
+  // Cloche : dossiers KYC en retard
+  &__bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-body);
+    box-shadow: 0 1px 2px rgba(11, 31, 68, 0.04);
+    transition:
+      border-color 0.15s,
+      color 0.15s;
+
+    &:hover {
+      border-color: rgba(29, 91, 214, 0.35);
+      color: var(--primary);
     }
 
-    @media (max-width: 640px) {
-      flex: 1 1 100%;
-
-      .input {
-        width: 100%;
-      }
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
     }
+  }
+
+  &__bell-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border: 2px solid var(--bg);
+    border-radius: var(--radius-pill);
+    background: var(--danger-strong);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
   }
 
   &__none {
     margin: 0;
     font-size: 14px;
     color: var(--text-muted);
-  }
-
-  &__stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 16px;
-
-    @media (max-width: 480px) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
   }
 
   // Rangées : un bloc principal et un bloc latéral, l'un sous l'autre sur petit écran
@@ -50,10 +131,12 @@
 
   &__main {
     flex: 7 1 460px;
+    min-width: 0;
   }
 
   &__side {
     flex: 4 1 300px;
+    min-width: 0;
   }
 
   &__title {
@@ -69,13 +152,13 @@
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
 
     &:hover {
       text-decoration: underline;
     }
   }
 
-  // Lien en bas de carte (la carte s'étire à la hauteur de sa voisine)
   &__foot {
     margin-top: auto;
     padding-top: 4px;
@@ -94,18 +177,24 @@
     gap: 12px;
     padding: 20px 0;
     font-size: 14px;
+    line-height: 1.5;
     color: var(--text-muted);
   }
 
   &__done-icon {
+    flex: none;
     display: inline-flex;
     padding: 8px;
     border-radius: 50%;
     background: var(--success-bg);
     color: var(--success-text);
+
+    &--muted {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
   }
 
-  // Grand livre en phase 2 : bandeau discret
   &__phase2 {
     display: flex;
     align-items: center;
@@ -138,144 +227,301 @@
   }
 }
 
-// ── Cartes de chiffres clés ──
-.stat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  text-decoration: none;
-  box-shadow: 0 1px 2px rgba(11, 31, 68, 0.04);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
+// ── Actions rapides ──
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
 
-  &:hover {
-    border-color: rgba(29, 91, 214, 0.35);
-    box-shadow: 0 6px 18px rgba(11, 31, 68, 0.08);
-    transform: translateY(-1px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
-
-  &--warning {
-    background: linear-gradient(180deg, var(--warning-bg) 0%, #fffaf0 100%);
-    border-color: var(--warning-border);
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
 
     &:hover {
-      border-color: var(--warning-dot);
+      border-color: rgba(29, 91, 214, 0.35);
+      box-shadow: 0 6px 16px rgba(11, 31, 68, 0.07);
+      transform: translateY(-1px);
     }
 
-    .stat__label {
-      color: var(--warning-text);
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
     }
   }
 
-  @media (max-width: 480px) {
-    padding: 14px;
+  &__icon {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    padding: 10px;
+    border-radius: 12px;
   }
 
-  &__head {
+  // Petit « + » des actions de création
+  &__plus {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: inline-flex;
+    padding: 2px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background: currentColor;
+
+    kp-icon {
+      color: #fff;
+    }
+  }
+
+  &__text {
     display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+
+    strong {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  }
+}
+
+// ── Choix de période ──
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+
+  &__item {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+
+    &:hover:not(.is-selected) {
+      color: var(--text);
+    }
+
+    &.is-selected {
+      color: #fff;
+      box-shadow: 0 1px 3px rgba(11, 31, 68, 0.2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// ── Répartition des clients : barre segmentée haute (parts dedans) + liste chiffrée ──
+.split {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  margin: 4px 0 2px;
+
+  &__total {
+    font-size: 14px;
+    color: var(--text-muted);
+
+    strong {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      margin-right: 4px;
+    }
+  }
+
+  &__part {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-basis: 0;
+    min-width: 6px;
+    border-radius: 4px;
+  }
+
+  &__pct {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.split-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--divider);
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  &__dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__share {
+    width: 48px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ── Derniers paiements NFC ──
+.pay {
+  margin: 0 -4px;
+
+  th:first-child,
+  td:first-child {
+    padding-left: 4px;
+  }
+
+  &__who {
+    display: inline-flex;
     align-items: center;
     gap: 10px;
   }
 
+  &__name {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__amount {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__when {
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+}
+
+// ── Résumé ──
+.summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    border-top: 1px solid var(--divider);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 6px;
+    margin: 0 -6px;
+    border-radius: 10px;
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color 0.15s;
+
+    &:hover {
+      background: var(--table-head-bg);
+
+      .summary__chevron {
+        color: var(--primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 0;
+    }
+  }
+
   &__icon {
+    flex: none;
     display: inline-flex;
     padding: 8px;
     border-radius: 10px;
-
-    &--blue {
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-
-    &--orange {
-      background: #fff0e6;
-      color: #b5480f;
-    }
-
-    &--teal {
-      background: #e0f6f0;
-      color: #00765f;
-    }
-
-    &--warning {
-      background: #ffe3b3;
-      color: var(--warning-text);
-    }
   }
 
   &__label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-muted);
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
   }
 
-  // Chiffre en figures proportionnelles (pas tabular-nums à cette taille)
   &__value {
-    font-size: 30px;
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-
-    @media (max-width: 480px) {
-      font-size: 26px;
-    }
-  }
-
-  &__foot {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 6px;
-    font-size: 13px;
-    color: var(--text-muted);
-  }
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.25;
 
-  &__delta {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 1px 8px;
-    border-radius: var(--radius-pill);
-    background: var(--success-bg);
-    color: var(--success-text);
-    font-weight: 600;
-  }
-
-  &__late {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--danger-text);
-    font-weight: 600;
-  }
-
-  // Jauge : agents actifs sur le total (piste = teinte claire de la même couleur)
-  &__meter {
-    flex: 1 1 100%;
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: #fde3d3;
-    overflow: hidden;
+    strong {
+      font-size: 16px;
+      font-weight: 700;
+    }
 
     span {
-      display: block;
-      height: 100%;
-      border-radius: var(--radius-pill);
-      background: #f47230;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
     }
+  }
+
+  &__chevron {
+    color: var(--placeholder-border);
   }
 }
 
@@ -347,66 +593,6 @@
   }
 }
 
-// ── Répartition des clients : barre segmentée fine + liste chiffrée ──
-.split {
-  display: flex;
-  gap: 2px;
-  height: 10px;
-  margin-top: 4px;
-
-  &__part {
-    flex-basis: 0;
-    min-width: 6px;
-    border-radius: var(--radius-pill);
-  }
-}
-
-.split-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 0;
-    border-top: 1px solid var(--divider);
-
-    &:first-child {
-      border-top: 0;
-    }
-  }
-
-  &__dot {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-  }
-
-  &__label {
-    flex: 1;
-    min-width: 0;
-  }
-
-  strong {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__share {
-    width: 48px;
-    text-align: right;
-    font-size: 13px;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
 // ── Dernières actions : frise ──
 .timeline {
   list-style: none;
@@ -420,7 +606,6 @@
     gap: 12px;
     padding-bottom: 16px;
 
-    // Trait qui relie les avatars
     &:not(:last-child)::before {
       content: '';
       position: absolute;

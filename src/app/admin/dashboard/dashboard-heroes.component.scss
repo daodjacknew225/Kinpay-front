@@ -1,0 +1,212 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+}
+
+// ── Cartes vedettes (dégradés de la maquette) ──
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 168px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(11, 31, 68, 0.14);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+
+  // Halo décoratif en haut à droite
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -60px;
+    right: -50px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(11, 31, 68, 0.2);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  &--blue {
+    background: linear-gradient(135deg, #3b7bff 0%, #1d5bd6 55%, #1747a8 100%);
+  }
+
+  &--violet {
+    background: linear-gradient(135deg, #8b6cf6 0%, #6a4ae0 55%, #5135c2 100%);
+  }
+
+  &--navy {
+    background: linear-gradient(135deg, #24438a 0%, #132d63 55%, #0b1f44 100%);
+  }
+
+  &--teal {
+    background: linear-gradient(135deg, #1fc4a0 0%, #00a383 55%, #00806a 100%);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &__label {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  &__icon {
+    display: inline-flex;
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  // Chiffre en figures proportionnelles (pas tabular-nums à cette taille)
+  &__value {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+
+    small {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: rgba(255, 255, 255, 0.85);
+    }
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--success-text);
+    font-weight: 700;
+
+    &.is-down {
+      color: var(--danger-text);
+    }
+  }
+
+  &__volumes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+
+    span {
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+  }
+
+  // Pastilles qui passent à la ligne si la carte est étroite
+  &__tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+  }
+
+  &__tile {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 12px;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.9);
+
+    strong {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    &.is-alert {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--danger-text);
+
+      strong {
+        color: var(--danger-strong);
+      }
+    }
+  }
+
+  // Illustration « carte » (paiements)
+  &__card-art {
+    position: absolute;
+    z-index: -1;
+    right: -18px;
+    bottom: -22px;
+    width: 120px;
+    height: 78px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+    transform: rotate(-14deg);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 18px;
+      width: 22px;
+      height: 16px;
+      border-radius: 4px;
+      background: rgba(255, 220, 140, 0.55);
+    }
+  }
+
+  // Illustration « ondes NFC »
+  &__waves {
+    position: absolute;
+    z-index: -1;
+    right: 16px;
+    bottom: 14px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 0 0 10px rgba(255, 255, 255, 0.07),
+      0 0 0 20px rgba(255, 255, 255, 0.04);
+  }
+}

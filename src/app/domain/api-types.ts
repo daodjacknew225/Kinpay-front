@@ -69,3 +69,4 @@ export type SubmitKycInput = Schemas['SubmitKycInput'];
 export type DashboardDto = Schemas['Dashboard'];
 export type DashboardKycItemDto = Schemas['DashboardKycItem'];
 export type DashboardSignupDayDto = Schemas['DashboardSignupDay'];
+export type DashboardNfcDto = Schemas['DashboardNfc'];
