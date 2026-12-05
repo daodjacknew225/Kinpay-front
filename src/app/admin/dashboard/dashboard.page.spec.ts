@@ -179,22 +179,14 @@ describe('DashboardPage', () => {
   it('cartes vedettes : clients, validation KYC, paiements NFC, puces ; chacune mène à son écran', async () => {
     const { respond, text, hrefs } = await setup();
     await respond(dashboard());
-    expect(text('.hero__value')).toEqual([
-      '1 248',
-      '17 en attente',
-      '30 sur 7 jours',
-      '64 actives',
-    ]);
-    expect(text('.hero__foot')).toEqual([
-      '+36 sur 7 jours',
-      "+25 % vs 7 jours d'avant",
-      '+4 enregistrées sur 7 jours',
+    // Chiffre et pastille d'évolution sur la même ligne, détail dessous
+    expect(text('.hero__line')).toEqual(['1 248 +36', '17 en attente', '30 +25 %', '64 +4']);
+    expect(text('.hero__foot').map((v) => v.replace(/\s/g, ' '))).toEqual([
+      'Nouveaux sur 7 jours',
+      '1 250 000 FC · 310,5 $',
+      'Puces actives',
     ]);
     expect(text('.hero__tile')).toEqual(['3 en retard', '2 à compléter', '11 validés 7 j']);
-    expect(text('.hero__volumes span').map((v) => v.replace(/\s/g, ' '))).toEqual([
-      '1 250 000 FC',
-      '310,5 $',
-    ]);
     expect(hrefs('.hero')).toEqual([
       '/admin/comptes?type=clients',
       '/admin/kyc',
@@ -209,15 +201,14 @@ describe('DashboardPage', () => {
     await respond(
       dashboard({ nfc: { ...base, payments: { count: 12, previousCount: 16, volumes: [] } } }),
     );
-    expect(text('.hero__foot')[1]).toBe("−25 % vs 7 jours d'avant");
-    expect(el.querySelector('.hero__chip.is-down')).not.toBeNull();
-    expect(el.querySelector('.hero__volumes')).toBeNull();
+    expect(el.querySelector('.hero__chip.is-down')?.textContent).toBe('−25 %');
+    expect(text('.hero__foot')[1]).toBe("Réussis sur 7 jours, vs 7 jours d'avant");
   });
 
   it('actions rapides : seulement celles que le rôle permet', async () => {
     const { respond, text, hrefs } = await setup();
     await respond(dashboard());
-    expect(text('.quick__text strong')).toEqual([
+    expect(text('.quick__label')).toEqual([
       'Ajouter un client',
       'Créer un marchand',
       'Enregistrer une puce',
@@ -237,7 +228,7 @@ describe('DashboardPage', () => {
   it('actions rapides en lecture seule : ni création ni enregistrement', async () => {
     const { respond, text } = await setup(VIEW);
     await respond(dashboard());
-    expect(text('.quick__text strong')).toEqual([
+    expect(text('.quick__label')).toEqual([
       'Gérer les puces NFC',
       'Valider les dossiers',
       "Journal d'audit",
@@ -345,13 +336,14 @@ describe('DashboardPage', () => {
       'Paiements NFC (7 j)',
       'Dossiers KYC en attente',
     ]);
-    expect(text('.summary__value')).toEqual([
-      '1 248 +36 sur 7 jours',
-      '40 30 actifs',
-      '87 5 en activation',
-      '64 +4 sur 7 jours',
-      '30 réussis',
-      '17 3 en retard',
+    expect(text('.summary__value')).toEqual(['1 248', '40', '87', '64', '30', '17']);
+    expect(text('.summary__note')).toEqual([
+      '+36 sur 7 jours',
+      '30 actifs',
+      '5 en activation',
+      '+4 sur 7 jours',
+      'paiements réussis',
+      '3 en retard',
     ]);
     expect(hrefs('.summary__row')).toEqual([
       '/admin/comptes?type=clients',
@@ -433,8 +425,9 @@ describe('DashboardPage', () => {
     expect(text('.hero__foot')).toEqual([
       'Aucun nouveau sur 7 jours',
       'Aucun paiement sur 14 jours',
-      'Aucune nouvelle sur 7 jours',
+      'Puces actives',
     ]);
+    expect(el.querySelector('.hero__chip')).toBeNull();
     expect(el.querySelector('.dash__bell')?.getAttribute('aria-label')).toBe(
       'Aucun dossier KYC en retard',
     );

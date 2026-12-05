@@ -46,32 +46,31 @@
       <kp-dashboard-heroes class="dash__heroes" [data]="d" />
     }
 
-    <!-- Actions rapides -->
+    <!-- Raccourcis : une rangée de tuiles (maquette), seulement ceux que le rôle permet -->
     @if (actions().length) {
-      <section class="card" aria-labelledby="dash-actions">
-        <h2 class="card__title" id="dash-actions">Actions rapides</h2>
+      <section aria-labelledby="dash-actions">
+        <h2 class="visually-hidden" id="dash-actions">Actions rapides</h2>
         <div class="quick">
           @for (a of actions(); track a.key) {
             @if (a.link) {
-              <a class="quick__item" [routerLink]="a.link" [queryParams]="a.query ?? null">
+              <a
+                class="quick__item"
+                [routerLink]="a.link"
+                [queryParams]="a.query ?? null"
+                [title]="a.hint"
+              >
                 <span class="quick__icon tone--{{ a.tone }}"
-                  ><kp-icon [name]="a.icon" [size]="20"
+                  ><kp-icon [name]="a.icon" [size]="22"
                 /></span>
-                <span class="quick__text"
-                  ><strong>{{ a.label }}</strong
-                  ><span>{{ a.hint }}</span></span
-                >
+                <span class="quick__label">{{ a.label }}</span>
               </a>
             } @else {
-              <button type="button" class="quick__item" (click)="a.run?.()">
+              <button type="button" class="quick__item" [title]="a.hint" (click)="a.run?.()">
                 <span class="quick__icon tone--{{ a.tone }}"
-                  ><kp-icon [name]="a.icon" [size]="20" /><span class="quick__plus"
+                  ><kp-icon [name]="a.icon" [size]="22" /><span class="quick__plus"
                     ><kp-icon name="plus" [size]="10" [stroke]="3" /></span
                 ></span>
-                <span class="quick__text"
-                  ><strong>{{ a.label }}</strong
-                  ><span>{{ a.hint }}</span></span
-                >
+                <span class="quick__label">{{ a.label }}</span>
               </button>
             }
           }
@@ -79,85 +78,109 @@
       </section>
     }
 
-    <!-- Évolution + répartition -->
-    @if (d.accounts; as a) {
-      <div class="dash__row">
-        <section class="card dash__main" aria-labelledby="dash-trend">
-          <div class="card__head">
-            <div class="dash__title">
-              <h2 class="card__title" id="dash-trend">Évolution des comptes</h2>
-              <span class="card__subtitle"
-                >Clients, agents et marchands ·
-                {{ plural(trendAdded(), 'nouveau compte', 'nouveaux comptes') }} sur
-                {{ range() }} jours</span
-              >
-            </div>
-            <div class="segmented" role="group" aria-label="Période">
-              @for (r of [7, 30]; track r) {
-                <button
-                  type="button"
-                  class="segmented__item"
-                  [class.is-selected]="range() === r"
-                  [attr.aria-pressed]="range() === r"
-                  (click)="range.set($any(r))"
+    <!-- Évolution, répartition, résumé : trois colonnes (maquette) -->
+    @if (d.accounts || summary().length) {
+      <div class="dash__trio">
+        @if (d.accounts; as a) {
+          <section class="card dash__trend" aria-labelledby="dash-trend">
+            <div class="card__head">
+              <div class="dash__title">
+                <h2 class="card__title" id="dash-trend">Évolution des comptes</h2>
+                <span class="card__subtitle"
+                  >Clients, agents et marchands ·
+                  {{ plural(trendAdded(), 'nouveau compte', 'nouveaux comptes') }} sur
+                  {{ range() }} jours</span
                 >
-                  {{ r }} jours
-                </button>
-              }
-            </div>
-          </div>
-          <kp-accounts-trend-chart [points]="trend()" />
-        </section>
-
-        <section class="card dash__side" aria-labelledby="dash-status">
-          <div class="dash__title">
-            <h2 class="card__title" id="dash-status">Répartition des clients</h2>
-            <span class="card__subtitle">Par statut KYC</span>
-          </div>
-          @if (a.clients.total) {
-            <div class="split__total">
-              <strong>{{ formatNumber(a.clients.total) }}</strong> clients
-            </div>
-            <div class="split" role="img" [attr.aria-label]="splitLabel()">
-              @for (p of statusParts(); track p.key) {
-                @if (p.count) {
-                  <span
-                    class="split__part"
-                    [style.flex-grow]="p.count"
-                    [style.background]="p.color"
+              </div>
+              <div class="segmented" role="group" aria-label="Période">
+                @for (r of [7, 30]; track r) {
+                  <button
+                    type="button"
+                    class="segmented__item"
+                    [class.is-selected]="range() === r"
+                    [attr.aria-pressed]="range() === r"
+                    (click)="range.set($any(r))"
                   >
-                    @if (p.share >= 12) {
-                      <span class="split__pct">{{ p.percent }}</span>
-                    }
-                  </span>
+                    {{ r }} jours
+                  </button>
                 }
-              }
+              </div>
             </div>
-            <ul class="split-list">
-              @for (p of statusParts(); track p.key) {
+            <kp-accounts-trend-chart [points]="trend()" />
+          </section>
+
+          <section class="card dash__col" aria-labelledby="dash-status">
+            <div class="dash__title">
+              <h2 class="card__title" id="dash-status">Répartition des clients</h2>
+              <span class="card__subtitle">Par statut KYC</span>
+            </div>
+            @if (a.clients.total) {
+              <div class="split__total">
+                <strong>{{ formatNumber(a.clients.total) }}</strong> clients
+              </div>
+              <div class="split" role="img" [attr.aria-label]="splitLabel()">
+                @for (p of statusParts(); track p.key) {
+                  @if (p.count) {
+                    <span
+                      class="split__part"
+                      [style.flex-grow]="p.count"
+                      [style.background]="p.color"
+                    >
+                      @if (p.share >= 20) {
+                        <span class="split__pct">{{ p.percent }}</span>
+                      }
+                    </span>
+                  }
+                }
+              </div>
+              <ul class="split-list">
+                @for (p of statusParts(); track p.key) {
+                  <li>
+                    <span class="split-list__dot" [style.background]="p.color"></span>
+                    <span class="split-list__label">{{ p.label }}</span>
+                    <strong>{{ formatNumber(p.count) }}</strong>
+                    <span class="split-list__share">{{ p.percent }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="dash__empty">Aucun client pour l'instant.</p>
+            }
+            <a
+              class="dash__more dash__foot"
+              routerLink="/admin/comptes"
+              [queryParams]="{ type: typeSlugs.CLIENT }"
+              >Voir les clients <kp-icon name="arrow-right" [size]="14"
+            /></a>
+          </section>
+        }
+        @if (summary().length) {
+          <section class="card dash__col" aria-labelledby="dash-summary">
+            <h2 class="card__title" id="dash-summary">Résumé</h2>
+            <ul class="summary">
+              @for (r of summary(); track r.key) {
                 <li>
-                  <span class="split-list__dot" [style.background]="p.color"></span>
-                  <span class="split-list__label">{{ p.label }}</span>
-                  <strong>{{ formatNumber(p.count) }}</strong>
-                  <span class="split-list__share">{{ p.percent }}</span>
+                  <a class="summary__row" [routerLink]="r.link" [queryParams]="r.query ?? null">
+                    <span class="summary__icon tone--{{ r.tone }}"
+                      ><kp-icon [name]="r.icon" [size]="18"
+                    /></span>
+                    <span class="summary__text"
+                      ><span class="summary__label">{{ r.label }}</span
+                      ><span class="summary__note">{{ r.note }}</span></span
+                    >
+                    <strong class="summary__value">{{ formatNumber(r.value) }}</strong>
+                    <kp-icon name="chevron-right" [size]="16" class="summary__chevron" />
+                  </a>
                 </li>
               }
             </ul>
-          } @else {
-            <p class="dash__empty">Aucun client pour l'instant.</p>
-          }
-          <a
-            class="dash__more dash__foot"
-            routerLink="/admin/comptes"
-            [queryParams]="{ type: typeSlugs.CLIENT }"
-            >Voir les clients <kp-icon name="arrow-right" [size]="14"
-          /></a>
-        </section>
+          </section>
+        }
       </div>
     }
 
-    <!-- Derniers paiements NFC + résumé -->
-    @if (d.nfc || summary().length) {
+    <!-- Derniers paiements NFC + file KYC -->
+    @if (d.nfc || d.kyc) {
       <div class="dash__row">
         @if (d.nfc; as n) {
           <section class="card dash__main" aria-labelledby="dash-payments">
@@ -212,36 +235,8 @@
             }
           </section>
         }
-        @if (summary().length) {
-          <section class="card dash__side" aria-labelledby="dash-summary">
-            <h2 class="card__title" id="dash-summary">Résumé</h2>
-            <ul class="summary">
-              @for (r of summary(); track r.key) {
-                <li>
-                  <a class="summary__row" [routerLink]="r.link" [queryParams]="r.query ?? null">
-                    <span class="summary__icon tone--{{ r.tone }}"
-                      ><kp-icon [name]="r.icon" [size]="18"
-                    /></span>
-                    <span class="summary__label">{{ r.label }}</span>
-                    <span class="summary__value"
-                      ><strong>{{ formatNumber(r.value) }}</strong
-                      ><span>{{ r.note }}</span></span
-                    >
-                    <kp-icon name="chevron-right" [size]="16" class="summary__chevron" />
-                  </a>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      </div>
-    }
-
-    <!-- File KYC + dernières actions -->
-    @if (d.kyc || d.recentActivity) {
-      <div class="dash__row">
         @if (d.kyc; as k) {
-          <section class="card dash__main" aria-labelledby="dash-kyc">
+          <section class="card dash__side" aria-labelledby="dash-kyc">
             <div class="card__head">
               <div class="dash__title">
                 <h2 class="card__title" id="dash-kyc">Dossiers KYC à traiter</h2>
@@ -285,42 +280,39 @@
             }
           </section>
         }
-        @if (d.recentActivity; as logs) {
-          <section class="card dash__side" aria-labelledby="dash-audit">
-            <div class="card__head">
-              <h2 class="card__title" id="dash-audit">Dernières actions</h2>
-              <a class="dash__more" routerLink="/admin/audit"
-                >Journal <kp-icon name="arrow-right" [size]="14"
-              /></a>
-            </div>
-            @if (logs.length) {
-              <ol class="timeline">
-                @for (log of logs; track log.id) {
-                  <li class="timeline__item">
-                    <kp-avatar
-                      [src]="log.adminPhotoUrl"
-                      [name]="log.adminName ?? '?'"
-                      [size]="30"
-                    />
-                    <span class="timeline__body">
-                      <span class="timeline__text"
-                        ><strong>{{ log.adminName ?? 'Inconnu' }}</strong> ·
-                        {{ log.actionLabel }}</span
-                      >
-                      @if (log.targetLabel) {
-                        <span class="timeline__target">{{ log.targetLabel }}</span>
-                      }
-                    </span>
-                    <span class="timeline__time">{{ when(log) }}</span>
-                  </li>
-                }
-              </ol>
-            } @else {
-              <p class="dash__empty">Aucune action pour l'instant.</p>
-            }
-          </section>
-        }
       </div>
+    }
+
+    <!-- Dernières actions -->
+    @if (d.recentActivity; as logs) {
+      <section class="card" aria-labelledby="dash-audit">
+        <div class="card__head">
+          <h2 class="card__title" id="dash-audit">Dernières actions</h2>
+          <a class="dash__more" routerLink="/admin/audit"
+            >Journal <kp-icon name="arrow-right" [size]="14"
+          /></a>
+        </div>
+        @if (logs.length) {
+          <ol class="timeline">
+            @for (log of logs; track log.id) {
+              <li class="timeline__item">
+                <kp-avatar [src]="log.adminPhotoUrl" [name]="log.adminName ?? '?'" [size]="30" />
+                <span class="timeline__body">
+                  <span class="timeline__text"
+                    ><strong>{{ log.adminName ?? 'Inconnu' }}</strong> · {{ log.actionLabel }}</span
+                  >
+                  @if (log.targetLabel) {
+                    <span class="timeline__target">{{ log.targetLabel }}</span>
+                  }
+                </span>
+                <span class="timeline__time">{{ when(log) }}</span>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="dash__empty">Aucune action pour l'instant.</p>
+        }
+      </section>
     }
 
     <section class="dash__phase2" aria-labelledby="dash-phase2">

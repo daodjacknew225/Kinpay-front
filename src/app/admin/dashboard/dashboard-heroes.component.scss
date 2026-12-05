@@ -1,7 +1,22 @@
 :host {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 18px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+// Toutes les cartes sur une ligne (maquette) ; deux par ligne si la zone est étroite, une sur téléphone
+@container dash (max-width: 860px) {
+  :host {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container dash (max-width: 480px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 // ── Cartes vedettes (dégradés de la maquette) ──
@@ -12,8 +27,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-height: 168px;
-  padding: 20px 22px;
+  min-height: 132px;
+  padding: 16px 18px;
   border-radius: 16px;
   color: #fff;
   text-decoration: none;
@@ -64,43 +79,48 @@
   &__head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
   }
 
   &__label {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.92);
+    color: #fff;
   }
 
   &__icon {
+    flex: none;
     display: inline-flex;
-    padding: 8px;
+    padding: 7px;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.18);
   }
 
-  // Chiffre en figures proportionnelles (pas tabular-nums à cette taille)
-  &__value {
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-
-    small {
-      font-size: 14px;
-      font-weight: 500;
-      letter-spacing: 0;
-      color: rgba(255, 255, 255, 0.85);
-    }
-  }
-
-  &__foot {
+  // Chiffre et pastille d'évolution sur la même ligne
+  &__line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: 6px 10px;
+  }
+
+  // Chiffre en figures proportionnelles (pas tabular-nums à cette taille)
+  &__value {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  &__unit {
+    align-self: flex-end;
+    padding-bottom: 3px;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  &__foot {
     font-size: 13px;
     color: rgba(255, 255, 255, 0.88);
   }
@@ -109,7 +129,8 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 2px 9px;
+    padding: 2px 8px;
+    font-size: 12px;
     border-radius: var(--radius-pill);
     background: rgba(255, 255, 255, 0.95);
     color: var(--success-text);
@@ -120,35 +141,18 @@
     }
   }
 
-  &__volumes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: auto;
-
-    span {
-      padding: 3px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.14);
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-  }
-
   // Pastilles qui passent à la ligne si la carte est étroite
   &__tiles {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: auto;
+    gap: 5px;
   }
 
   &__tile {
     display: inline-flex;
     align-items: baseline;
     gap: 5px;
-    padding: 4px 10px;
+    padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: rgba(255, 255, 255, 0.16);
     font-size: 12px;
@@ -156,7 +160,7 @@
     color: rgba(255, 255, 255, 0.9);
 
     strong {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: #fff;
     }

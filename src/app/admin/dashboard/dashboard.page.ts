@@ -305,7 +305,7 @@ export class DashboardPage {
           key: 'payments',
           label: 'Paiements NFC (7 j)',
           value: d.nfc.payments.count,
-          note: 'réussis',
+          note: 'paiements réussis',
           icon: 'coins',
           tone: 'blue',
           link: '/admin/nfc',
