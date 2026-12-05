@@ -2,16 +2,17 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, formatPhone, normalizePhone } from '../../domain';
+import { formatPhone, normalizePhone } from '../../domain';
 import type { AccountType, CreateAccountInput } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { ACCOUNT_SCREENS } from './account-display';
 
 export interface CreateAccountData {
-  /** Type présélectionné : celui de l'onglet ouvert. */
+  /** Type du compte créé : celui de l'écran (Comptes clients, Agents ou Marchands). */
   type: AccountType;
 }
 
@@ -19,7 +20,8 @@ const PHONE_PATTERN = /^\+243[89]\d{8}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Fenêtre « Créer un compte » : niveau KYC 0, compte actif ;
+ * Fenêtre « Créer un client / un agent / un marchand » (type fixé par l'écran d'où elle s'ouvre) :
+ * niveau KYC 0, compte actif ;
  * le titulaire choisit son code PIN à sa première connexion à l'application.
  */
 @Component({
@@ -30,22 +32,10 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     <form class="dialog-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <kp-dialog-shell
         titleId="create-account-title"
-        title="Créer un compte"
+        [title]="title"
         subtitle="Le compte démarre au niveau KYC 0. Le titulaire choisira son code PIN à sa première connexion à l'application."
         icon="user-plus"
       >
-        <fieldset class="ca__types">
-          <legend class="field__label">Type de compte</legend>
-          <div class="segmented" role="radiogroup" aria-label="Type de compte">
-            @for (t of types; track t) {
-              <label class="segmented__item" [class.is-selected]="type() === t">
-                <input type="radio" class="visually-hidden" formControlName="type" [value]="t" />
-                {{ typeLabels[t] }}
-              </label>
-            }
-          </div>
-        </fieldset>
-
         @if (type() === 'MERCHANT') {
           <div class="field">
             <label for="ca-business" class="field__label">Raison sociale</label>
@@ -192,51 +182,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     </form>
   `,
   styles: `
-    .ca__types {
-      margin: 0;
-      padding: 0;
-      border: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
     .ca__birth {
       max-width: 240px;
-    }
-    .segmented {
-      display: flex;
-      gap: 4px;
-      padding: 4px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
-    .segmented__item {
-      flex: 1 1 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 36px;
-      border-radius: 7px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-      transition:
-        background-color 0.15s,
-        color 0.15s;
-    }
-    .segmented__item:hover:not(.is-selected) {
-      color: var(--text);
-    }
-    .segmented__item.is-selected {
-      background: linear-gradient(135deg, #2c6ae6 0%, var(--primary) 100%);
-      color: #fff;
-      box-shadow: 0 1px 3px rgba(11, 31, 68, 0.2);
-    }
-    .segmented__item:has(:focus-visible) {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
     }
   `,
 })
@@ -246,8 +193,8 @@ export class CreateAccountDialog {
   private readonly api = inject(AdminApi);
   private readonly snackbar = inject(SnackbarService);
 
-  readonly types = ACCOUNT_TYPES;
-  readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  /** « Créer un client », « Créer un agent », « Créer un marchand » : le type vient de l'écran. */
+  readonly title = ACCOUNT_SCREENS[this.data.type].create;
   readonly today = new Date().toISOString().slice(0, 10);
 
   readonly form = inject(NonNullableFormBuilder).group({

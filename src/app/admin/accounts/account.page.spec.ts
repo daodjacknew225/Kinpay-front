@@ -119,7 +119,7 @@ describe('AccountPage', () => {
     await settle();
 
     expect(el.querySelector('nav[aria-label="Fil d\'Ariane"]')?.textContent).toMatch(
-      /Comptes\s*\/\s*Clients\s*\/\s*Jonathan Kasongo/,
+      /^Comptes clients\s*\/\s*Jonathan Kasongo$/,
     );
     expect(el.querySelector('h1')?.textContent).toContain('Jonathan Kasongo');
     const badges = [...el.querySelectorAll('.profile__badges kp-badge')].map((b) =>

@@ -8,7 +8,6 @@ import {
   ACCOUNT_PHOTO_TYPES,
   ACCOUNT_STATUS_LABELS,
   ACCOUNT_TYPE_LABELS,
-  ACCOUNT_TYPE_PLURAL_LABELS,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -46,7 +45,12 @@ import { RegisterChipDialog } from '../nfc/register-chip.dialog';
 import type { RegisterChipData } from '../nfc/register-chip.dialog';
 import { AccountActionDialog } from './account-action.dialog';
 import type { AccountAction, AccountActionData } from './account-action.dialog';
-import { ACCOUNT_TYPE_SLUGS, accountStatusVariant, kycBadge } from './account-display';
+import {
+  ACCOUNT_SCREENS,
+  ACCOUNT_TYPE_SLUGS,
+  accountStatusVariant,
+  kycBadge,
+} from './account-display';
 
 type LimitKey = 'perTransaction' | 'perDay' | 'maxBalance';
 const MAX_NOTE = 2000;
@@ -79,7 +83,7 @@ export class AccountPage {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   readonly typeLabels = ACCOUNT_TYPE_LABELS;
-  readonly typePluralLabels = ACCOUNT_TYPE_PLURAL_LABELS;
+  readonly screens = ACCOUNT_SCREENS;
   readonly statusLabels = ACCOUNT_STATUS_LABELS;
   readonly statusVariant = accountStatusVariant;
   readonly formatDate = formatDate;

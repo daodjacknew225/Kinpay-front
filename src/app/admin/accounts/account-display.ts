@@ -1,12 +1,44 @@
 import { ACCOUNT_TYPES } from '../../domain';
 import type { AccountStatus, AccountType } from '../../domain';
 import type { BadgeVariant } from '../../shared/ui/badge.component';
+import type { IconName } from '../../shared/ui/icon.component';
 
-/** Onglet dans l'adresse : /admin/comptes?type=agents */
+/** Écran de la liste dans l'adresse : /admin/comptes?type=agents */
 export const ACCOUNT_TYPE_SLUGS: Record<AccountType, string> = {
   CLIENT: 'clients',
   AGENT: 'agents',
   MERCHANT: 'marchands',
+};
+
+/**
+ * Un écran par type de compte (entrées « Comptes clients », « Agents », « Marchands » du menu) :
+ * chacun ne gère que ses comptes.
+ */
+export const ACCOUNT_SCREENS: Record<
+  AccountType,
+  { title: string; subtitle: string; icon: IconName; noun: string; create: string }
+> = {
+  CLIENT: {
+    title: 'Comptes clients',
+    subtitle: 'Gestion des comptes clients',
+    icon: 'users',
+    noun: 'client',
+    create: 'Créer un client',
+  },
+  AGENT: {
+    title: 'Agents',
+    subtitle: 'Gestion des comptes agents',
+    icon: 'user-cog',
+    noun: 'agent',
+    create: 'Créer un agent',
+  },
+  MERCHANT: {
+    title: 'Marchands',
+    subtitle: 'Gestion des comptes marchands',
+    icon: 'store',
+    noun: 'marchand',
+    create: 'Créer un marchand',
+  },
 };
 
 export function accountTypeFromSlug(slug: string | null): AccountType {

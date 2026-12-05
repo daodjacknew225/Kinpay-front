@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import type { AccountListItemDto, AccountListResponse, PermissionKey } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe } from '../../testing/fixtures';
@@ -41,6 +41,7 @@ async function setup(
   queryParams: Record<string, string> = {},
 ) {
   const open = vi.fn();
+  const params = new BehaviorSubject(convertToParamMap(queryParams));
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -48,7 +49,7 @@ async function setup(
       provideHttpClientTesting(),
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        useValue: { queryParamMap: params },
       },
       { provide: Dialog, useValue: { open } },
     ],
@@ -63,14 +64,14 @@ async function setup(
     await fixture.whenStable();
   };
   await fixture.whenStable();
-  return { fixture, http, el, settle, open, navigate };
+  return { fixture, http, el, settle, open, navigate, params };
 }
 
 const isList = (type: string) => (r: { url: string; params: { get(k: string): string | null } }) =>
   r.url === '/api/admin/accounts' && r.params.get('type') === type;
 
 describe('AccountsPage', () => {
-  it('affiche les onglets avec compteurs et le tableau de la maquette', async () => {
+  it('Comptes clients : uniquement les clients, sans onglets ; tableau de la maquette', async () => {
     const { http, el, settle } = await setup();
     http.expectOne(isList('CLIENT')).flush(
       page(
@@ -91,13 +92,11 @@ describe('AccountsPage', () => {
     );
     await settle();
 
-    const tabs = [...el.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Clients 1 248',
-      'Agents 42',
-      'Marchands 87',
-    ]);
-    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(el.querySelector('[role="tab"]')).toBeNull();
+    expect(el.querySelector('.page-header__title')?.textContent?.trim()).toBe('Comptes clients');
+    expect(el.querySelector('.page-header__subtitle')?.textContent).toBe(
+      'Gestion des comptes clients',
+    );
 
     const rows = [...el.querySelectorAll('tbody tr')];
     expect(rows[0]!.textContent).toContain('Jonathan Kasongo');
@@ -119,41 +118,45 @@ describe('AccountsPage', () => {
     expect(links[0]!.textContent?.trim()).toBe('Voir la fiche');
     expect(links[0]!.getAttribute('href')).toBe('/admin/comptes/a1');
     expect(el.querySelector('.pager')?.textContent).toMatch(/1 à 3 sur 1\s248 clients/);
-    expect(el.textContent).toContain('+ Créer un compte');
+    expect(el.textContent).toContain('+ Créer un client');
     http.verify();
   });
 
-  it('ouvre l’onglet de l’adresse, change d’onglet et applique les filtres', async () => {
-    const { http, el, settle, navigate } = await setup(undefined, { type: 'agents' });
+  it('Agents puis Marchands (menu) : chaque écran ne montre que son type, filtres remis à zéro', async () => {
+    const { http, el, settle, params } = await setup(undefined, { type: 'agents' });
     http.expectOne(isList('AGENT')).flush(page([]));
     await settle();
-    expect(el.querySelector('[aria-selected="true"]')?.textContent).toContain('Agents');
-
-    el.querySelector<HTMLButtonElement>('#tab-MERCHANT')!.click();
-    await settle();
-    http.expectOne(isList('MERCHANT')).flush(page([]));
-    expect(navigate).toHaveBeenCalledWith([], {
-      queryParams: { type: 'marchands' },
-      replaceUrl: true,
-    });
+    expect(el.querySelector('.page-header__title')?.textContent?.trim()).toBe('Agents');
+    expect(el.textContent).toContain('+ Créer un agent');
+    expect(el.textContent).toContain("Aucun agent pour l'instant.");
 
     const status = el.querySelector<HTMLSelectElement>('#acc-status')!;
     status.value = 'BLOCKED';
     status.dispatchEvent(new Event('change'));
     await settle();
-    const req = http.expectOne(isList('MERCHANT'));
+    const req = http.expectOne(isList('AGENT'));
     expect(req.request.params.get('status')).toBe('BLOCKED');
     req.flush(page([]));
     await settle();
-    expect(el.textContent).toContain('Aucun compte pour ces filtres.');
+    expect(el.textContent).toContain('Aucun agent pour ces filtres.');
+
+    params.next(convertToParamMap({ type: 'marchands' }));
+    await settle();
+    const next = http.expectOne(isList('MERCHANT'));
+    expect(next.request.params.get('status')).toBeNull();
+    next.flush(page([item({ type: 'MERCHANT', displayName: 'Boutique Mama' })], { total: 1 }));
+    await settle();
+    expect(el.querySelector('.page-header__title')?.textContent?.trim()).toBe('Marchands');
+    expect(el.textContent).toContain('+ Créer un marchand');
+    expect(el.querySelector('.pager')?.textContent).toContain('1 à 1 sur 1 marchand');
     http.verify();
   });
 
-  it('lecture seule : pas de bouton « Créer un compte »', async () => {
+  it('lecture seule : pas de bouton « Créer un client »', async () => {
     const { http, el, settle } = await setup(['ACCOUNTS:VIEW']);
     http.expectOne(isList('CLIENT')).flush(page([item()]));
     await settle();
-    expect(el.textContent).not.toContain('Créer un compte');
+    expect(el.textContent).not.toContain('Créer un client');
     expect(el.textContent).toContain('Exporter (CSV)');
   });
 
@@ -163,7 +166,7 @@ describe('AccountsPage', () => {
     await settle();
     open.mockReturnValue({ closed: of('new-id') });
     [...el.querySelectorAll<HTMLButtonElement>('kp-page-header button')]
-      .find((b) => b.textContent?.includes('Créer un compte'))!
+      .find((b) => b.textContent?.includes('Créer un client'))!
       .click();
     await settle();
     expect(open.mock.calls[0]![1].data).toEqual({ type: 'CLIENT' });

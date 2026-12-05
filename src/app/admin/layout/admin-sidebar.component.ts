@@ -25,7 +25,7 @@ export class AdminSidebarComponent {
   private readonly store = inject(AuthStore);
   private readonly router = inject(Router);
 
-  /** Adresse courante (pour la surbrillance, onglet de l'écran Comptes compris). */
+  /** Adresse courante (pour la surbrillance, écrans Comptes clients, Agents et Marchands compris). */
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),

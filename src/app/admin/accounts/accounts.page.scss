@@ -1,12 +1,6 @@
 .accounts {
   gap: 20px;
 
-  &__panel {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
   .filters > .accounts__search {
     flex: 2 1 260px;
   }

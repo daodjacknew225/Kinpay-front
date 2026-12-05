@@ -1,4 +1,4 @@
-<kp-page-header icon="users" title="Comptes" subtitle="Clients, agents et marchands">
+<kp-page-header [icon]="screen().icon" [title]="screen().title" [subtitle]="screen().subtitle">
   <button
     type="button"
     class="btn btn--secondary"
@@ -12,195 +12,168 @@
     {{ exporting() ? 'Export…' : 'Exporter (CSV)' }}
   </button>
   @if (canEdit()) {
-    <button type="button" class="btn btn--primary" (click)="create()">+ Créer un compte</button>
+    <button type="button" class="btn btn--primary" (click)="create()">
+      + {{ screen().create }}
+    </button>
   }
 </kp-page-header>
 
 <div class="page-body page-body--compact accounts">
-  <div class="tabs" role="tablist" aria-label="Type de compte">
-    @for (t of types; track t; let i = $index) {
-      <button
-        type="button"
-        role="tab"
-        class="tabs__tab"
-        [id]="'tab-' + t"
-        [class.is-selected]="type() === t"
-        [attr.aria-selected]="type() === t"
-        [attr.tabindex]="type() === t ? 0 : -1"
-        aria-controls="accounts-panel"
-        (click)="selectType(t)"
-        (keydown)="onTabKey($event, i)"
+  <div class="filters" role="search" [attr.aria-label]="'Filtrer les ' + screen().noun + 's'">
+    <div class="field accounts__search">
+      <label for="acc-q" class="field__label">Rechercher</label>
+      <input
+        id="acc-q"
+        type="search"
+        class="input"
+        placeholder="Nom, téléphone, e-mail…"
+        autocomplete="off"
+        [ngModel]="q()"
+        (ngModelChange)="onSearch($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="acc-status" class="field__label">Statut</label>
+      <select
+        id="acc-status"
+        class="select"
+        [ngModel]="status()"
+        (ngModelChange)="status.set($event); applyFilters()"
       >
-        {{ typeLabels[t] }}
-        <span class="tabs__count">{{ formatNumber(data()?.counts?.[t] ?? 0) }}</span>
-      </button>
-    }
+        <option value="">Tous</option>
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ statusLabels[s] }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="acc-kyc" class="field__label">Niveau KYC</label>
+      <select
+        id="acc-kyc"
+        class="select"
+        [ngModel]="kycLevel()"
+        (ngModelChange)="kycLevel.set($event); applyFilters()"
+      >
+        <option value="">Tous</option>
+        @for (l of levels; track l) {
+          <option [value]="'' + l">Niveau {{ l }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="acc-since" class="field__label">Inscrit depuis</label>
+      <select
+        id="acc-since"
+        class="select"
+        [ngModel]="since()"
+        (ngModelChange)="since.set($event); applyFilters()"
+      >
+        <option value="">Toujours</option>
+        <option value="7">7 jours</option>
+        <option value="30">30 jours</option>
+      </select>
+    </div>
   </div>
 
-  <div
-    id="accounts-panel"
-    class="accounts__panel"
-    role="tabpanel"
-    [attr.aria-labelledby]="'tab-' + type()"
-  >
-    <div class="filters" role="search" aria-label="Filtrer les comptes">
-      <div class="field accounts__search">
-        <label for="acc-q" class="field__label">Rechercher</label>
-        <input
-          id="acc-q"
-          type="search"
-          class="input"
-          placeholder="Nom, téléphone, e-mail…"
-          autocomplete="off"
-          [ngModel]="q()"
-          (ngModelChange)="onSearch($event)"
-        />
-      </div>
-      <div class="field">
-        <label for="acc-status" class="field__label">Statut</label>
-        <select
-          id="acc-status"
-          class="select"
-          [ngModel]="status()"
-          (ngModelChange)="status.set($event); applyFilters()"
-        >
-          <option value="">Tous</option>
-          @for (s of statuses; track s) {
-            <option [value]="s">{{ statusLabels[s] }}</option>
-          }
-        </select>
-      </div>
-      <div class="field">
-        <label for="acc-kyc" class="field__label">Niveau KYC</label>
-        <select
-          id="acc-kyc"
-          class="select"
-          [ngModel]="kycLevel()"
-          (ngModelChange)="kycLevel.set($event); applyFilters()"
-        >
-          <option value="">Tous</option>
-          @for (l of levels; track l) {
-            <option [value]="'' + l">Niveau {{ l }}</option>
-          }
-        </select>
-      </div>
-      <div class="field">
-        <label for="acc-since" class="field__label">Inscrit depuis</label>
-        <select
-          id="acc-since"
-          class="select"
-          [ngModel]="since()"
-          (ngModelChange)="since.set($event); applyFilters()"
-        >
-          <option value="">Toujours</option>
-          <option value="7">7 jours</option>
-          <option value="30">30 jours</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="table-frame table-frame--stack">
-      <table class="table table--stack accounts__table" [attr.aria-busy]="loading()">
-        <caption class="visually-hidden">
-          {{
-            typeLabels[type()]
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Titulaire</th>
-            <th scope="col">Téléphone</th>
-            <th scope="col">Niveau KYC</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Inscrit le</th>
-            <th scope="col" class="actions">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (a of data()?.items ?? []; track a.id) {
-            @let kyc = kycBadge(a);
-            <tr class="accounts__row row--link">
-              <td>
-                <div class="accounts__holder">
-                  <kp-avatar [src]="a.photoUrl" [name]="a.displayName" [size]="40" />
-                  <div class="accounts__holder-text">
-                    <strong class="accounts__name">{{ a.displayName }}</strong>
-                    <span class="accounts__email" [class.accounts__email--none]="!a.email">{{
-                      a.email ?? 'Sans e-mail'
-                    }}</span>
-                  </div>
+  <div class="table-frame table-frame--stack">
+    <table class="table table--stack accounts__table" [attr.aria-busy]="loading()">
+      <caption class="visually-hidden">
+        {{
+          screen().title
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Titulaire</th>
+          <th scope="col">Téléphone</th>
+          <th scope="col">Niveau KYC</th>
+          <th scope="col">Statut</th>
+          <th scope="col">Inscrit le</th>
+          <th scope="col" class="actions">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of data()?.items ?? []; track a.id) {
+          @let kyc = kycBadge(a);
+          <tr class="accounts__row row--link">
+            <td>
+              <div class="accounts__holder">
+                <kp-avatar [src]="a.photoUrl" [name]="a.displayName" [size]="40" />
+                <div class="accounts__holder-text">
+                  <strong class="accounts__name">{{ a.displayName }}</strong>
+                  <span class="accounts__email" [class.accounts__email--none]="!a.email">{{
+                    a.email ?? 'Sans e-mail'
+                  }}</span>
                 </div>
-              </td>
-              <td class="nowrap tabular" data-label="Téléphone">{{ formatPhone(a.phone) }}</td>
-              <td data-label="Niveau KYC">
-                <kp-badge [variant]="kyc.variant">{{ kyc.label }}</kp-badge>
-              </td>
-              <td data-label="Statut">
-                <kp-badge [variant]="statusVariant(a.status)">{{
-                  statusLabels[a.status]
-                }}</kp-badge>
-              </td>
-              <td class="nowrap" data-label="Inscrit le">{{ formatDate(a.createdAt) }}</td>
-              <td class="actions">
-                <!-- Lien étendu à toute la ligne (voir .row-link::after) -->
-                <a
-                  class="row-link"
-                  [routerLink]="['/admin/comptes', a.id]"
-                  [attr.aria-label]="'Voir la fiche de ' + a.displayName"
-                >
-                  Voir la fiche
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M9 6l6 6-6 6"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                </a>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="table__empty">
-                @if (loading()) {
-                  <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
-                } @else if (filtered()) {
-                  Aucun compte pour ces filtres.
-                  <button type="button" class="link-button" (click)="resetFilters()">
-                    Effacer les filtres
-                  </button>
-                } @else {
-                  Aucun compte pour l'instant.
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+              </div>
+            </td>
+            <td class="nowrap tabular" data-label="Téléphone">{{ formatPhone(a.phone) }}</td>
+            <td data-label="Niveau KYC">
+              <kp-badge [variant]="kyc.variant">{{ kyc.label }}</kp-badge>
+            </td>
+            <td data-label="Statut">
+              <kp-badge [variant]="statusVariant(a.status)">{{ statusLabels[a.status] }}</kp-badge>
+            </td>
+            <td class="nowrap" data-label="Inscrit le">{{ formatDate(a.createdAt) }}</td>
+            <td class="actions">
+              <!-- Lien étendu à toute la ligne (voir .row-link::after) -->
+              <a
+                class="row-link"
+                [routerLink]="['/admin/comptes', a.id]"
+                [attr.aria-label]="'Voir la fiche de ' + a.displayName"
+              >
+                Voir la fiche
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M9 6l6 6-6 6"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="table__empty">
+              @if (loading()) {
+                <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
+              } @else if (filtered()) {
+                Aucun {{ screen().noun }} pour ces filtres.
+                <button type="button" class="link-button" (click)="resetFilters()">
+                  Effacer les filtres
+                </button>
+              } @else {
+                Aucun {{ screen().noun }} pour l'instant.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
 
-    <div class="pager">
-      <span aria-live="polite">{{ rangeLabel() }}</span>
-      <div class="pager__buttons">
-        <button
-          type="button"
-          class="btn btn--secondary btn--sm btn--plain"
-          [disabled]="!hasPrevious() || loading()"
-          (click)="goTo(-1)"
-        >
-          Précédent
-        </button>
-        <button
-          type="button"
-          class="btn btn--secondary btn--sm btn--plain"
-          [disabled]="!hasNext() || loading()"
-          (click)="goTo(1)"
-        >
-          Suivant
-        </button>
-      </div>
+  <div class="pager">
+    <span aria-live="polite">{{ rangeLabel() }}</span>
+    <div class="pager__buttons">
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm btn--plain"
+        [disabled]="!hasPrevious() || loading()"
+        (click)="goTo(-1)"
+      >
+        Précédent
+      </button>
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm btn--plain"
+        [disabled]="!hasNext() || loading()"
+        (click)="goTo(1)"
+      >
+        Suivant
+      </button>
     </div>
   </div>
 </div>

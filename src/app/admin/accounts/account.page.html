@@ -2,10 +2,8 @@
   <!-- Bandeau profil : photo, nom, badges, coordonnées et actions -->
   <header class="profile">
     <nav class="crumbs" aria-label="Fil d'Ariane">
-      <a routerLink="/admin/comptes">Comptes</a>
-      <span aria-hidden="true">/</span>
       <a routerLink="/admin/comptes" [queryParams]="{ type: typeSlug() }">{{
-        typePluralLabels[a.type]
+        screens[a.type].title
       }}</a>
       <span aria-hidden="true">/</span>
       <span aria-current="page">{{ a.displayName }}</span>

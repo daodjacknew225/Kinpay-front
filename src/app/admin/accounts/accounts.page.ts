@@ -8,13 +8,12 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_STATUS_LABELS,
-  ACCOUNT_TYPES,
-  ACCOUNT_TYPE_PLURAL_LABELS,
   KYC_LEVELS,
   formatDate,
   formatNumber,
@@ -32,6 +31,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import {
+  ACCOUNT_SCREENS,
   ACCOUNT_TYPE_SLUGS,
   accountStatusVariant,
   accountTypeFromSlug,
@@ -43,7 +43,10 @@ import type { CreateAccountData } from './create-account.dialog';
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
 
-/** /admin/comptes — maquette Comptes.dc.html : onglets par type, filtres, tableau paginé côté serveur. */
+/**
+ * /admin/comptes?type=clients|agents|marchands — un écran par type de compte (menu « Comptes clients »,
+ * « Agents », « Marchands ») : filtres et tableau paginé côté serveur (maquette Comptes.dc.html).
+ */
 @Component({
   selector: 'kp-accounts-page',
   imports: [
@@ -65,8 +68,6 @@ export class AccountsPage {
   private readonly store = inject(AuthStore);
   private readonly snackbar = inject(SnackbarService);
 
-  readonly types = ACCOUNT_TYPES;
-  readonly typeLabels = ACCOUNT_TYPE_PLURAL_LABELS;
   readonly statuses = ACCOUNT_STATUSES;
   readonly statusLabels = ACCOUNT_STATUS_LABELS;
   readonly levels = KYC_LEVELS;
@@ -76,10 +77,10 @@ export class AccountsPage {
   readonly formatPhone = formatPhone;
   readonly formatNumber = formatNumber;
 
-  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
-  readonly type = signal<AccountType>(accountTypeFromSlug(this.query.get('type')));
-  /** Recherche reçue dans l'adresse (« Rechercher un compte » du tableau de bord). */
-  readonly q = signal(this.query.get('q')?.trim().slice(0, 100) ?? '');
+  private readonly route = inject(ActivatedRoute);
+  readonly type = signal<AccountType>('CLIENT');
+  readonly screen = computed(() => ACCOUNT_SCREENS[this.type()]);
+  readonly q = signal('');
   readonly status = signal<AccountStatus | ''>('');
   readonly kycLevel = signal('');
   readonly since = signal<'' | '7' | '30'>('');
@@ -95,12 +96,12 @@ export class AccountsPage {
   );
   readonly rangeLabel = computed(() => {
     const d = this.data();
-    const noun = this.typeLabels[this.type()].toLowerCase();
+    const noun = this.screen().noun;
     if (!d || d.total === 0) return '';
     const first = (d.page - 1) * d.pageSize + 1;
     const last = first + d.items.length - 1;
-    return `${formatNumber(first)} à ${formatNumber(last)} sur ${formatNumber(d.total)} ${
-      d.total > 1 ? noun : noun.replace(/s$/, '')
+    return `${formatNumber(first)} à ${formatNumber(last)} sur ${formatNumber(d.total)} ${noun}${
+      d.total > 1 ? 's' : ''
     }`;
   });
   readonly hasPrevious = computed(() => this.page() > 1);
@@ -115,11 +116,17 @@ export class AccountsPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
-    void this.load();
-  }
-
-  slug(type: AccountType): string {
-    return ACCOUNT_TYPE_SLUGS[type];
+    // Le menu passe d'un écran à l'autre sans recréer la page : chaque adresse repart de zéro.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.type.set(accountTypeFromSlug(params.get('type')));
+      // Recherche reçue dans l'adresse (« Rechercher un compte » du tableau de bord)
+      this.q.set(params.get('q')?.trim().slice(0, 100) ?? '');
+      this.status.set('');
+      this.kycLevel.set('');
+      this.since.set('');
+      this.data.set(null);
+      this.applyFilters();
+    });
   }
 
   private filters(): Omit<AccountFilters, 'page' | 'pageSize'> {
@@ -147,27 +154,6 @@ export class AccountsPage {
     } finally {
       if (seq === this.requestSeq) this.loading.set(false);
     }
-  }
-
-  selectType(type: AccountType): void {
-    if (type === this.type()) return;
-    this.type.set(type);
-    // L'onglet est gardé dans l'adresse (retour depuis une fiche, lien partagé).
-    void this.router.navigate([], {
-      queryParams: { type: ACCOUNT_TYPE_SLUGS[type] },
-      replaceUrl: true,
-    });
-    this.applyFilters();
-  }
-
-  /** Flèches gauche / droite entre les onglets (motif ARIA « tabs »). */
-  onTabKey(event: KeyboardEvent, index: number): void {
-    const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!delta) return;
-    event.preventDefault();
-    const next = this.types[(index + delta + this.types.length) % this.types.length]!;
-    this.selectType(next);
-    document.getElementById(`tab-${next}`)?.focus();
   }
 
   onSearch(value: string): void {
@@ -218,7 +204,7 @@ export class AccountsPage {
     });
     const id = await firstValueFrom(ref.closed);
     if (id) {
-      this.snackbar.success('Compte créé.');
+      this.snackbar.success(`Compte ${this.screen().noun} créé.`);
       await this.router.navigate(['/admin/comptes', id]);
     }
   }

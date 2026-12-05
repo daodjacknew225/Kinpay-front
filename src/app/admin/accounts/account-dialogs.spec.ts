@@ -41,7 +41,9 @@ async function setup<T>(component: Type<T>, data: unknown) {
 describe('CreateAccountDialog', () => {
   it('normalise le téléphone et n’envoie que les champs remplis', async () => {
     const { el, http, close, type, submit } = await setup(CreateAccountDialog, { type: 'AGENT' });
-    expect(el.querySelector('.segmented__item.is-selected')?.textContent?.trim()).toBe('Agent');
+    // Le type vient de l'écran : pas de choix du type dans la fenêtre
+    expect(el.querySelector('#create-account-title')?.textContent?.trim()).toBe('Créer un agent');
+    expect(el.querySelector('[role="radiogroup"]')).toBeNull();
     await type('#ca-first', 'Patrick');
     await type('#ca-last', 'Ilunga');
     await type('#ca-phone', '081 234 5678');

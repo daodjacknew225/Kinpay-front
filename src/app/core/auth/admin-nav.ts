@@ -6,9 +6,9 @@ export interface AdminNavLink {
   kind: 'link';
   label: string;
   path: string;
-  /** Paramètres d'adresse (onglet de l'écran Comptes). */
+  /** Paramètres d'adresse (?type= des écrans Comptes clients, Agents, Marchands). */
   query?: Record<string, string>;
-  /** Actif aussi quand l'adresse n'a aucun de ces paramètres (onglet par défaut). */
+  /** Actif aussi quand l'adresse n'a aucun de ces paramètres (écran par défaut). */
   defaultTab?: boolean;
   icon: IconName;
   /** Écran dont la permission « Voir » est nécessaire (au moins un). */
