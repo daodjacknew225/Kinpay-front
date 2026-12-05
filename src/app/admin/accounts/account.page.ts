@@ -47,6 +47,7 @@ import { AccountActionDialog } from './account-action.dialog';
 import type { AccountAction, AccountActionData } from './account-action.dialog';
 import {
   ACCOUNT_SCREENS,
+  accountImageTexts,
   ACCOUNT_TYPE_SLUGS,
   accountStatusVariant,
   kycBadge,
@@ -141,10 +142,12 @@ export class AccountPage {
     const a = this.account();
     return a ? [a.address, a.commune, a.city].filter(Boolean).join(', ') : '';
   });
+  /** Photo du titulaire, ou logo d'un marchand (D40). */
+  readonly image = computed(() => accountImageTexts(this.account()?.type ?? 'CLIENT'));
   readonly photoCaption = computed(() => {
     const photo = this.account()?.photo;
-    if (!photo) return 'Pas de photo';
-    return photo.source === 'KYC' ? 'Selfie du dossier KYC' : 'Photo téléversée';
+    if (!photo) return this.image().none;
+    return photo.source === 'KYC' ? 'Selfie du dossier KYC' : this.image().uploaded;
   });
   /** Historique : la création depuis l'application mobile n'est pas au journal, on l'ajoute. */
   readonly history = computed<AccountHistoryEntryDto[]>(() => {
@@ -294,7 +297,7 @@ export class AccountPage {
     }
   }
 
-  /** Nouvelle photo : réduite à 512 px (JPEG) avant l'envoi. */
+  /** Nouvelle photo : réduite à 512 px (JPEG ; PNG transparent pour un logo) avant l'envoi. */
   async pickPhoto(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -306,13 +309,13 @@ export class AccountPage {
     }
     this.savingPhoto.set(true);
     try {
-      const photo = await downscaleImage(file);
+      const photo = await downscaleImage(file, 512, 0.85, this.image().logo);
       if (photo.size > ACCOUNT_PHOTO_MAX_BYTES) {
-        this.snackbar.error('Photo trop lourde : 1 Mo au plus.');
+        this.snackbar.error(this.image().tooBig);
         return;
       }
       await this.api.uploadAccountPhoto(this.id, photo);
-      this.snackbar.success('Photo enregistrée.');
+      this.snackbar.success(this.image().saved);
       await this.load();
     } catch (err) {
       this.snackbar.error(toApiError(err).message);
@@ -325,7 +328,7 @@ export class AccountPage {
     this.savingPhoto.set(true);
     try {
       await this.api.removeAccountPhoto(this.id);
-      this.snackbar.success('Photo retirée.');
+      this.snackbar.success(this.image().removed);
       await this.load();
     } catch (err) {
       this.snackbar.error(toApiError(err).message);

@@ -30,8 +30,8 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { ACCOUNT_TYPE_SLUGS } from '../accounts/account-display';
-import { CreateAccountDialog } from '../accounts/create-account.dialog';
-import type { CreateAccountData } from '../accounts/create-account.dialog';
+import { CreateAccountDialog, announceAccountCreated } from '../accounts/create-account.dialog';
+import type { CreateAccountData, CreateAccountResult } from '../accounts/create-account.dialog';
 import { NFC_TRANSACTION_VARIANTS } from '../nfc/nfc-display';
 import { RegisterChipDialog } from '../nfc/register-chip.dialog';
 import type { RegisterChipData } from '../nfc/register-chip.dialog';
@@ -319,15 +319,15 @@ export class DashboardPage {
   }
 
   async createAccount(type: AccountType): Promise<void> {
-    const ref = this.dialog.open<string, CreateAccountData>(CreateAccountDialog, {
+    const ref = this.dialog.open<CreateAccountResult, CreateAccountData>(CreateAccountDialog, {
       data: { type },
       panelClass: ['kp-dialog-panel', 'kp-dialog-panel--wide'],
       ariaLabelledBy: 'create-account-title',
     });
-    const id = await firstValueFrom(ref.closed);
-    if (id) {
-      this.snackbar.success('Compte créé.');
-      await this.router.navigate(['/admin/comptes', id]);
+    const result = await firstValueFrom(ref.closed);
+    if (result) {
+      announceAccountCreated(this.snackbar, type, result);
+      await this.router.navigate(['/admin/comptes', result.id]);
     }
   }
 

@@ -368,6 +368,36 @@ describe('AccountPage', () => {
     http.verify();
   });
 
+  it('marchand : logo en carré, « Ajouter un logo », « Retirer le logo » (D40)', async () => {
+    const { http, el, settle, button } = await setup();
+    http
+      .expectOne('/api/admin/accounts/a1')
+      .flush(detail({ type: 'MERCHANT', displayName: 'Pharmacie Lumière', photo: null }));
+    await settle();
+    expect(el.querySelector('.profile kp-avatar')?.classList).toContain('is-logo');
+    expect(el.querySelector('.profile__photo-edit')?.getAttribute('title')).toBe('Ajouter un logo');
+    expect(el.querySelector('.profile__photo-caption')?.textContent).toContain('Pas de logo');
+
+    TestBed.resetTestingModule();
+    const again = await setup();
+    again.http.expectOne('/api/admin/accounts/a1').flush(
+      detail({
+        type: 'MERCHANT',
+        displayName: 'Pharmacie Lumière',
+        photo: { url: '/api/files/comptes/photos/a1.png?x=1', source: 'UPLOAD' },
+      }),
+    );
+    await again.settle();
+    expect(again.el.querySelector('.profile kp-avatar img')?.getAttribute('alt')).toBe(
+      'Logo de Pharmacie Lumière',
+    );
+    expect(again.el.querySelector('.profile__photo-caption')?.textContent).toContain(
+      'Logo téléversé',
+    );
+    expect(again.button('Retirer le logo')).toBeDefined();
+    void button;
+  });
+
   it('lecture seule : ni changement de photo ni retrait', async () => {
     const { http, el, settle } = await setup(['ACCOUNTS:VIEW']);
     http

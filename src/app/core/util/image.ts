@@ -3,7 +3,13 @@
  * Une photo de téléphone de plusieurs Mo devient une image de quelques dizaines de Ko.
  * Si le navigateur ne sait pas la réduire, la photo d'origine est renvoyée telle quelle.
  */
-export async function downscaleImage(file: File, maxSide = 512, quality = 0.85): Promise<Blob> {
+export async function downscaleImage(
+  file: File,
+  maxSide = 512,
+  quality = 0.85,
+  /** Logo : PNG avec sa transparence, au lieu d'un JPEG sur fond blanc (D40). */
+  keepTransparency = false,
+): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
     const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -15,12 +21,14 @@ export async function downscaleImage(file: File, maxSide = 512, quality = 0.85):
     const context = canvas.getContext('2d');
     if (!context) return file;
     // Fond blanc : une image PNG transparente ne devient pas noire en JPEG
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, width, height);
+    if (!keepTransparency) {
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+    }
     context.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', quality),
+      canvas.toBlob(resolve, keepTransparency ? 'image/png' : 'image/jpeg', quality),
     );
     return blob ?? file;
   } catch {

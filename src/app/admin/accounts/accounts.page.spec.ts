@@ -164,7 +164,7 @@ describe('AccountsPage', () => {
     const { http, el, settle, open, navigate } = await setup();
     http.expectOne(isList('CLIENT')).flush(page([]));
     await settle();
-    open.mockReturnValue({ closed: of('new-id') });
+    open.mockReturnValue({ closed: of({ id: 'new-id', imageSaved: true }) });
     [...el.querySelectorAll<HTMLButtonElement>('kp-page-header button')]
       .find((b) => b.textContent?.includes('Créer un client'))!
       .click();

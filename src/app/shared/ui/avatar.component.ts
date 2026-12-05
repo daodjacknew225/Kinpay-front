@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 /**
- * Photo d'une personne, ou ses initiales sur fond bleu (D33).
+ * Photo d'une personne, ou ses initiales sur fond bleu (D33). `logo` : logo d'un marchand, en carré
+ * arrondi, image entière sur fond blanc (D40).
  * `alt` vide : décoratif, le nom est toujours écrit à côté.
  */
 @Component({
   selector: 'kp-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[style.--avatar-size.px]': 'size()' },
+  host: { '[style.--avatar-size.px]': 'size()', '[class.is-logo]': 'logo()' },
   template: `
     @if (src() && src() !== failedSrc()) {
       <img
@@ -51,6 +52,16 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
       background: var(--divider);
       box-shadow: 0 6px 16px rgba(11, 31, 68, 0.18);
     }
+    :host(.is-logo) .avatar {
+      border-radius: 24%;
+    }
+    :host(.is-logo) .avatar--photo {
+      object-fit: contain;
+      padding: 8%;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(11, 31, 68, 0.1);
+    }
   `,
 })
 export class AvatarComponent {
@@ -59,6 +70,8 @@ export class AvatarComponent {
   readonly size = input(48);
   /** Texte alternatif de la photo ; vide = décorative. */
   readonly alt = input('');
+  /** Logo de marchand : carré arrondi, image non rognée. */
+  readonly logo = input(false);
 
   readonly failedSrc = signal<string | null>(null);
   /** « Doe John » → « DJ » ; « Pharmacie Lumière » → « PL ». */

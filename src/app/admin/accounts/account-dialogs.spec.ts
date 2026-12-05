@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Type } from '@angular/core';
 import { AccountActionDialog } from './account-action.dialog';
 import type { AccountActionData } from './account-action.dialog';
-import { CreateAccountDialog } from './create-account.dialog';
+import { CreateAccountDialog, announceAccountCreated } from './create-account.dialog';
 
 async function setup<T>(component: Type<T>, data: unknown) {
   const close = vi.fn();
@@ -61,7 +61,7 @@ describe('CreateAccountDialog', () => {
     });
     req.flush({ id: 'new-id' }, { status: 201, statusText: 'Created' });
     await new Promise((r) => setTimeout(r));
-    expect(close).toHaveBeenCalledWith('new-id');
+    expect(close).toHaveBeenCalledWith({ id: 'new-id', imageSaved: true });
   });
 
   it('marchand : raison sociale obligatoire ; numéro invalide signalé', async () => {
@@ -96,6 +96,96 @@ describe('CreateAccountDialog', () => {
     );
     await settle();
     expect(el.querySelector('#ca-phone-hint')?.textContent).toContain('déjà ce numéro');
+  });
+});
+
+describe('CreateAccountDialog : photo ou logo (D40)', () => {
+  const PNG = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', {
+    type: 'image/png',
+  });
+
+  // Aperçu : jsdom ne crée pas d'adresse blob:
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:apercu');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  async function pick(el: HTMLElement, file: File, settle: () => Promise<void>) {
+    const input = el.querySelector<HTMLInputElement>('#ca-image')!;
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await settle();
+    await settle();
+  }
+
+  it('agent : photo facultative, envoyée après la création du compte', async () => {
+    const { el, http, close, type, submit, settle } = await setup(CreateAccountDialog, {
+      type: 'AGENT',
+    });
+    expect(el.querySelector('.ca__image .field__label')?.textContent).toBe('Photo (facultatif)');
+    expect(el.querySelector('label[for="ca-image"]')?.textContent?.trim()).toBe(
+      'Ajouter une photo',
+    );
+    await pick(el, PNG, settle);
+    expect(el.querySelector('.ca__image kp-avatar img')?.getAttribute('src')).toBe('blob:apercu');
+    expect(el.querySelector('label[for="ca-image"]')?.textContent?.trim()).toBe('Changer la photo');
+
+    await type('#ca-first', 'Patrick');
+    await type('#ca-last', 'Ilunga');
+    await type('#ca-phone', '0812345678');
+    await submit();
+    http
+      .expectOne('/api/admin/accounts')
+      .flush({ id: 'new-id' }, { status: 201, statusText: 'Created' });
+    await settle();
+    const up = http.expectOne('/api/admin/accounts/new-id/photo');
+    expect(up.request.method).toBe('PUT');
+    up.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(close).toHaveBeenCalledWith({ id: 'new-id', imageSaved: true });
+  });
+
+  it('marchand : « Logo (facultatif) » en carré ; échec de l’envoi = compte créé quand même', async () => {
+    const { el, http, close, type, submit, settle } = await setup(CreateAccountDialog, {
+      type: 'MERCHANT',
+    });
+    expect(el.querySelector('.ca__image .field__label')?.textContent).toBe('Logo (facultatif)');
+    expect(el.querySelector('.ca__image kp-avatar')?.classList).toContain('is-logo');
+    await pick(el, PNG, settle);
+    await type('#ca-business', 'Pharmacie Lumière');
+    await type('#ca-phone', '0812345678');
+    await submit();
+    http
+      .expectOne('/api/admin/accounts')
+      .flush({ id: 'shop' }, { status: 201, statusText: 'Created' });
+    await settle();
+    http
+      .expectOne('/api/admin/accounts/shop/photo')
+      .flush(
+        { error: { code: 'ACCOUNT_PHOTO_INVALID', message: 'Photo refusée' } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await settle();
+    expect(close).toHaveBeenCalledWith({ id: 'shop', imageSaved: false });
+  });
+
+  it('format refusé : message sous le champ, rien n’est retenu', async () => {
+    const { el, settle } = await setup(CreateAccountDialog, { type: 'CLIENT' });
+    await pick(el, new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' }), settle);
+    expect(el.querySelector('#ca-image-hint')?.textContent).toContain('Format non pris en charge');
+    expect(el.querySelector('.ca__image kp-avatar img')).toBeNull();
+  });
+});
+
+describe('announceAccountCreated', () => {
+  it('réussite, ou compte créé sans son image', () => {
+    const snackbar = { success: vi.fn(), error: vi.fn() };
+    announceAccountCreated(snackbar as never, 'AGENT', { id: 'x', imageSaved: true });
+    expect(snackbar.success).toHaveBeenCalledWith('Compte agent créé.');
+    announceAccountCreated(snackbar as never, 'MERCHANT', { id: 'x', imageSaved: false });
+    expect(snackbar.error).toHaveBeenCalledWith(
+      "Compte marchand créé, mais le logo n'a pas été enregistré : ajoutez-le depuis la fiche.",
+    );
   });
 });
 

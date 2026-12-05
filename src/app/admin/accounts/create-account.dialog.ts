@@ -1,19 +1,50 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { formatPhone, normalizePhone } from '../../domain';
+import {
+  ACCOUNT_PHOTO_MAX_BYTES,
+  ACCOUNT_PHOTO_TYPES,
+  formatPhone,
+  normalizePhone,
+} from '../../domain';
 import type { AccountType, CreateAccountInput } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
+import { downscaleImage } from '../../core/util/image';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
-import { ACCOUNT_SCREENS } from './account-display';
+import { ACCOUNT_SCREENS, accountImageTexts } from './account-display';
 
 export interface CreateAccountData {
   /** Type du compte créé : celui de l'écran (Comptes clients, Agents ou Marchands). */
   type: AccountType;
+}
+
+/** Résultat de la fenêtre : le compte créé, et si sa photo (ou son logo) a pu être enregistrée. */
+export interface CreateAccountResult {
+  id: string;
+  imageSaved: boolean;
+}
+
+/** Message après la création, sur l'écran d'où la fenêtre a été ouverte. */
+export function announceAccountCreated(
+  snackbar: SnackbarService,
+  type: AccountType,
+  result: CreateAccountResult,
+): void {
+  const created = `Compte ${ACCOUNT_SCREENS[type].noun} créé`;
+  if (result.imageSaved) snackbar.success(`${created}.`);
+  else snackbar.error(`${created}, mais ${accountImageTexts(type).notSaved}`);
 }
 
 const PHONE_PATTERN = /^\+243[89]\d{8}$/;
@@ -26,7 +57,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 @Component({
   selector: 'kp-create-account-dialog',
-  imports: [ReactiveFormsModule, DialogShellComponent, SpinnerComponent],
+  imports: [ReactiveFormsModule, DialogShellComponent, SpinnerComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="dialog-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -36,6 +67,47 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         subtitle="Le compte démarre au niveau KYC 0. Le titulaire choisira son code PIN à sa première connexion à l'application."
         icon="user-plus"
       >
+        <!-- Photo du titulaire, ou logo du marchand (D40) : facultatif -->
+        <div class="ca__image">
+          <kp-avatar
+            [src]="preview()"
+            [name]="avatarName()"
+            [size]="64"
+            [logo]="image.logo"
+            [alt]="preview() ? 'Aperçu' : ''"
+          />
+          <div class="ca__image-text">
+            <span class="field__label">{{ image.label }} (facultatif)</span>
+            <div class="ca__image-actions">
+              <label class="btn btn--secondary btn--sm" for="ca-image">{{
+                preview() ? image.change : image.add
+              }}</label>
+              <input
+                id="ca-image"
+                type="file"
+                class="visually-hidden"
+                [accept]="imageAccept"
+                aria-describedby="ca-image-hint"
+                (change)="pickImage($event)"
+              />
+              @if (preview()) {
+                <button
+                  type="button"
+                  class="link-button link-button--danger"
+                  (click)="clearImage()"
+                >
+                  {{ image.remove }}
+                </button>
+              }
+            </div>
+            @if (imageError(); as e) {
+              <span class="field__error" id="ca-image-hint">{{ e }}</span>
+            } @else {
+              <span class="field__hint" id="ca-image-hint">JPEG, PNG ou WebP, 1 Mo au plus.</span>
+            }
+          </div>
+        </div>
+
         @if (type() === 'MERCHANT') {
           <div class="field">
             <label for="ca-business" class="field__label">Raison sociale</label>
@@ -182,19 +254,50 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     </form>
   `,
   styles: `
+    .ca__image {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .ca__image-text {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .ca__image-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .ca__image-actions label {
+      cursor: pointer;
+    }
+    .ca__image-actions:has(input:focus-visible) label {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
     .ca__birth {
       max-width: 240px;
     }
   `,
 })
 export class CreateAccountDialog {
-  readonly ref = inject<DialogRef<string>>(DialogRef);
+  readonly ref = inject<DialogRef<CreateAccountResult>>(DialogRef);
   readonly data = inject<CreateAccountData>(DIALOG_DATA);
   private readonly api = inject(AdminApi);
   private readonly snackbar = inject(SnackbarService);
 
   /** « Créer un client », « Créer un agent », « Créer un marchand » : le type vient de l'écran. */
   readonly title = ACCOUNT_SCREENS[this.data.type].create;
+  /** Photo pour un client ou un agent, logo pour un marchand (D40). */
+  readonly image = accountImageTexts(this.data.type);
+  readonly imageAccept = ACCOUNT_PHOTO_TYPES.join(',');
+  /** Image choisie, déjà réduite à 512 px, et son aperçu. */
+  private imageBlob: Blob | null = null;
+  readonly preview = signal<string | null>(null);
+  readonly imageError = signal<string | null>(null);
   readonly today = new Date().toISOString().slice(0, 10);
 
   readonly form = inject(NonNullableFormBuilder).group({
@@ -213,6 +316,16 @@ export class CreateAccountDialog {
     initialValue: this.form.getRawValue(),
   });
   readonly type = computed(() => this.value().type ?? this.data.type);
+
+  /** Initiales de l'aperçu, tant qu'aucune image n'est choisie. */
+  readonly avatarName = computed(() => {
+    const v = this.value();
+    const name =
+      this.type() === 'MERCHANT'
+        ? (v.businessName ?? '')
+        : `${v.firstName ?? ''} ${v.lastName ?? ''}`;
+    return name.trim() || '?';
+  });
 
   readonly submitting = signal(false);
   /** Le formulaire a été soumis : les erreurs s'affichent. */
@@ -250,6 +363,7 @@ export class CreateAccountDialog {
     this.form.valueChanges.subscribe(() => {
       if (Object.keys(this.serverErrors()).length) this.serverErrors.set({});
     });
+    inject(DestroyRef).onDestroy(() => this.clearImage());
   }
 
   error(field: string): string | null {
@@ -280,18 +394,56 @@ export class CreateAccountDialog {
       city: v.city.trim() || undefined,
     };
     this.submitting.set(true);
+    let id: string;
     try {
-      const { id } = await this.api.createAccount(input);
-      this.ref.close(id);
+      ({ id } = await this.api.createAccount(input));
     } catch (err) {
       const e = toApiError(err);
       this.serverErrors.set(
         e.code === 'PHONE_ALREADY_USED' ? { phone: e.message } : { ...e.fields },
       );
       this.snackbar.error(e.message);
-    } finally {
       this.submitting.set(false);
+      return;
     }
+    // Le compte existe : un échec de l'image ne l'annule pas (elle s'ajoute depuis la fiche).
+    let imageSaved = true;
+    if (this.imageBlob) {
+      try {
+        await this.api.uploadAccountPhoto(id, this.imageBlob);
+      } catch {
+        imageSaved = false;
+      }
+    }
+    this.submitting.set(false);
+    this.ref.close({ id, imageSaved });
+  }
+
+  async pickImage(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!(ACCOUNT_PHOTO_TYPES as readonly string[]).includes(file.type)) {
+      this.imageError.set('Format non pris en charge : JPEG, PNG ou WebP.');
+      return;
+    }
+    const blob = await downscaleImage(file, 512, 0.85, this.image.logo);
+    if (blob.size > ACCOUNT_PHOTO_MAX_BYTES) {
+      this.imageError.set(this.image.tooBig);
+      return;
+    }
+    this.clearImage();
+    this.imageBlob = blob;
+    this.preview.set(URL.createObjectURL(blob));
+  }
+
+  clearImage(): void {
+    const url = this.preview();
+    if (url) URL.revokeObjectURL(url);
+    this.preview.set(null);
+    this.imageBlob = null;
+    this.imageError.set(null);
   }
 
   private inputId(field: string): string {

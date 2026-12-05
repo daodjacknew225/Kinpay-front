@@ -41,6 +41,56 @@ export const ACCOUNT_SCREENS: Record<
   },
 };
 
+/** Textes de l'image d'un compte : photo du titulaire, ou logo d'un marchand (D40). */
+export interface AccountImageTexts {
+  logo: boolean;
+  label: string;
+  add: string;
+  change: string;
+  remove: string;
+  of: string;
+  none: string;
+  uploaded: string;
+  saved: string;
+  removed: string;
+  tooBig: string;
+  notSaved: string;
+}
+
+const PHOTO_TEXTS: AccountImageTexts = {
+  logo: false,
+  label: 'Photo',
+  add: 'Ajouter une photo',
+  change: 'Changer la photo',
+  remove: 'Retirer la photo',
+  of: 'Photo de',
+  none: 'Pas de photo',
+  uploaded: 'Photo téléversée',
+  saved: 'Photo enregistrée.',
+  removed: 'Photo retirée.',
+  tooBig: 'Photo trop lourde : 1 Mo au plus.',
+  notSaved: "la photo n'a pas été enregistrée : ajoutez-la depuis la fiche.",
+};
+
+const LOGO_TEXTS: AccountImageTexts = {
+  logo: true,
+  label: 'Logo',
+  add: 'Ajouter un logo',
+  change: 'Changer le logo',
+  remove: 'Retirer le logo',
+  of: 'Logo de',
+  none: 'Pas de logo',
+  uploaded: 'Logo téléversé',
+  saved: 'Logo enregistré.',
+  removed: 'Logo retiré.',
+  tooBig: 'Logo trop lourd : 1 Mo au plus.',
+  notSaved: "le logo n'a pas été enregistré : ajoutez-le depuis la fiche.",
+};
+
+export function accountImageTexts(type: AccountType): AccountImageTexts {
+  return type === 'MERCHANT' ? LOGO_TEXTS : PHOTO_TEXTS;
+}
+
 export function accountTypeFromSlug(slug: string | null): AccountType {
   return ACCOUNT_TYPES.find((t) => ACCOUNT_TYPE_SLUGS[t] === slug) ?? 'CLIENT';
 }

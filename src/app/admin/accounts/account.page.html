@@ -15,14 +15,15 @@
           [src]="a.photo?.url ?? null"
           [name]="a.displayName"
           [size]="104"
-          [alt]="a.photo ? 'Photo de ' + a.displayName : ''"
+          [logo]="image().logo"
+          [alt]="a.photo ? image().of + ' ' + a.displayName : ''"
         />
         @if (canEdit()) {
           <label
             class="profile__photo-edit"
             for="photo-input"
             [class.is-busy]="savingPhoto()"
-            [attr.title]="a.photo ? 'Changer la photo' : 'Ajouter une photo'"
+            [attr.title]="a.photo ? image().change : image().add"
           >
             @if (savingPhoto()) {
               <kp-spinner [size]="16" />
@@ -36,9 +37,7 @@
                 />
               </svg>
             }
-            <span class="visually-hidden">{{
-              a.photo ? 'Changer la photo' : 'Ajouter une photo'
-            }}</span>
+            <span class="visually-hidden">{{ a.photo ? image().change : image().add }}</span>
           </label>
           <input
             id="photo-input"
@@ -90,7 +89,7 @@
               [disabled]="savingPhoto()"
               (click)="removePhoto()"
             >
-              Retirer la photo
+              {{ image().remove }}
             </button>
           }
         </p>

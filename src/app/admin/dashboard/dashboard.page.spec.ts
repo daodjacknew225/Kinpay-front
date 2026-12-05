@@ -232,7 +232,7 @@ describe('DashboardPage', () => {
     await respond(dashboard());
     const open = vi
       .spyOn(TestBed.inject(Dialog), 'open')
-      .mockReturnValue({ closed: of('new-id') } as never);
+      .mockReturnValue({ closed: of({ id: 'new-id', imageSaved: true }) } as never);
     const success = vi.spyOn(TestBed.inject(SnackbarService), 'success');
     el.querySelector<HTMLButtonElement>('button.quick__item')!.click();
     await settle();
@@ -240,7 +240,7 @@ describe('DashboardPage', () => {
       CreateAccountDialog,
       expect.objectContaining({ data: { type: 'CLIENT' } }),
     );
-    expect(success).toHaveBeenCalledWith('Compte créé.');
+    expect(success).toHaveBeenCalledWith('Compte client créé.');
     expect(navigate).toHaveBeenCalledWith(['/admin/comptes', 'new-id']);
   });
 

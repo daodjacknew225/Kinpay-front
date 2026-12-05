@@ -37,8 +37,8 @@ import {
   accountTypeFromSlug,
   kycBadge,
 } from './account-display';
-import { CreateAccountDialog } from './create-account.dialog';
-import type { CreateAccountData } from './create-account.dialog';
+import { CreateAccountDialog, announceAccountCreated } from './create-account.dialog';
+import type { CreateAccountData, CreateAccountResult } from './create-account.dialog';
 
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
@@ -197,15 +197,15 @@ export class AccountsPage {
   }
 
   async create(): Promise<void> {
-    const ref = this.dialog.open<string, CreateAccountData>(CreateAccountDialog, {
+    const ref = this.dialog.open<CreateAccountResult, CreateAccountData>(CreateAccountDialog, {
       data: { type: this.type() },
       panelClass: ['kp-dialog-panel', 'kp-dialog-panel--wide'],
       ariaLabelledBy: 'create-account-title',
     });
-    const id = await firstValueFrom(ref.closed);
-    if (id) {
-      this.snackbar.success(`Compte ${this.screen().noun} créé.`);
-      await this.router.navigate(['/admin/comptes', id]);
+    const result = await firstValueFrom(ref.closed);
+    if (result) {
+      announceAccountCreated(this.snackbar, this.type(), result);
+      await this.router.navigate(['/admin/comptes', result.id]);
     }
   }
 }

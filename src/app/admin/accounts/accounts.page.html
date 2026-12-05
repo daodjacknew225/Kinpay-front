@@ -98,7 +98,12 @@
           <tr class="accounts__row row--link">
             <td>
               <div class="accounts__holder">
-                <kp-avatar [src]="a.photoUrl" [name]="a.displayName" [size]="40" />
+                <kp-avatar
+                  [src]="a.photoUrl"
+                  [name]="a.displayName"
+                  [size]="40"
+                  [logo]="a.type === 'MERCHANT'"
+                />
                 <div class="accounts__holder-text">
                   <strong class="accounts__name">{{ a.displayName }}</strong>
                   <span class="accounts__email" [class.accounts__email--none]="!a.email">{{
