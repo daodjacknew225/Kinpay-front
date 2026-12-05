@@ -180,13 +180,13 @@ describe('DashboardPage', () => {
     const { respond, text, hrefs } = await setup();
     await respond(dashboard());
     // Chiffre et pastille d'évolution sur la même ligne, détail dessous
-    expect(text('.hero__line')).toEqual(['1 248 +36', '17 en attente', '30 +25 %', '64 +4']);
+    expect(text('.hero__line')).toEqual(['1 248', '17 en attente', '30 +25 %', '64 +4']);
     expect(text('.hero__foot').map((v) => v.replace(/\s/g, ' '))).toEqual([
-      'Nouveaux sur 7 jours',
+      '+36 nouveaux sur 7 jours',
       '1 250 000 FC · 310,5 $',
       'Puces actives',
     ]);
-    expect(text('.hero__tile')).toEqual(['3 en retard', '2 à compléter', '11 validés 7 j']);
+    expect(text('.hero__tile-text')).toEqual(['En retard 3', 'À compléter 2', 'Validés 7 j 11']);
     expect(hrefs('.hero')).toEqual([
       '/admin/comptes?type=clients',
       '/admin/kyc',

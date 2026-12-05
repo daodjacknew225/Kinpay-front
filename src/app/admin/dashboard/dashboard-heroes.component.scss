@@ -19,40 +19,28 @@
   }
 }
 
-// ── Cartes vedettes (dégradés de la maquette) ──
+// ── Cartes vedettes (maquette : dégradés profonds, grande icône, ondulations, illustration) ──
 .hero {
+  container: hero / inline-size;
   position: relative;
   overflow: hidden;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 132px;
+  gap: 8px;
+  min-height: 140px;
   padding: 16px 18px;
   border-radius: 16px;
   color: #fff;
   text-decoration: none;
-  box-shadow: 0 8px 22px rgba(11, 31, 68, 0.14);
+  box-shadow: 0 8px 22px rgba(11, 31, 68, 0.16);
   transition:
     transform 0.15s,
     box-shadow 0.15s;
 
-  // Halo décoratif en haut à droite
-  &::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    top: -60px;
-    right: -50px;
-    width: 180px;
-    height: 180px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-  }
-
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(11, 31, 68, 0.2);
+    box-shadow: 0 12px 28px rgba(11, 31, 68, 0.22);
   }
 
   &:focus-visible {
@@ -61,29 +49,37 @@
   }
 
   &--blue {
-    background: linear-gradient(135deg, #3b7bff 0%, #1d5bd6 55%, #1747a8 100%);
+    background: linear-gradient(135deg, #2f6df0 0%, #1a4fc4 50%, #102f86 100%);
   }
 
   &--violet {
-    background: linear-gradient(135deg, #8b6cf6 0%, #6a4ae0 55%, #5135c2 100%);
+    background: linear-gradient(135deg, #5b3fd6 0%, #3f2bb0 50%, #2a1d84 100%);
   }
 
   &--navy {
-    background: linear-gradient(135deg, #24438a 0%, #132d63 55%, #0b1f44 100%);
+    background: linear-gradient(135deg, #2a6cf0 0%, #1747c0 50%, #0f2c80 100%);
   }
 
   &--teal {
-    background: linear-gradient(135deg, #1fc4a0 0%, #00a383 55%, #00806a 100%);
+    background: linear-gradient(135deg, #0f8f9c 0%, #0a6f80 50%, #084f63 100%);
   }
 
   &__head {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+  }
+
+  &__titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
   &__label {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: #fff;
   }
@@ -91,13 +87,18 @@
   &__icon {
     flex: none;
     display: inline-flex;
-    padding: 7px;
-    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
     background: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   }
 
   // Chiffre et pastille d'évolution sur la même ligne
   &__line {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -106,111 +107,229 @@
 
   // Chiffre en figures proportionnelles (pas tabular-nums à cette taille)
   &__value {
-    font-size: 30px;
+    font-size: 34px;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.01em;
+
+    &--sm {
+      font-size: 22px;
+    }
   }
 
   &__unit {
     align-self: flex-end;
-    padding-bottom: 3px;
+    padding-bottom: 1px;
     font-size: 14px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.85);
   }
 
   &__foot {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
     font-size: 13px;
     color: rgba(255, 255, 255, 0.88);
   }
 
+  // Pastille d'évolution verte (rouge si baisse)
   &__chip {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 2px 8px;
-    font-size: 12px;
+    padding: 2px 9px;
     border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.95);
-    color: var(--success-text);
+    background: #d3f8e2;
+    color: #0b6b3c;
+    font-size: 12px;
     font-weight: 700;
 
     &.is-down {
+      background: #fde2e1;
       color: var(--danger-text);
     }
   }
 
-  // Pastilles qui passent à la ligne si la carte est étroite
+  // Tuiles du détail KYC (comme les portefeuilles de la maquette)
   &__tiles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: auto;
   }
 
   &__tile {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.16);
-    font-size: 12px;
-    white-space: nowrap;
-    color: rgba(255, 255, 255, 0.9);
-
-    strong {
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-    }
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 7px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 
     &.is-alert {
-      background: rgba(255, 255, 255, 0.95);
-      color: var(--danger-text);
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(255, 140, 140, 0.55);
+    }
+  }
+
+  &__tile-icon {
+    flex: none;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 50%;
+    color: #fff;
+
+    &--red {
+      background: #e5484d;
+    }
+
+    &--orange {
+      background: #f08c00;
+    }
+
+    &--green {
+      background: #12a150;
+    }
+  }
+
+  &__tile-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+
+    span {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    strong {
+      font-size: 15px;
+      font-weight: 700;
+    }
+  }
+
+  // Carte étroite : les tuiles deviennent une petite liste (libellé à gauche, chiffre à droite)
+  @container hero (max-width: 330px) {
+    &__tiles {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+
+    &__tile {
+      padding: 3px 8px;
+    }
+
+    &__tile-icon {
+      padding: 2px;
+    }
+
+    &__tile-text {
+      flex: 1;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+
+      span {
+        font-size: 12px;
+      }
 
       strong {
-        color: var(--danger-strong);
+        font-size: 14px;
       }
     }
   }
 
-  // Illustration « carte » (paiements)
-  &__card-art {
+  // Ondulations claires en bas de la carte
+  &__wave {
     position: absolute;
     z-index: -1;
-    right: -18px;
-    bottom: -22px;
-    width: 120px;
-    height: 78px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
-    transform: rotate(-14deg);
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 14px;
-      top: 18px;
-      width: 22px;
-      height: 16px;
-      border-radius: 4px;
-      background: rgba(255, 220, 140, 0.55);
-    }
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 56' preserveAspectRatio='none'%3E%3Cpath d='M0 34 C 70 14 130 50 200 32 S 330 12 400 30 V56 H0Z' fill='%23ffffff' fill-opacity='0.07'/%3E%3Cpath d='M0 44 C 80 28 150 58 230 42 S 350 30 400 40' fill='none' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='1.5'/%3E%3C/svg%3E")
+      no-repeat bottom / 100% 100%;
   }
 
-  // Illustration « ondes NFC »
-  &__waves {
+  // Illustration : carte sans contact inclinée
+  &__card {
     position: absolute;
     z-index: -1;
-    right: 16px;
-    bottom: 14px;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    border: 3px solid rgba(255, 255, 255, 0.16);
+    right: -6px;
+    top: 50%;
+    width: 112px;
+    height: 72px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #6fa8ff 0%, #3d7bf2 55%, #2a5fd8 100%);
     box-shadow:
-      0 0 0 10px rgba(255, 255, 255, 0.07),
-      0 0 0 20px rgba(255, 255, 255, 0.04);
+      0 10px 22px rgba(6, 20, 60, 0.35),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    transform: translateY(-38%) rotate(-12deg);
+  }
+
+  &__card-chip {
+    position: absolute;
+    left: 12px;
+    top: 14px;
+    width: 20px;
+    height: 15px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #ffe7a3, #e8b94a);
+  }
+
+  &__card-waves {
+    position: absolute;
+    left: 38px;
+    top: 13px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &__card-brand {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  // Illustration : ondes NFC dans des anneaux
+  &__nfc {
+    position: absolute;
+    z-index: -1;
+    right: 22px;
+    top: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    color: #fff;
+    transform: translateY(-40%);
+    box-shadow:
+      0 0 0 9px rgba(255, 255, 255, 0.1),
+      0 0 0 18px rgba(255, 255, 255, 0.05);
+  }
+
+  // Sur une carte étroite, l'illustration s'efface derrière le texte
+  @container hero (max-width: 250px) {
+    &__card,
+    &__nfc {
+      opacity: 0.35;
+    }
   }
 }
