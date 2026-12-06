@@ -43,6 +43,7 @@ import type { ManageChipData } from '../nfc/manage-chip.dialog';
 import { NFC_STATUS_VARIANTS } from '../nfc/nfc-display';
 import { RegisterChipDialog } from '../nfc/register-chip.dialog';
 import type { RegisterChipData } from '../nfc/register-chip.dialog';
+import { AccountWalletsComponent } from '../transactions/account-wallets.component';
 import { AccountActionDialog } from './account-action.dialog';
 import type { AccountAction, AccountActionData } from './account-action.dialog';
 import {
@@ -59,7 +60,7 @@ const MAX_NOTE = 2000;
 /**
  * /admin/comptes/:id — fiche d'un compte (maquette FicheCompte.dc.html, réorganisée en D33) :
  * bandeau profil (photo, nom, badges, coordonnées, actions), puis Identité et KYC à gauche,
- * Notes et Historique à droite, plafonds et portefeuilles en pleine largeur.
+ * Notes et Historique à droite, plafonds et portefeuilles (D41) en pleine largeur.
  */
 @Component({
   selector: 'kp-account-page',
@@ -71,6 +72,7 @@ const MAX_NOTE = 2000;
     SpinnerComponent,
     AvatarComponent,
     CurrencyLogoComponent,
+    AccountWalletsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account.page.html',
@@ -123,6 +125,8 @@ export class AccountPage {
     );
   });
   readonly canEditNfc = computed(() => this.store.can('NFC', 'EDIT'));
+  /** Bloc « Portefeuilles » (D41). */
+  readonly canViewTransactions = computed(() => this.store.can('TRANSACTIONS'));
   readonly typeSlug = computed(() => {
     const a = this.account();
     return a ? ACCOUNT_TYPE_SLUGS[a.type] : 'clients';

@@ -61,7 +61,7 @@ describe('AdminSidebarComponent', () => {
       'Puce NFC',
       'Cartes virtuelles Bientôt',
       'Portefeuilles Crypto Bientôt',
-      'Transactions Bientôt',
+      'Transactions',
       'KYC / Vérification',
       'Rapports & Statistiques Bientôt',
       'Support Bientôt',
@@ -70,7 +70,7 @@ describe('AdminSidebarComponent', () => {
     ]);
     // Les entrées « Bientôt » ne sont ni des liens ni focalisables
     const soon = el.querySelectorAll('.sidebar__link.is-soon');
-    expect(soon).toHaveLength(6);
+    expect(soon).toHaveLength(5);
     expect([...soon].every((s) => s.tagName === 'SPAN' && s.getAttribute('aria-disabled'))).toBe(
       true,
     );
@@ -139,7 +139,7 @@ describe('AdminSidebarComponent', () => {
     ]);
     expect(el.querySelector('.sidebar__toggle')).toBeNull();
     // Les entrées « Bientôt » restent visibles
-    expect(el.querySelectorAll('.sidebar__link.is-soon')).toHaveLength(6);
+    expect(el.querySelectorAll('.sidebar__link.is-soon')).toHaveLength(5);
   });
 
   it('pastille du nombre de dossiers KYC en attente ; encart « KinPay Cash » en bas', async () => {

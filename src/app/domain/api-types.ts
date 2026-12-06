@@ -70,3 +70,16 @@ export type DashboardDto = Schemas['Dashboard'];
 export type DashboardKycItemDto = Schemas['DashboardKycItem'];
 export type DashboardSignupDayDto = Schemas['DashboardSignupDay'];
 export type DashboardNfcDto = Schemas['DashboardNfc'];
+
+// Portefeuilles et grand livre (D41)
+export type LedgerTransactionDto = Schemas['LedgerTransaction'];
+export type LedgerTransactionListResponse = Schemas['LedgerTransactionList'];
+export type LedgerTransactionDetailDto = Schemas['LedgerTransactionDetail'];
+export type LedgerEntryDto = Schemas['LedgerEntry'];
+export type WalletDto = Schemas['Wallet'];
+export type AccountWalletsDto = Schemas['AccountWallets'];
+export type LedgerCheckDto = Schemas['LedgerCheck'];
+export type LedgerOperationResultDto = Schemas['LedgerOperationResult'];
+export type AgentFundingInput = Schemas['AgentFundingInput'];
+export type AdjustmentInput = Schemas['AdjustmentInput'];
+export type ReversalInput = Schemas['ReversalInput'];

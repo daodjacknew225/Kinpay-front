@@ -468,12 +468,9 @@
       </div>
     </section>
 
-    <section class="card fiche__wallets" aria-labelledby="wallets-title">
-      <h2 class="card__title" id="wallets-title">Portefeuilles</h2>
-      <p class="muted">
-        Soldes et historique des transactions, branchés sur le grand livre en phase 2.
-      </p>
-    </section>
+    @if (canViewTransactions()) {
+      <kp-account-wallets [account]="a" (changed)="load()" />
+    }
   </div>
 } @else {
   <kp-page-header icon="users" title="Fiche du compte">

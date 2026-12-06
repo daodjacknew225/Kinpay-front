@@ -67,7 +67,13 @@ export const ADMIN_NAV: AdminNavEntry[] = [
   { kind: 'link', label: 'Puce NFC', path: '/admin/nfc', icon: 'nfc', screens: ['NFC'] },
   { kind: 'soon', label: 'Cartes virtuelles', icon: 'card' },
   { kind: 'soon', label: 'Portefeuilles Crypto', icon: 'bitcoin' },
-  { kind: 'soon', label: 'Transactions', icon: 'swap' },
+  {
+    kind: 'link',
+    label: 'Transactions',
+    path: '/admin/transactions',
+    icon: 'swap',
+    screens: ['TRANSACTIONS'],
+  },
   {
     kind: 'link',
     label: 'KYC / Vérification',

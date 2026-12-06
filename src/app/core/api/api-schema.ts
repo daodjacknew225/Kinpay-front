@@ -1564,7 +1564,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Remplace la photo du compte (image envoyée telle quelle, 1 Mo au plus) */
+    /** Remplace la photo du compte, ou le logo d'un marchand (image envoyée telle quelle, 1 Mo au plus) */
     put: {
       parameters: {
         query?: never;
@@ -1595,7 +1595,7 @@ export interface paths {
       };
     };
     post?: never;
-    /** Retire la photo téléversée (la fiche revient au selfie KYC ou aux initiales) */
+    /** Retire la photo ou le logo téléversé (la fiche revient au selfie KYC, sauf pour un marchand, ou aux initiales) */
     delete: {
       parameters: {
         query?: never;
@@ -2295,6 +2295,308 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Grand livre (D41) — transactions, de la plus récente à la plus ancienne */
+    get: {
+      parameters: {
+        query?: {
+          type?: components['schemas']['LedgerTransactionType'];
+          currency?: components['schemas']['CurrencyCode'];
+          accountId?: string;
+          /** @description Référence (« KP-20261206-000123 » ou son numéro), référence du versement, nom ou téléphone du compte */
+          q?: string;
+          /** @description Premier jour (heure de Kinshasa), compris */
+          from?: string;
+          /** @description Dernier jour (heure de Kinshasa), compris */
+          to?: string;
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Page de transactions */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerTransactionList'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/ledger-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Contrôle d'équilibre — somme des soldes nulle par devise, soldes égaux à la somme des écritures, transactions équilibrées */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Résultat du contrôle */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerCheck'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Une transaction et ses écritures */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Transaction */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerTransactionDetail'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/agent-funding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approvisionne un agent actif de niveau KYC 2 (trésorerie → agent) ; référence du versement obligatoire
+     * @description Idempotent : un nouvel envoi avec la même clé renvoie la transaction déjà enregistrée ; la même clé avec un autre contenu est refusée (IDEMPOTENCY_CONFLICT).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AgentFundingInput'];
+        };
+      };
+      responses: {
+        /** @description Transaction enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerOperationResult'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Crédit ou débit correctif d'un portefeuille (contrepartie « Ajustements ») ; motif obligatoire
+     * @description Idempotent (clé d'opération). Un débit ne peut pas rendre le solde négatif (INSUFFICIENT_FUNDS).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdjustmentInput'];
+        };
+      };
+      responses: {
+        /** @description Transaction enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerOperationResult'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/{id}/reverse': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Contre-passe une transaction (écritures inverses) ; une seule fois, jamais une contre-passation
+     * @description Idempotent (clé d'opération). Refusée si le compte n'a plus le solde nécessaire (INSUFFICIENT_FUNDS).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ReversalInput'];
+        };
+      };
+      responses: {
+        /** @description Contre-passation enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerOperationResult'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/wallets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Soldes d'un compte (une ligne par monnaie active) et ses 10 dernières transactions */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Soldes et transactions récentes */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AccountWallets'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/audit': {
     parameters: {
       query?: never;
@@ -2542,7 +2844,8 @@ export interface components {
       | 'AUDIT'
       | 'SUPPORT'
       | 'SITE_CONTENT'
-      | 'NFC';
+      | 'NFC'
+      | 'TRANSACTIONS';
     /** @enum {string} */
     PermissionAction: 'VIEW' | 'EDIT' | 'APPROVE' | 'DELETE';
     PermissionRef: {
@@ -2627,7 +2930,7 @@ export interface components {
       photoUrl: string | null;
     };
     /** @enum {string} */
-    AuditType: 'AUTH' | 'KYC' | 'ACCOUNT' | 'SETTINGS' | 'ROLES' | 'NFC';
+    AuditType: 'AUTH' | 'KYC' | 'ACCOUNT' | 'SETTINGS' | 'ROLES' | 'NFC' | 'TRANSACTION';
     AuditLog: {
       /** Format: uuid */
       id: string;
@@ -2902,7 +3205,7 @@ export interface components {
       status: components['schemas']['AccountStatus'];
       /** Format: date-time */
       createdAt: string;
-      /** @description Photo (lien signé de 5 min) téléversée, sinon selfie du dossier KYC validé (avec « Validation KYC - voir ») ; null = initiales */
+      /** @description Photo (logo pour un marchand, lien signé de 5 min) téléversée, sinon selfie du dossier KYC validé (avec « Validation KYC - voir », jamais pour un marchand) ; null = initiales */
       photoUrl: string | null;
     };
     AccountList: {
@@ -3018,7 +3321,7 @@ export interface components {
       createdAt: string;
       /** @description null = compte créé depuis l'application mobile */
       createdBy: string | null;
-      /** @description Photo (lien signé de 5 min) téléversée par l'équipe, sinon selfie du dernier dossier KYC validé (avec « Validation KYC - voir ») ; null = initiales */
+      /** @description Photo (logo pour un marchand, lien signé de 5 min) téléversée par l'équipe, sinon selfie du dernier dossier KYC validé (avec « Validation KYC - voir », jamais pour un marchand) ; null = initiales */
       photo: {
         url: string;
         /** @enum {string} */
@@ -3384,6 +3687,142 @@ export interface components {
         /** @description Image en base64 (sans préfixe data:), 3 Mo au plus */
         data: string;
       }[];
+    };
+    /**
+     * @description Approvisionnement d'agent, ajustement, contre-passation (D41)
+     * @enum {string}
+     */
+    LedgerTransactionType: 'AGENT_FUNDING' | 'ADJUSTMENT' | 'REVERSAL';
+    /** @enum {string} */
+    InternalWalletKind: 'TREASURY' | 'FEES' | 'COMMISSIONS' | 'ADJUSTMENTS';
+    /**
+     * @description Montant positif en chaîne (« 150000 », « 12.50 ») ; espaces et virgule acceptés en entrée ; décimales limitées à celles de la devise
+     * @example 150000
+     */
+    LedgerAmount: string;
+    /** @description Clé générée par la console à l'ouverture de la fenêtre (UUID) ; un nouvel envoi avec la même clé ne crée pas de seconde transaction */
+    IdempotencyKey: string;
+    LedgerTransactionRef: {
+      /** Format: uuid */
+      id: string;
+      reference: string;
+    } | null;
+    LedgerTransaction: {
+      /** Format: uuid */
+      id: string;
+      /** @example KP-20261206-000123 */
+      reference: string;
+      type: components['schemas']['LedgerTransactionType'];
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      fee: components['schemas']['Decimal'];
+      commission: components['schemas']['Decimal'];
+      /**
+       * @description Effet sur le compte concerné
+       * @enum {string|null}
+       */
+      direction: 'CREDIT' | 'DEBIT' | null;
+      account: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+        type: components['schemas']['AccountType'];
+      } | null;
+      externalRef: string | null;
+      reason: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      createdBy: string | null;
+      reverses: components['schemas']['LedgerTransactionRef'];
+      reversedBy: components['schemas']['LedgerTransactionRef'];
+    };
+    LedgerTransactionList: {
+      items: components['schemas']['LedgerTransaction'][];
+      page: number;
+      pageSize: number;
+      total: number;
+    };
+    LedgerEntry: {
+      /** Format: uuid */
+      id: string;
+      wallet: {
+        /** Format: uuid */
+        id: string;
+        /** @description Nom du compte ou du compte interne (« Trésorerie KinPay »…) */
+        label: string;
+        /** Format: uuid */
+        accountId: string | null;
+        internalKind: components['schemas']['InternalWalletKind'] | null;
+      };
+      amount: components['schemas']['Decimal'];
+      balanceAfter: components['schemas']['Decimal'];
+    };
+    LedgerTransactionDetail: components['schemas']['LedgerTransaction'] & {
+      entries: components['schemas']['LedgerEntry'][];
+    };
+    Wallet: {
+      currency: components['schemas']['CurrencyCode'];
+      symbol: string;
+      decimals: number;
+      balance: components['schemas']['Decimal'];
+      /** @description Devise désactivée — solde conservé, plus aucune opération */
+      currencyActive: boolean;
+    };
+    AccountWallets: {
+      wallets: components['schemas']['Wallet'][];
+      recent: components['schemas']['LedgerTransaction'][];
+    };
+    LedgerCheck: {
+      ok: boolean;
+      /** Format: date-time */
+      checkedAt: string;
+      currencies: {
+        currency: components['schemas']['CurrencyCode'];
+        total: components['schemas']['Decimal'];
+        ok: boolean;
+      }[];
+      mismatches: {
+        /** Format: uuid */
+        walletId: string;
+        label: string;
+        currency: components['schemas']['CurrencyCode'];
+        balance: components['schemas']['Decimal'];
+        entriesTotal: components['schemas']['Decimal'];
+      }[];
+      unbalancedTransactions: {
+        /** Format: uuid */
+        id: string;
+        reference: string;
+      }[];
+    };
+    LedgerOperationResult: {
+      /** Format: uuid */
+      id: string;
+      reference: string;
+    };
+    AgentFundingInput: {
+      /** Format: uuid */
+      agentId: string;
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['LedgerAmount'];
+      /** @description Référence du versement reçu par KinPay (bordereau, virement) */
+      externalRef: string;
+      reason?: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    AdjustmentInput: {
+      /** Format: uuid */
+      accountId: string;
+      currency: components['schemas']['CurrencyCode'];
+      /** @enum {string} */
+      direction: 'CREDIT' | 'DEBIT';
+      amount: components['schemas']['LedgerAmount'];
+      reason: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    ReversalInput: {
+      reason: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
     };
   };
   responses: {

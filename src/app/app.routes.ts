@@ -87,6 +87,13 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/nfc/nfc.page').then((m) => m.NfcPage),
       },
       {
+        path: 'transactions',
+        title: 'KinPay Cash Admin · Transactions',
+        canActivate: [permissionGuard('TRANSACTIONS')],
+        loadComponent: () =>
+          import('./admin/transactions/transactions.page').then((m) => m.TransactionsPage),
+      },
+      {
         path: 'kyc',
         title: 'KinPay Cash Admin · Validation KYC',
         canActivate: [permissionGuard('KYC')],

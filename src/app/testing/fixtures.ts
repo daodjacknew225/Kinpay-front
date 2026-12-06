@@ -1,6 +1,7 @@
 import type {
   AdminDto,
   DashboardSignupDayDto,
+  LedgerTransactionDto,
   MeResponse,
   NfcChipDto,
   PermissionKey,
@@ -109,4 +110,26 @@ export function makeSignups(
     merchants: 0,
     ...days[i],
   }));
+}
+
+/** Transaction du grand livre telle que renvoyée par GET /api/admin/transactions (D41). */
+export function makeTransaction(over: Partial<LedgerTransactionDto> = {}): LedgerTransactionDto {
+  return {
+    id: 't1',
+    reference: 'KP-20261206-000001',
+    type: 'AGENT_FUNDING',
+    currency: 'CDF',
+    amount: '150000',
+    fee: '0',
+    commission: '0',
+    direction: 'CREDIT',
+    account: { id: 'a1', displayName: 'Mbala Joseph', type: 'AGENT' },
+    externalRef: 'BORD-001',
+    reason: null,
+    createdAt: '2026-12-06T09:30:00.000Z',
+    createdBy: 'C. Kalume',
+    reverses: null,
+    reversedBy: null,
+    ...over,
+  };
 }

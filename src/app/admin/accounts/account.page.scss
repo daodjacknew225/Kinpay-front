@@ -179,20 +179,6 @@
       flex-basis: 340px;
     }
   }
-
-  // Encadré pointillé : fonctionnalité de la phase 2
-  &__wallets.card {
-    background: transparent;
-    border: 1px dashed #a9b6cc;
-    box-shadow: none;
-    gap: 8px;
-
-    p {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-  }
 }
 
 // Paires libellé / valeur sur deux colonnes

@@ -1,0 +1,193 @@
+<kp-page-header
+  icon="swap"
+  title="Transactions"
+  subtitle="Grand livre en partie double · chaque opération est inscrite au journal d'audit"
+>
+  <button type="button" class="btn btn--secondary" (click)="check()">Contrôle d’équilibre</button>
+</kp-page-header>
+
+<div class="page-body page-body--compact tx">
+  @if (accountId()) {
+    <p class="tx__scope">
+      Transactions du compte
+      <strong>{{ accountName() ?? 'sélectionné' }}</strong>
+      <button type="button" class="link-button" (click)="clearAccount()">
+        Voir toutes les transactions
+      </button>
+    </p>
+  }
+
+  <div class="filters" role="search" aria-label="Filtrer les transactions">
+    <div class="field tx__search">
+      <label for="tx-q" class="field__label">Rechercher</label>
+      <input
+        id="tx-q"
+        type="search"
+        class="input"
+        placeholder="Référence KP-…, nom, téléphone, n° de versement…"
+        autocomplete="off"
+        [ngModel]="q()"
+        (ngModelChange)="onSearch($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="tx-type" class="field__label">Type</label>
+      <select
+        id="tx-type"
+        class="select"
+        [ngModel]="type()"
+        (ngModelChange)="type.set($event); applyFilters()"
+      >
+        <option value="">Tous</option>
+        @for (t of types; track t) {
+          <option [value]="t">{{ typeLabels[t] }}</option>
+        }
+      </select>
+    </div>
+    @if (currencies().length) {
+      <div class="field">
+        <label for="tx-currency" class="field__label">Devise</label>
+        <select
+          id="tx-currency"
+          class="select"
+          [ngModel]="currency()"
+          (ngModelChange)="currency.set($event); applyFilters()"
+        >
+          <option value="">Toutes</option>
+          @for (c of currencies(); track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="field tx__date">
+      <label for="tx-from" class="field__label">Du</label>
+      <input
+        id="tx-from"
+        type="date"
+        class="input"
+        [ngModel]="from()"
+        (ngModelChange)="from.set($event); applyFilters()"
+      />
+    </div>
+    <div class="field tx__date">
+      <label for="tx-to" class="field__label">Au</label>
+      <input
+        id="tx-to"
+        type="date"
+        class="input"
+        [ngModel]="to()"
+        (ngModelChange)="to.set($event); applyFilters()"
+      />
+    </div>
+  </div>
+
+  <div class="table-frame table-frame--stack">
+    <table class="table table--stack tx__table" [attr.aria-busy]="loading()">
+      <caption class="visually-hidden">
+        Transactions du grand livre
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Date et heure</th>
+          <th scope="col">Référence</th>
+          <th scope="col">Type</th>
+          <th scope="col">Compte</th>
+          <th scope="col" class="num">Montant</th>
+          <th scope="col" class="actions">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (t of data()?.items ?? []; track t.id) {
+          <tr class="row--link">
+            <td class="nowrap">{{ formatDateTime(t.createdAt) }}</td>
+            <td data-label="Référence">
+              <span class="tx__ref">{{ t.reference }}</span>
+              @if (t.reversedBy) {
+                <span class="tx__sub">Contre-passée</span>
+              } @else if (t.externalRef) {
+                <span class="tx__sub">Versement {{ t.externalRef }}</span>
+              }
+            </td>
+            <td data-label="Type">
+              <kp-badge [variant]="variants[t.type]">{{ typeLabels[t.type] }}</kp-badge>
+            </td>
+            <td data-label="Compte">
+              @if (t.account; as a) {
+                <span class="tx__account">{{ a.displayName }}</span>
+                <span class="tx__sub">{{ accountTypeLabels[a.type] }}</span>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </td>
+            <td
+              class="num tabular nowrap"
+              data-label="Montant"
+              [class.tx__credit]="t.direction === 'CREDIT'"
+              [class.tx__debit]="t.direction === 'DEBIT'"
+            >
+              {{ signedAmount(t) }}
+            </td>
+            <td class="actions">
+              <button
+                type="button"
+                class="row-link"
+                [attr.aria-label]="'Voir la transaction ' + t.reference"
+                (click)="open(t.id)"
+              >
+                Voir
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M9 6l6 6-6 6"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="table__empty">
+              @if (loading()) {
+                <span class="loading"><kp-spinner [size]="18" /> Chargement…</span>
+              } @else if (filtered()) {
+                Aucune transaction pour ces filtres.
+              } @else {
+                <span class="tx__empty">
+                  <strong>Aucune transaction pour l'instant.</strong>
+                  Les approvisionnements d'agents et les ajustements se font depuis la fiche du
+                  compte, bloc « Portefeuilles ».
+                </span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <span aria-live="polite">{{ range() }}</span>
+    <div class="pager__buttons">
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm btn--plain"
+        [disabled]="page() <= 1 || loading()"
+        (click)="goTo(-1)"
+      >
+        Précédent
+      </button>
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm btn--plain"
+        [disabled]="!hasNext() || loading()"
+        (click)="goTo(1)"
+      >
+        Suivant
+      </button>
+    </div>
+  </div>
+</div>

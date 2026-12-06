@@ -46,6 +46,15 @@ import type {
   UpdateCurrencyInput,
   UpdateFeesInput,
   UpdateLimitsInput,
+  AccountWalletsDto,
+  AdjustmentInput,
+  AgentFundingInput,
+  LedgerCheckDto,
+  LedgerOperationResultDto,
+  LedgerTransactionDetailDto,
+  LedgerTransactionListResponse,
+  LedgerTransactionType,
+  ReversalInput,
 } from '../../domain';
 import { firstValueFrom } from 'rxjs';
 
@@ -90,6 +99,19 @@ export interface NfcTransactionFilters {
   accountId?: string;
   /** Seulement les paiements avec frais prélevés. */
   withFees?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface TransactionFilters {
+  type?: LedgerTransactionType;
+  currency?: CurrencyCode;
+  accountId?: string;
+  /** Référence, référence du versement, nom ou téléphone du compte. */
+  q?: string;
+  /** Jours de Kinshasa (AAAA-MM-JJ), bornes comprises. */
   from?: string;
   to?: string;
   page?: number;
@@ -419,6 +441,49 @@ export class AdminApi {
       this.http.get<NfcTransactionListResponse>('/api/admin/nfc/transactions', {
         params: params(filters),
       }),
+    );
+  }
+
+  // ── Portefeuilles et grand livre (D41) ──
+  transactions(filters: TransactionFilters = {}) {
+    return firstValueFrom(
+      this.http.get<LedgerTransactionListResponse>('/api/admin/transactions', {
+        params: params(filters),
+      }),
+    );
+  }
+
+  transaction(id: string) {
+    return firstValueFrom(
+      this.http.get<LedgerTransactionDetailDto>(`/api/admin/transactions/${id}`),
+    );
+  }
+
+  ledgerCheck() {
+    return firstValueFrom(this.http.get<LedgerCheckDto>('/api/admin/transactions/ledger-check'));
+  }
+
+  accountWallets(accountId: string) {
+    return firstValueFrom(
+      this.http.get<AccountWalletsDto>(`/api/admin/accounts/${accountId}/wallets`),
+    );
+  }
+
+  fundAgent(input: AgentFundingInput) {
+    return firstValueFrom(
+      this.http.post<LedgerOperationResultDto>('/api/admin/transactions/agent-funding', input),
+    );
+  }
+
+  adjustWallet(input: AdjustmentInput) {
+    return firstValueFrom(
+      this.http.post<LedgerOperationResultDto>('/api/admin/transactions/adjustments', input),
+    );
+  }
+
+  reverseTransaction(id: string, input: ReversalInput) {
+    return firstValueFrom(
+      this.http.post<LedgerOperationResultDto>(`/api/admin/transactions/${id}/reverse`, input),
     );
   }
 

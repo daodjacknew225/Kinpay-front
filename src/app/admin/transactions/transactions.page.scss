@@ -1,0 +1,63 @@
+.tx {
+  gap: 20px;
+
+  .filters > .tx__search {
+    flex: 2 1 260px;
+  }
+
+  .filters > .field:not(.tx__search) {
+    flex: 1 1 140px;
+  }
+
+  &__scope {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-soft);
+    font-size: 14px;
+  }
+
+  &__table {
+    min-width: 820px;
+  }
+
+  // Référence : police à chasse fixe, lisible d'un coup d'œil
+  &__ref {
+    display: block;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  &__account {
+    display: block;
+    font-weight: 600;
+  }
+
+  &__sub {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  &__credit {
+    color: var(--success-text);
+    font-weight: 600;
+  }
+
+  &__debit {
+    color: var(--danger-text);
+    font-weight: 600;
+  }
+
+  &__empty {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 520px;
+  }
+}

@@ -64,7 +64,7 @@ describe('politique de mot de passe', () => {
 });
 
 describe('permissions', () => {
-  it('contient 12 écrans × 4 actions', () => {
-    expect(ALL_PERMISSIONS).toHaveLength(48);
+  it('contient 13 écrans × 4 actions', () => {
+    expect(ALL_PERMISSIONS).toHaveLength(52);
   });
 });
