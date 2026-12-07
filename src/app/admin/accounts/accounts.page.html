@@ -117,7 +117,14 @@
               <kp-badge [variant]="kyc.variant">{{ kyc.label }}</kp-badge>
             </td>
             <td data-label="Statut">
-              <kp-badge [variant]="statusVariant(a.status)">{{ statusLabels[a.status] }}</kp-badge>
+              <span class="status-cell">
+                <kp-badge [variant]="statusVariant(a.status)">{{
+                  statusLabels[a.status]
+                }}</kp-badge>
+                @if (!a.activated) {
+                  <kp-badge variant="warning">À activer</kp-badge>
+                }
+              </span>
             </td>
             <td class="nowrap" data-label="Inscrit le">{{ formatDate(a.createdAt) }}</td>
             <td class="actions">

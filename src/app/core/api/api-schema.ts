@@ -1540,7 +1540,7 @@ export interface paths {
         };
       };
       responses: {
-        /** @description Code PIN réinitialisé */
+        /** @description Code PIN réinitialisé ; les sessions de l'espace web sont fermées (D43) */
         204: {
           headers: {
             [name: string]: unknown;
@@ -1548,6 +1548,57 @@ export interface paths {
           content?: never;
         };
         404: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/activation-code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Code d'activation de l'espace web (D43), remis en main propre après contrôle de la pièce d'identité
+     * @description 8 chiffres, usage unique, valable 7 jours ; remplace tout code non utilisé et lève le blocage après 5 essais incorrects. Sert aussi en cas de code PIN oublié. Le code n'est renvoyé qu'une fois (seule son empreinte est conservée).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Code généré */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ActivationCode'];
+          };
+        };
+        404: components['responses']['Error'];
+        /** @description Compte bloqué (ACTIVATION_CODE_ACCOUNT_BLOCKED) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
       };
     };
     delete?: never;
@@ -2862,6 +2913,437 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/auth/signup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Inscription en ligne d'un client (D43) — compte en attente d'activation */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SignupInput'];
+        };
+      };
+      responses: {
+        /** @description Compte créé ; le titulaire attend son code d'activation */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+        429: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/auth/activate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Première connexion ou code PIN oublié — code d'activation + choix du code PIN
+     * @description Le code PIN compte 6 chiffres, ni identiques ni en suite. Les sessions ouvertes avec l'ancien code PIN sont fermées. Pose les cookies `kp_space` (httpOnly, path /api/me/auth) et `kp_space_csrf`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ActivateInput'];
+        };
+      };
+      responses: {
+        /** @description Espace activé, titulaire connecté */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceLoginResponse'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        /** @description Numéro ou code incorrect, code expiré (ACTIVATION_CODE_INVALID) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Compte bloqué (SPACE_ACCOUNT_BLOCKED) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/auth/login': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Connexion d'un titulaire (téléphone + code PIN)
+     * @description 5 essais incorrects bloquent la connexion 30 minutes. Message identique que le numéro existe ou non ; un compte bloqué ne l'apprend qu'après un code PIN correct.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceLoginInput'];
+        };
+      };
+      responses: {
+        /** @description Connecté */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceLoginResponse'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        401: components['responses']['Error'];
+        403: components['responses']['Error'];
+        429: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/auth/refresh': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Nouveau jeton d'accès du titulaire (rotation du jeton de session) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Session prolongée */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceLoginResponse'];
+          };
+        };
+        401: components['responses']['Error'];
+        403: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Déconnexion du titulaire */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Déconnecté */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        403: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Profil du titulaire connecté */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Profil */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceMe'];
+          };
+        };
+        401: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/pin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change le code PIN ; les autres sessions du titulaire sont fermées */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ChangePinInput'];
+        };
+      };
+      responses: {
+        /** @description Code PIN changé */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Code PIN actuel incorrect (INVALID_CURRENT_PIN) ou nouveau code PIN invalide */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        401: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/wallets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Soldes du titulaire et ses 5 dernières transactions */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Soldes */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceWallets'];
+          };
+        };
+        401: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Historique du titulaire (pour un agent, aussi les opérations qu'il a servies) */
+    get: {
+      parameters: {
+        query?: {
+          type?: components['schemas']['LedgerTransactionType'];
+          currency?: components['schemas']['CurrencyCode'];
+          /** @description Premier jour (heure de Kinshasa), compris */
+          from?: string;
+          /** @description Dernier jour (heure de Kinshasa), compris */
+          to?: string;
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Page de transactions */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceTransactionList'];
+          };
+        };
+        401: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/transactions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Une transaction du titulaire (introuvable si elle ne le concerne pas) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Transaction */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceTransactionDetail'];
+          };
+        };
+        401: components['responses']['Error'];
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/public/currencies/{code}/logo': {
     parameters: {
       query?: never;
@@ -3389,6 +3871,8 @@ export interface components {
       createdAt: string;
       /** @description Photo (logo pour un marchand, lien signé de 5 min) téléversée, sinon selfie du dossier KYC validé (avec « Validation KYC - voir », jamais pour un marchand) ; null = initiales */
       photoUrl: string | null;
+      /** @description Espace web activé (code PIN choisi, D43) ; false = « À activer » */
+      activated: boolean;
     };
     AccountList: {
       items: components['schemas']['AccountListItem'][];
@@ -3499,9 +3983,23 @@ export interface components {
         status: 'PENDING' | 'INFO_REQUESTED';
       } | null;
       pinResetRequired: boolean;
+      /** @description Espace web activé (code PIN choisi, D43) */
+      activated: boolean;
+      /** Format: date-time */
+      activatedAt: string | null;
+      /**
+       * Format: date-time
+       * @description Code d'activation remis et pas encore utilisé — date d'expiration
+       */
+      activationCodeExpiresAt: string | null;
+      /**
+       * Format: date-time
+       * @description Connexion bloquée après 5 essais incorrects, jusqu'à cette date
+       */
+      pinLockedUntil: string | null;
       /** Format: date-time */
       createdAt: string;
-      /** @description null = compte créé depuis l'application mobile */
+      /** @description null = inscription par le titulaire lui-même (espace web D43, application mobile) */
       createdBy: string | null;
       /** @description Photo (logo pour un marchand, lien signé de 5 min) téléversée par l'équipe, sinon selfie du dernier dossier KYC validé (avec « Validation KYC - voir », jamais pour un marchand) ; null = initiales */
       photo: {
@@ -4043,6 +4541,95 @@ export interface components {
     ReversalInput: {
       reason: string;
       idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    ActivationCode: {
+      /** @description Affiché une seule fois */
+      code: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    Pin: string;
+    SignupInput: {
+      firstName: string;
+      lastName: string;
+      /** @description Numéro congolais (+243…), espaces acceptés */
+      phone: string;
+      /** Format: email */
+      email?: string;
+    };
+    ActivateInput: {
+      phone: string;
+      /** @description 8 chiffres ; espaces et tirets ignorés */
+      code: string;
+      pin: components['schemas']['Pin'];
+    };
+    SpaceLoginInput: {
+      phone: string;
+      pin: components['schemas']['Pin'];
+    };
+    ChangePinInput: {
+      currentPin: components['schemas']['Pin'];
+      newPin: components['schemas']['Pin'];
+    };
+    SpaceMe: {
+      /** Format: uuid */
+      id: string;
+      type: components['schemas']['AccountType'];
+      displayName: string;
+      firstName: string | null;
+      lastName: string | null;
+      businessName: string | null;
+      phone: string;
+      email: string | null;
+      kycLevel: components['schemas']['AccountKycLevel'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastLoginAt: string | null;
+    };
+    SpaceLoginResponse: {
+      accessToken: string;
+      /** @description Durée de validité du jeton d'accès, en secondes */
+      expiresIn: number;
+      me: components['schemas']['SpaceMe'];
+    };
+    /** @description Transaction vue par le titulaire — sans auteur, motif interne ni écritures de KinPay */
+    SpaceTransaction: {
+      /** Format: uuid */
+      id: string;
+      /** @example KP-20261206-000123 */
+      reference: string;
+      type: components['schemas']['LedgerTransactionType'];
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      fee: components['schemas']['Decimal'];
+      net: components['schemas']['Decimal'];
+      /** @enum {string|null} */
+      direction: 'CREDIT' | 'DEBIT' | null;
+      channel: components['schemas']['LedgerChannel'] | null;
+      operator: components['schemas']['MobileMoneyOperator'] | null;
+      /** @description L'agent pour un client, le client servi pour un agent */
+      counterpart: string | null;
+      externalRef: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** @description Annulée par une contre-passation */
+      reversed: boolean;
+      /** @description Référence de la transaction annulée (contre-passation) */
+      reverses: string | null;
+    };
+    SpaceTransactionDetail: components['schemas']['SpaceTransaction'] & {
+      balanceAfter: components['schemas']['Decimal'] | null;
+    };
+    SpaceTransactionList: {
+      items: components['schemas']['SpaceTransaction'][];
+      page: number;
+      pageSize: number;
+      total: number;
+    };
+    SpaceWallets: {
+      wallets: components['schemas']['Wallet'][];
+      recent: components['schemas']['SpaceTransaction'][];
     };
   };
   responses: {

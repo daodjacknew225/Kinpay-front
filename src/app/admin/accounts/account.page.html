@@ -59,6 +59,9 @@
             @if (kyc(); as k) {
               <kp-badge [variant]="k.variant">{{ k.label }}</kp-badge>
             }
+            @if (!a.activated) {
+              <kp-badge variant="warning">À activer</kp-badge>
+            }
           </div>
         </div>
         <dl class="profile__facts">
@@ -77,6 +80,10 @@
           <div>
             <dt>Dernière connexion</dt>
             <dd>{{ lastLogin(a) }}</dd>
+          </div>
+          <div>
+            <dt>Espace web</dt>
+            <dd>{{ spaceStatus(a) }}</dd>
           </div>
         </dl>
         <p class="profile__photo-caption">
@@ -97,6 +104,11 @@
 
       @if (canEdit()) {
         <div class="profile__actions">
+          @if (a.status === 'ACTIVE') {
+            <button type="button" class="btn btn--primary" (click)="activationCode()">
+              Code d’activation
+            </button>
+          }
           <button type="button" class="btn btn--secondary" (click)="act('reset-pin')">
             Réinitialiser le code PIN
           </button>
@@ -182,12 +194,14 @@
             </div>
             <div>
               <dt>Créé par</dt>
-              <dd>{{ a.createdBy ?? 'Application mobile' }}</dd>
+              <dd>{{ a.createdBy ?? 'Le titulaire (inscription)' }}</dd>
             </div>
             <div>
               <dt>Code PIN</dt>
               <dd>
-                @if (a.pinResetRequired) {
+                @if (!a.activated) {
+                  <kp-badge variant="warning">À choisir avec un code d’activation</kp-badge>
+                } @else if (a.pinResetRequired) {
                   <kp-badge variant="warning">À choisir à la prochaine connexion</kp-badge>
                 } @else {
                   Défini par le titulaire

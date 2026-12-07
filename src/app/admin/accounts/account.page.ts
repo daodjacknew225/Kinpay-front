@@ -45,6 +45,8 @@ import { RegisterChipDialog } from '../nfc/register-chip.dialog';
 import type { RegisterChipData } from '../nfc/register-chip.dialog';
 import { AccountWalletsComponent } from '../transactions/account-wallets.component';
 import { AccountActionDialog } from './account-action.dialog';
+import { ActivationCodeDialog } from './activation-code.dialog';
+import type { ActivationCodeData } from './activation-code.dialog';
 import type { AccountAction, AccountActionData } from './account-action.dialog';
 import {
   ACCOUNT_SCREENS,
@@ -56,6 +58,13 @@ import {
 
 type LimitKey = 'perTransaction' | 'perDay' | 'maxBalance';
 const MAX_NOTE = 2000;
+/** Actions du journal faites par le titulaire lui-même (sans administrateur) : inscription, espace web (D43). */
+const TITULAR_ACTIONS = new Set<string>([
+  'ACCOUNT_CREATED',
+  'ACCOUNT_SIGNED_UP',
+  'ACCOUNT_ACTIVATED',
+  'ACCOUNT_PIN_CHANGED',
+]);
 
 /**
  * /admin/comptes/:id — fiche d'un compte (maquette FicheCompte.dc.html, réorganisée en D33) :
@@ -282,8 +291,37 @@ export class AccountPage {
   }
 
   historyMeta(h: AccountHistoryEntryDto): string {
-    const author = h.author ?? (h.action === 'ACCOUNT_CREATED' ? 'Application mobile' : 'Système');
+    const author = h.author ?? (TITULAR_ACTIONS.has(h.action) ? 'Le titulaire' : 'Système');
     return `${author} · ${formatDateTime(h.createdAt)}`;
+  }
+
+  /** Espace web (D43) : activé le …, ou à activer ; code remis en cours ; connexion bloquée. */
+  spaceStatus(a: AccountDetailDto): string {
+    const parts = [
+      a.activated
+        ? a.activatedAt
+          ? `Activé le ${formatDate(a.activatedAt)}`
+          : 'Activé'
+        : 'À activer',
+    ];
+    if (a.activationCodeExpiresAt) {
+      parts.push(`code remis, valable jusqu’au ${formatDate(a.activationCodeExpiresAt)}`);
+    }
+    if (a.pinLockedUntil) parts.push(`connexion bloquée jusqu’à ${formatTime(a.pinLockedUntil)}`);
+    return parts.join(' · ');
+  }
+
+  /** Code d'activation à remettre en main propre (D43). */
+  async activationCode(): Promise<void> {
+    const a = this.account();
+    if (!a) return;
+    const ref = this.dialog.open<boolean, ActivationCodeData>(ActivationCodeDialog, {
+      data: { accountId: a.id, accountName: a.displayName, phone: a.phone, activated: a.activated },
+      panelClass: 'kp-dialog-panel',
+      ariaLabelledBy: 'activation-code-title',
+    });
+    await firstValueFrom(ref.closed);
+    await this.load();
   }
 
   async act(action: AccountAction): Promise<void> {

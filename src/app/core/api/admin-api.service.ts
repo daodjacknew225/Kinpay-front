@@ -20,6 +20,7 @@ import type {
   RegisterNfcChipInput,
   ReplaceNfcChipInput,
   AccountDetailDto,
+  ActivationCodeDto,
   AccountListResponse,
   AccountStatus,
   AccountType,
@@ -353,6 +354,13 @@ export class AdminApi {
 
   resetAccountPin(id: string, reason?: string) {
     return firstValueFrom(this.http.post<void>(`/api/admin/accounts/${id}/reset-pin`, { reason }));
+  }
+
+  /** Code d'activation de l'espace web (D43), affiché une seule fois. */
+  issueActivationCode(id: string) {
+    return firstValueFrom(
+      this.http.post<ActivationCodeDto>(`/api/admin/accounts/${id}/activation-code`, {}),
+    );
   }
 
   /** Photo du compte (D33) : image envoyée telle quelle (JPEG, PNG ou WebP, 1 Mo au plus). */

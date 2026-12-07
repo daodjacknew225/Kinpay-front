@@ -30,6 +30,10 @@ function detail(over: Partial<AccountDetailDto> = {}): AccountDetailDto {
     kycPending: false,
     openKyc: null,
     pinResetRequired: false,
+    activated: true,
+    activatedAt: '2026-09-12T17:30:00.000Z',
+    activationCodeExpiresAt: null,
+    pinLockedUntil: null,
     createdAt: '2026-09-12T17:21:00.000Z',
     createdBy: null,
     photo: { url: '/api/files/kyc/selfie.jpg?x=1', source: 'KYC' },
@@ -158,7 +162,7 @@ describe('AccountPage', () => {
     expect(history[0]).toContain('D. Kalala · 02/10/2026 15:40');
     // La création depuis l'application mobile complète l'historique
     expect(history[1]).toContain('Compte créé');
-    expect(history[1]).toContain('Application mobile · 12/09/2026 18:21');
+    expect(history[1]).toContain('Le titulaire · 12/09/2026 18:21');
 
     expect(button('Bloquer le compte')).toBeTruthy();
     expect(button('Envoyer un SMS')?.disabled).toBe(true);
@@ -257,12 +261,45 @@ describe('AccountPage', () => {
     expect(button('Bloquer le compte')).toBeUndefined();
   });
 
+  it('espace web à activer : badge, état et code d’activation (D43)', async () => {
+    const { http, el, settle, open, button } = await setup();
+    http.expectOne('/api/admin/accounts/a1').flush(
+      detail({
+        activated: false,
+        activatedAt: null,
+        activationCodeExpiresAt: '2026-12-14T10:00:00.000Z',
+      }),
+    );
+    await settle();
+    const badges = [...el.querySelectorAll('.profile__badges kp-badge')].map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(badges).toContain('À activer');
+    expect(el.querySelector('.profile__facts')?.textContent).toContain(
+      'À activer · code remis, valable jusqu’au 14/12/2026',
+    );
+
+    open.mockReturnValue({ closed: of(true) });
+    button('Code d’activation')!.click();
+    await settle();
+    expect(open.mock.calls[0]![1].data).toEqual({
+      accountId: 'a1',
+      accountName: 'Jonathan Kasongo',
+      phone: '+243814452010',
+      activated: false,
+    });
+    http.expectOne('/api/admin/accounts/a1').flush(detail());
+    await settle();
+    expect(el.querySelector('.profile__facts')?.textContent).toContain('Activé le 12/09/2026');
+  });
+
   it('lecture seule : ni actions ni ajout de note', async () => {
     const { http, el, settle, button } = await setup(['ACCOUNTS:VIEW']);
     http.expectOne('/api/admin/accounts/a1').flush(detail());
     await settle();
     expect(button('Bloquer le compte')).toBeUndefined();
     expect(button('Réinitialiser le code PIN')).toBeUndefined();
+    expect(button('Code d’activation')).toBeUndefined();
     expect(el.querySelector('#note')).toBeNull();
   });
 

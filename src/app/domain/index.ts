@@ -5,4 +5,5 @@ export * from './errors';
 export * from './audit-actions';
 export * from './format';
 export * from './password-policy';
+export * from './pin-policy';
 export * from './api-types';

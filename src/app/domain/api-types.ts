@@ -86,3 +86,15 @@ export type ReversalInput = Schemas['ReversalInput'];
 // Dépôts et retraits (D42)
 export type CashOperationInput = Schemas['CashOperationInput'];
 export type FeeQuoteDto = Schemas['FeeQuote'];
+// Espaces web des titulaires (D43)
+export type ActivationCodeDto = Schemas['ActivationCode'];
+export type SignupInput = Schemas['SignupInput'];
+export type ActivateInput = Schemas['ActivateInput'];
+export type SpaceLoginInput = Schemas['SpaceLoginInput'];
+export type ChangePinInput = Schemas['ChangePinInput'];
+export type SpaceMeDto = Schemas['SpaceMe'];
+export type SpaceLoginResponse = Schemas['SpaceLoginResponse'];
+export type SpaceTransactionDto = Schemas['SpaceTransaction'];
+export type SpaceTransactionDetailDto = Schemas['SpaceTransactionDetail'];
+export type SpaceTransactionListResponse = Schemas['SpaceTransactionList'];
+export type SpaceWalletsDto = Schemas['SpaceWallets'];

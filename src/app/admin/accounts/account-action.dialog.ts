@@ -64,7 +64,7 @@ const TEXTS: Record<AccountAction, ActionText> = {
   'reset-pin': {
     title: 'Réinitialiser le code PIN',
     message:
-      'Le code PIN actuel ne fonctionnera plus : le titulaire en choisira un nouveau à sa prochaine connexion à l’application. Le SMS de prévenance arrivera en phase 2.',
+      'Le code PIN actuel ne fonctionnera plus et l’espace web du titulaire se ferme : il en choisira un nouveau avec un code d’activation remis en main propre. Le SMS de prévenance arrivera en phase 2.',
     label: 'Commentaire (facultatif)',
     required: false,
     placeholder: 'Ex. : à la demande du client, par téléphone…',

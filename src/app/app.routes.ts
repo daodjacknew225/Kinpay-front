@@ -1,31 +1,74 @@
-import type { Routes } from '@angular/router';
+import type { Route, Routes } from '@angular/router';
+import type { AccountType } from './domain';
 import { adminAuthGuard, guestGuard, permissionGuard, sessionGuard } from './core/auth/auth.guards';
+import { isSpaceHost, spaceGuard, spaceGuestGuard } from './core/space/space.guards';
+import { SPACE_PATHS } from './core/space/space.store';
+import { SPACE_LABELS } from './space/space-display';
+
+/** Espace d'un type de compte (D43) : accueil, historique, profil. */
+function spaceRoute(type: AccountType): Route {
+  const label = SPACE_LABELS[type];
+  return {
+    path: SPACE_PATHS[type].slice(1),
+    canActivate: [spaceGuard(type)],
+    loadComponent: () =>
+      import('./space/layout/space-layout.component').then((m) => m.SpaceLayoutComponent),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: `KinPay Cash · ${label}`,
+        loadComponent: () => import('./space/space-home.page').then((m) => m.SpaceHomePage),
+      },
+      {
+        path: 'historique',
+        title: `KinPay Cash · ${label} · Historique`,
+        loadComponent: () => import('./space/space-history.page').then((m) => m.SpaceHistoryPage),
+      },
+      {
+        path: 'profil',
+        title: `KinPay Cash · ${label} · Profil`,
+        loadComponent: () => import('./space/space-profile.page').then((m) => m.SpaceProfilePage),
+      },
+    ],
+  };
+}
 
 /**
  * Routes (design/DESIGN.md, « Correspondance écrans → routes »). Tous les écrans sont chargés à la demande.
  * Support et Contenu du site affichent pour l’instant « Bientôt disponible ».
  */
 export const routes: Routes = [
-  // Site public : sprint 3. En attendant, l'accueil mène à la connexion admin.
-  { path: '', pathMatch: 'full', redirectTo: 'admin/connexion' },
+  // Racine : connexion des titulaires sur app.kinpay.cd (D43), sinon connexion à la console.
   {
-    path: 'agent',
-    title: 'KinPay Cash · Espace agent',
-    loadComponent: () => import('./public/coming-soon.page').then((m) => m.ComingSoonPage),
-    data: {
-      space: 'Espace agent',
-      text: 'Dépôts, retraits et commissions : l’espace agent arrive dans une prochaine phase.',
-    },
+    path: '',
+    pathMatch: 'full',
+    redirectTo: () =>
+      isSpaceHost(globalThis.location?.hostname ?? '') ? 'espace/connexion' : 'admin/connexion',
+  },
+
+  // ── Espaces web des titulaires (D43) ───────────────────────
+  {
+    path: 'espace/connexion',
+    title: 'KinPay Cash · Connexion',
+    canActivate: [spaceGuestGuard],
+    loadComponent: () => import('./space/auth/space-login.page').then((m) => m.SpaceLoginPage),
   },
   {
-    path: 'client',
-    title: 'KinPay Cash · Espace client',
-    loadComponent: () => import('./public/coming-soon.page').then((m) => m.ComingSoonPage),
-    data: {
-      space: 'Espace client',
-      text: 'Votre portefeuille KinPay Cash sera bientôt accessible depuis le web. En attendant, l’application mobile arrive.',
-    },
+    path: 'espace/inscription',
+    title: 'KinPay Cash · Créer un compte',
+    canActivate: [spaceGuestGuard],
+    loadComponent: () => import('./space/auth/signup.page').then((m) => m.SignupPage),
   },
+  {
+    path: 'espace/activation',
+    title: 'KinPay Cash · Activer mon espace',
+    loadComponent: () => import('./space/auth/activation.page').then((m) => m.ActivationPage),
+  },
+  { path: 'espace', pathMatch: 'full', redirectTo: 'espace/connexion' },
+  spaceRoute('CLIENT'),
+  spaceRoute('AGENT'),
+  spaceRoute('MERCHANT'),
 
   // ── Accès à la console ─────────────────────────────────────
   {

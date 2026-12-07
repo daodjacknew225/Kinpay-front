@@ -105,6 +105,7 @@ describe('RegisterChipDialog', () => {
       status: 'ACTIVE',
       createdAt: '2026-12-03T10:00:00.000Z',
       photoUrl: null,
+      activated: true,
     });
     first.flush({
       items: [

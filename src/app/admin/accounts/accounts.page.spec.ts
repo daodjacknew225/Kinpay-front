@@ -21,6 +21,7 @@ function item(over: Partial<AccountListItemDto> = {}): AccountListItemDto {
     status: 'ACTIVE',
     createdAt: '2026-09-12T10:00:00.000Z',
     photoUrl: '/api/files/comptes/photos/a1.jpg?x=1',
+    activated: true,
     ...over,
   };
 }

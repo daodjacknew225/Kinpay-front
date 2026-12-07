@@ -1,9 +1,22 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from '../../shared/ui/icon.component';
+import type { IconName } from '../../shared/ui/icon.component';
+
+export interface AuthShellPoint {
+  icon: IconName;
+  text: string;
+}
+
+const ADMIN_POINTS: AuthShellPoint[] = [
+  { icon: 'shield', text: 'Accès selon le rôle de chaque administrateur' },
+  { icon: 'list', text: "Journal d'audit infalsifiable" },
+  { icon: 'lock', text: 'Compte bloqué 30 minutes après 5 essais incorrects' },
+];
 
 /**
  * Gabarit des écrans d'accès (Login.dc.html) : panneau bleu nuit à gauche, carte de formulaire à droite.
- * Utilisé par la connexion, le mot de passe oublié, la réinitialisation et le changement forcé.
+ * Utilisé par la connexion, le mot de passe oublié, la réinitialisation et le changement forcé ;
+ * textes de la console par défaut, remplacés pour les espaces des titulaires (D43).
  * Finition « relief doux » commune à la console (D26).
  */
 @Component({
@@ -17,27 +30,18 @@ import { IconComponent } from '../../shared/ui/icon.component';
         <div class="auth__brand">
           <div class="auth__logo" aria-hidden="true">K</div>
           <span class="auth__name">KinPay Cash</span>
-          <span class="auth__tag">Admin</span>
+          <span class="auth__tag">{{ tag() }}</span>
         </div>
         <div class="auth__pitch">
-          <h1 class="auth__title">Espace d'administration</h1>
-          <p class="auth__text">
-            Accès réservé au personnel de KinPay Cash. Chaque connexion et chaque action sont
-            enregistrées dans le journal d'audit.
-          </p>
+          <h1 class="auth__title">{{ heading() }}</h1>
+          <p class="auth__text">{{ text() }}</p>
           <ul class="auth__points">
-            <li>
-              <span class="auth__point-icon"><kp-icon name="shield" [size]="18" /></span>
-              Accès selon le rôle de chaque administrateur
-            </li>
-            <li>
-              <span class="auth__point-icon"><kp-icon name="list" [size]="18" /></span>
-              Journal d'audit infalsifiable
-            </li>
-            <li>
-              <span class="auth__point-icon"><kp-icon name="lock" [size]="18" /></span>
-              Compte bloqué 30 minutes après 5 essais incorrects
-            </li>
+            @for (point of points(); track point.text) {
+              <li>
+                <span class="auth__point-icon"><kp-icon [name]="point.icon" [size]="18" /></span>
+                {{ point.text }}
+              </li>
+            }
           </ul>
         </div>
         <span class="auth__copy">© 2026 KinPay Cash · Kinshasa, RDC</span>
@@ -45,7 +49,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
       <main class="auth__main">
         <section class="auth__card">
           <div class="auth__badge" aria-hidden="true">
-            <kp-icon name="lock" [size]="22" />
+            <kp-icon [name]="badge()" [size]="22" />
           </div>
           <ng-content />
         </section>
@@ -106,11 +110,13 @@ import { IconComponent } from '../../shared/ui/icon.component';
       font-size: 20px;
     }
     .auth__name {
+      white-space: nowrap;
       font-weight: 700;
       font-size: 22px;
       letter-spacing: -0.01em;
     }
     .auth__tag {
+      white-space: nowrap;
       font-size: 10.5px;
       font-weight: 600;
       letter-spacing: 0.04em;
@@ -243,4 +249,12 @@ import { IconComponent } from '../../shared/ui/icon.component';
     }
   `,
 })
-export class AuthShellComponent {}
+export class AuthShellComponent {
+  readonly tag = input('Admin');
+  readonly heading = input('Espace d’administration');
+  readonly text = input(
+    'Accès réservé au personnel de KinPay Cash. Chaque connexion et chaque action sont enregistrées dans le journal d’audit.',
+  );
+  readonly points = input<AuthShellPoint[]>(ADMIN_POINTS);
+  readonly badge = input<IconName>('lock');
+}

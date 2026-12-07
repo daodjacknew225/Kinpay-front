@@ -47,3 +47,10 @@
     }
   }
 }
+
+// Statut + « À activer » (espace web pas encore activé, D43)
+.status-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
