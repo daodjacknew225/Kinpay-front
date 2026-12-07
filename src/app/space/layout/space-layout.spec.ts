@@ -19,7 +19,7 @@ async function render(type: 'CLIENT' | 'AGENT') {
 describe('Gabarit des espaces : menu latéral (D44)', () => {
   it('client : menu à gauche avec Envoyer, Recevoir et Mes destinataires', async () => {
     const { el } = await render('CLIENT');
-    const links = [...el.querySelectorAll<HTMLAnchorElement>('.sidebar__link')].map((a) => [
+    const links = [...el.querySelectorAll<HTMLAnchorElement>('a.sidebar__link')].map((a) => [
       a.textContent?.trim(),
       a.getAttribute('href'),
     ]);
@@ -31,6 +31,13 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
       ['Historique', '/client/historique'],
       ['Profil', '/client/profil'],
     ]);
+    // Fonctionnalités prévues : grisées, non cliquables
+    const soon = [...el.querySelectorAll('.sidebar__link.is-soon')];
+    expect(soon.length).toBe(8);
+    expect(soon[0].getAttribute('aria-disabled')).toBe('true');
+    expect(soon[0].textContent).toContain('Change');
+    expect(soon[0].getAttribute('title')).toBe('Changer de devise');
+    expect(soon[0].textContent).toContain('Bientôt');
     expect(el.querySelector('.sidebar__tagline')?.textContent).toBe('Espace client');
     expect(el.querySelector('.sp-user__who')?.textContent).toContain('+243 81 234 5678');
     // Salutation et date dans l'en-tête, comme dans la console
@@ -42,6 +49,7 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
 
   it('agent : seulement Accueil, Historique et Profil', async () => {
     const { el } = await render('AGENT');
+    expect(el.querySelector('.sidebar__heading')).toBeNull();
     expect([...el.querySelectorAll('.sidebar__link')].map((a) => a.textContent?.trim())).toEqual([
       'Accueil',
       'Historique',

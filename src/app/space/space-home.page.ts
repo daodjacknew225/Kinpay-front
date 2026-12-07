@@ -7,6 +7,7 @@ import { SpaceApiService } from '../core/space/space-api.service';
 import { SpaceStore } from '../core/space/space.store';
 import { CurrencyLogoComponent } from '../shared/ui/currency-logo.component';
 import { IconComponent } from '../shared/ui/icon.component';
+import type { IconName } from '../shared/ui/icon.component';
 import { PageHeaderComponent } from '../shared/ui/page-header.component';
 import { SpinnerComponent } from '../shared/ui/spinner.component';
 import { SpaceTransactionListComponent } from './space-transaction-list.component';
@@ -24,6 +25,16 @@ const CURRENCY_NAMES: Record<string, string> = {
   USD: 'Dollar américain',
   EUR: 'Euro',
 };
+
+/** Actions rapides du client : sans chemin = prévue (grisée, « Bientôt »). */
+const QUICK_ACTIONS: { label: string; icon: IconName; path?: string }[] = [
+  { label: 'Envoyer', icon: 'send', path: '/envoyer' },
+  { label: 'Recevoir', icon: 'qr', path: '/recevoir' },
+  { label: 'Destinataires', icon: 'users', path: '/destinataires' },
+  { label: 'Changer', icon: 'swap' },
+  { label: 'Payer', icon: 'store' },
+  { label: 'Demander', icon: 'arrow-down' },
+];
 
 interface MonthRow {
   currency: string;
@@ -113,26 +124,28 @@ function readHidden(): boolean {
         @if (isClient()) {
           <section class="card sh__quick-card" aria-labelledby="sh-quick">
             <h2 class="card__title" id="sh-quick">Actions rapides</h2>
-            <nav class="sh__quick" aria-labelledby="sh-quick">
-              <a class="sh__action" [routerLink]="home() + '/envoyer'">
-                <span class="sh__action-icon" aria-hidden="true"
-                  ><kp-icon name="send" [size]="20"
-                /></span>
-                Envoyer
-              </a>
-              <a class="sh__action" [routerLink]="home() + '/recevoir'">
-                <span class="sh__action-icon" aria-hidden="true"
-                  ><kp-icon name="qr" [size]="20"
-                /></span>
-                Recevoir
-              </a>
-              <a class="sh__action" [routerLink]="home() + '/destinataires'">
-                <span class="sh__action-icon" aria-hidden="true"
-                  ><kp-icon name="users" [size]="20"
-                /></span>
-                Destinataires
-              </a>
-            </nav>
+            <ul class="sh__quick">
+              @for (a of quick; track a.label) {
+                <li>
+                  @if (a.path) {
+                    <a class="sh__action" [routerLink]="home() + a.path">
+                      <span class="sh__action-icon" aria-hidden="true"
+                        ><kp-icon [name]="a.icon" [size]="20"
+                      /></span>
+                      {{ a.label }}
+                    </a>
+                  } @else {
+                    <span class="sh__action is-soon" aria-disabled="true">
+                      <span class="sh__action-icon" aria-hidden="true"
+                        ><kp-icon [name]="a.icon" [size]="20"
+                      /></span>
+                      {{ a.label }}
+                      <span class="sh__soon">Bientôt</span>
+                    </span>
+                  }
+                </li>
+              }
+            </ul>
           </section>
         }
       </div>
@@ -315,11 +328,20 @@ function readHidden(): boolean {
       margin-bottom: 14px;
     }
     .sh__quick {
+      list-style: none;
+      margin: 0;
+      padding: 0;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
     }
+    .sh__quick li {
+      display: flex;
+    }
     .sh__action {
+      position: relative;
+      flex: 1;
+      text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -336,9 +358,31 @@ function readHidden(): boolean {
         border-color 0.15s,
         transform 0.15s;
     }
-    .sh__action:hover {
+    .sh__action:hover:not(.is-soon) {
       border-color: var(--primary);
       transform: translateY(-1px);
+    }
+    // Fonctionnalité prévue : grisée, non cliquable
+    .sh__action.is-soon {
+      cursor: default;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-style: dashed;
+    }
+    .sh__action.is-soon .sh__action-icon {
+      background: var(--border);
+      color: var(--text-muted);
+      box-shadow: none;
+    }
+    .sh__soon {
+      margin-top: -4px;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
     }
     .sh__action-icon {
       width: 42px;
@@ -501,6 +545,7 @@ export class SpaceHomePage implements OnInit {
   readonly data = signal<SpaceWalletsDto | null>(null);
   readonly error = signal<string | null>(null);
   readonly hidden = signal(readHidden());
+  readonly quick = QUICK_ACTIONS;
   readonly me = this.store.me;
   readonly home = this.store.home;
   readonly viewer = computed(() => this.store.me()?.type ?? 'CLIENT');

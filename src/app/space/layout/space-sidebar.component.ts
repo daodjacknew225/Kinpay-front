@@ -21,6 +21,21 @@ const CLIENT_LINKS: SpaceNavLink[] = [
   { path: '/profil', label: 'Profil', icon: 'user' },
 ];
 
+/**
+ * Fonctionnalités prévues pour le client (lots C2, C3 et partenaires, D44) : affichées grisées,
+ * non cliquables, avec la mention « Bientôt ».
+ */
+export const CLIENT_SOON: { label: string; title: string; icon: IconName }[] = [
+  { label: 'Changer', title: 'Changer de devise', icon: 'swap' },
+  { label: 'Payer', title: 'Payer un marchand', icon: 'store' },
+  { label: 'Demander', title: 'Demander de l’argent', icon: 'arrow-down' },
+  { label: 'Retrait agent', title: 'Retrait chez un agent avec un code', icon: 'coins' },
+  { label: 'Mobile money', title: 'Envoi vers un compte mobile money', icon: 'arrow-up' },
+  { label: 'Factures', title: 'Factures et recharges', icon: 'file' },
+  { label: 'Mes cartes', title: 'Cartes virtuelles et cartes cadeaux', icon: 'card' },
+  { label: 'Parrainage', title: 'Parrainage', icon: 'user-plus' },
+];
+
 const OTHER_LINKS: SpaceNavLink[] = [
   { path: '', label: 'Accueil', icon: 'home' },
   { path: '/historique', label: 'Historique', icon: 'list' },
@@ -29,13 +44,34 @@ const OTHER_LINKS: SpaceNavLink[] = [
 
 /**
  * Menu latéral des espaces (D44) : même présentation que celui de la console (styles partagés),
- * avec les écrans de l'espace du titulaire.
+ * avec les écrans de l'espace du titulaire, puis (client) les fonctionnalités à venir, grisées.
  */
 @Component({
   selector: 'kp-space-sidebar',
   imports: [RouterLink, RouterLinkActive, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../admin/layout/admin-sidebar.component.scss',
+  styles: `
+    .sidebar__heading {
+      margin: 18px 12px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(201, 211, 230, 0.55);
+    }
+    .is-soon .sidebar__label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    // Écran peu haut : l'encart décoratif laisse la place au menu
+    @media (max-height: 900px) {
+      .sidebar__promo {
+        display: none;
+      }
+    }
+  `,
   template: `
     <nav class="sidebar" aria-label="Menu de l’espace">
       <div class="sidebar__brand">
@@ -63,6 +99,21 @@ const OTHER_LINKS: SpaceNavLink[] = [
         }
       </ul>
 
+      @if (soon().length) {
+        <p class="sidebar__heading" id="space-soon">Bientôt disponible</p>
+        <ul class="sidebar__list" aria-labelledby="space-soon">
+          @for (item of soon(); track item.label) {
+            <li>
+              <span class="sidebar__link is-soon" aria-disabled="true" [title]="item.title">
+                <kp-icon class="sidebar__icon" [name]="item.icon" [size]="20" />
+                <span class="sidebar__label">{{ item.label }}</span>
+                <span class="sidebar__soon">Bientôt</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+
       <!-- Encart décoratif, comme dans la console -->
       <div class="sidebar__promo" aria-hidden="true">
         <span class="sidebar__promo-card">
@@ -84,6 +135,7 @@ export class SpaceSidebarComponent {
     const me = this.store.me();
     return me ? SPACE_LABELS[me.type] : '';
   });
+  readonly soon = computed(() => (this.store.me()?.type === 'CLIENT' ? CLIENT_SOON : []));
   readonly links = computed(() =>
     this.store.me()?.type === 'CLIENT' ? CLIENT_LINKS : OTHER_LINKS,
   );
