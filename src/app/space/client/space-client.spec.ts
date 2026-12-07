@@ -195,7 +195,7 @@ describe('Recevoir de l’argent (D44)', () => {
   it('QR code du lien d’envoi et numéro du client', async () => {
     const { el } = await setup(SpaceReceivePage);
     expect(norm(el.textContent)).toContain('+243 81 234 5678');
-    const path = el.querySelector('svg path')?.getAttribute('d') ?? '';
+    const path = el.querySelector('.sr__qr svg path')?.getAttribute('d') ?? '';
     expect(path.length).toBeGreaterThan(100);
     expect(sendLink('https://app.kinpay.cd', '+243812345678')).toBe(
       'https://app.kinpay.cd/client/envoyer?to=%2B243812345678',

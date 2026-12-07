@@ -3,6 +3,7 @@ import { create } from 'qrcode';
 import { formatPhone } from '../../domain';
 import { SPACE_PATHS, SpaceStore } from '../../core/space/space.store';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 
 /** Marge blanche autour du QR code, en modules (4 selon la norme). */
@@ -31,65 +32,132 @@ export function qrPath(text: string): { size: number; path: string } {
  */
 @Component({
   selector: 'kp-space-receive-page',
-  imports: [IconComponent],
+  imports: [IconComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card sr">
-      <div class="card__head">
-        <h1 class="card__title">Recevoir de l’argent</h1>
-      </div>
-      <p class="sr__lead">
-        Donnez votre numéro ou faites scanner ce QR code : la personne n’a plus qu’à saisir le
-        montant dans son espace KinPay Cash.
-      </p>
+    <kp-page-header
+      icon="qr"
+      title="Recevoir de l’argent"
+      subtitle="Donnez votre numéro ou faites scanner votre QR code."
+    />
 
-      @if (qr(); as q) {
-        <figure class="sr__qr">
-          <svg
-            [attr.viewBox]="'0 0 ' + q.size + ' ' + q.size"
-            role="img"
-            [attr.aria-label]="'QR code pour envoyer de l’argent à ' + name()"
-            shape-rendering="crispEdges"
-          >
-            <rect [attr.width]="q.size" [attr.height]="q.size" fill="#ffffff" />
-            <path [attr.d]="q.path" fill="#0b1f44" />
-          </svg>
-          <figcaption>
-            <strong>{{ name() }}</strong>
-            <span class="tabular">{{ phone() }}</span>
-          </figcaption>
-        </figure>
-      }
+    <div class="page-body">
+      <div class="page-split">
+        <section class="card sr" aria-labelledby="sr-title">
+          <h2 class="card__title sr__title" id="sr-title">Mon QR code KinPay Cash</h2>
 
-      <div class="sr__actions">
-        <button type="button" class="btn btn--primary" (click)="share()">
-          <kp-icon name="share" [size]="18" />
-          Partager
-        </button>
-        <button type="button" class="btn btn--secondary" (click)="copyPhone()">
-          <kp-icon name="copy" [size]="18" />
-          Copier mon numéro
-        </button>
+          @if (qr(); as q) {
+            <figure class="sr__qr">
+              <svg
+                [attr.viewBox]="'0 0 ' + q.size + ' ' + q.size"
+                role="img"
+                [attr.aria-label]="'QR code pour envoyer de l’argent à ' + name()"
+                shape-rendering="crispEdges"
+              >
+                <rect [attr.width]="q.size" [attr.height]="q.size" fill="#ffffff" />
+                <path [attr.d]="q.path" fill="#0b1f44" />
+              </svg>
+              <figcaption>
+                <strong>{{ name() }}</strong>
+                <span class="tabular">{{ phone() }}</span>
+              </figcaption>
+            </figure>
+          }
+
+          <div class="sr__actions">
+            <button type="button" class="btn btn--primary" (click)="share()">
+              <kp-icon name="share" [size]="18" />
+              Partager
+            </button>
+            <button type="button" class="btn btn--secondary" (click)="copyPhone()">
+              <kp-icon name="copy" [size]="18" />
+              Copier mon numéro
+            </button>
+          </div>
+        </section>
+
+        <aside class="page-split__side" aria-label="Mode d’emploi">
+          <section class="card">
+            <h2 class="card__title sr__side-title">Comment ça marche</h2>
+            <ol class="sr__steps">
+              <li>
+                <strong>Partagez votre numéro ou votre QR code</strong>
+                <span>Par message, ou en montrant cet écran.</span>
+              </li>
+              <li>
+                <strong>La personne scanne le QR code</strong>
+                <span
+                  >Avec l’appareil photo de son téléphone : son écran « Envoyer » s’ouvre avec votre
+                  numéro déjà rempli.</span
+                >
+              </li>
+              <li>
+                <strong>Elle saisit le montant et son code PIN</strong>
+                <span>L’argent arrive aussitôt sur votre solde, sans frais pour vous.</span>
+              </li>
+            </ol>
+            <p class="sr__note">
+              Seuls les clients KinPay Cash peuvent vous envoyer de l’argent ainsi.
+            </p>
+          </section>
+        </aside>
       </div>
-      <p class="sr__note">Seuls les clients KinPay Cash peuvent vous envoyer de l’argent ainsi.</p>
-    </section>
+    </div>
   `,
   styles: `
     .tabular {
       font-variant-numeric: tabular-nums;
     }
     .sr {
-      max-width: 560px;
       text-align: center;
+      padding-top: 28px;
+      padding-bottom: 28px;
     }
-    .sr .card__head {
-      justify-content: center;
+    .sr__title {
+      margin-bottom: 20px;
     }
-    .sr__lead {
-      color: var(--text-muted);
+    .sr__side-title {
+      margin-bottom: 14px;
+    }
+    .sr__steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sr__steps li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
       font-size: 13.5px;
-      margin: -4px auto 20px;
-      max-width: 420px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .sr__steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--primary-hover);
+      background: var(--primary-soft);
+    }
+    .sr__steps strong {
+      color: var(--text);
+      font-size: 14px;
     }
     .sr__qr {
       margin: 0 auto 20px;
@@ -99,8 +167,8 @@ export function qrPath(text: string): { size: number; path: string } {
       gap: 12px;
     }
     .sr__qr svg {
-      width: 220px;
-      height: 220px;
+      width: 240px;
+      height: 240px;
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 6px;

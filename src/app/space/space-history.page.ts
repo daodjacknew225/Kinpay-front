@@ -5,6 +5,7 @@ import type { LedgerTransactionType, SpaceTransactionListResponse } from '../dom
 import { toApiError } from '../core/api/api-error';
 import { SpaceApiService } from '../core/space/space-api.service';
 import { SpaceStore } from '../core/space/space.store';
+import { PageHeaderComponent } from '../shared/ui/page-header.component';
 import { SpinnerComponent } from '../shared/ui/spinner.component';
 import { SpaceTransactionListComponent } from './space-transaction-list.component';
 
@@ -16,6 +17,7 @@ const TYPE_OPTIONS: Record<'CLIENT' | 'AGENT', { value: LedgerTransactionType; l
     CLIENT: [
       { value: 'DEPOSIT', label: 'Dépôts' },
       { value: 'WITHDRAWAL', label: 'Retraits' },
+      { value: 'TRANSFER', label: 'Envois entre clients' },
       { value: 'ADJUSTMENT', label: 'Ajustements' },
       { value: 'REVERSAL', label: 'Annulations' },
     ],
@@ -32,85 +34,96 @@ const TYPE_OPTIONS: Record<'CLIENT' | 'AGENT', { value: LedgerTransactionType; l
 /** Historique du titulaire (D43) : filtres par type, monnaie et dates ; pages de 20. */
 @Component({
   selector: 'kp-space-history-page',
-  imports: [FormsModule, SpinnerComponent, SpaceTransactionListComponent],
+  imports: [FormsModule, PageHeaderComponent, SpinnerComponent, SpaceTransactionListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card">
-      <div class="card__head">
-        <h1 class="card__title">Historique</h1>
-      </div>
-      <div class="filters" role="search" aria-label="Filtrer l’historique">
-        <div class="field">
-          <label class="field__label" for="f-type">Opération</label>
-          <select id="f-type" class="select" [(ngModel)]="type" (ngModelChange)="reload()">
-            <option value="">Toutes les opérations</option>
-            @for (o of typeOptions(); track o.value) {
-              <option [value]="o.value">{{ o.label }}</option>
-            }
-          </select>
-        </div>
-        @if (currencies().length > 1) {
+    <kp-page-header
+      icon="list"
+      title="Historique"
+      subtitle="Toutes vos opérations, filtrées par type, monnaie ou dates."
+    />
+
+    <div class="page-body">
+      <section class="card">
+        <div class="filters" role="search" aria-label="Filtrer l’historique">
           <div class="field">
-            <label class="field__label" for="f-cur">Monnaie</label>
-            <select id="f-cur" class="select" [(ngModel)]="currency" (ngModelChange)="reload()">
-              <option value="">Toutes les monnaies</option>
-              @for (c of currencies(); track c) {
-                <option [value]="c">{{ c }}</option>
+            <label class="field__label" for="f-type">Opération</label>
+            <select id="f-type" class="select" [(ngModel)]="type" (ngModelChange)="reload()">
+              <option value="">Toutes les opérations</option>
+              @for (o of typeOptions(); track o.value) {
+                <option [value]="o.value">{{ o.label }}</option>
               }
             </select>
           </div>
-        }
-        <div class="field">
-          <label class="field__label" for="f-from">Du</label>
-          <input
-            id="f-from"
-            type="date"
-            class="input"
-            [(ngModel)]="from"
-            (ngModelChange)="reload()"
-          />
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-to">Au</label>
-          <input id="f-to" type="date" class="input" [(ngModel)]="to" (ngModelChange)="reload()" />
-        </div>
-      </div>
-
-      @if (data(); as d) {
-        <div [attr.aria-busy]="loading() || null">
-          <kp-space-transaction-list
-            [items]="d.items"
-            [viewer]="viewer()"
-            empty="Aucune opération ne correspond à ces critères."
-          />
-        </div>
-        <div class="pager">
-          <span aria-live="polite">{{ range() }}</span>
-          <div class="pager__buttons">
-            <button
-              type="button"
-              class="btn btn--secondary btn--sm btn--plain"
-              [disabled]="page() <= 1 || loading()"
-              (click)="goTo(-1)"
-            >
-              Précédent
-            </button>
-            <button
-              type="button"
-              class="btn btn--secondary btn--sm btn--plain"
-              [disabled]="!hasNext() || loading()"
-              (click)="goTo(1)"
-            >
-              Suivant
-            </button>
+          @if (currencies().length > 1) {
+            <div class="field">
+              <label class="field__label" for="f-cur">Monnaie</label>
+              <select id="f-cur" class="select" [(ngModel)]="currency" (ngModelChange)="reload()">
+                <option value="">Toutes les monnaies</option>
+                @for (c of currencies(); track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="field">
+            <label class="field__label" for="f-from">Du</label>
+            <input
+              id="f-from"
+              type="date"
+              class="input"
+              [(ngModel)]="from"
+              (ngModelChange)="reload()"
+            />
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-to">Au</label>
+            <input
+              id="f-to"
+              type="date"
+              class="input"
+              [(ngModel)]="to"
+              (ngModelChange)="reload()"
+            />
           </div>
         </div>
-      } @else if (error()) {
-        <p class="sh-error">{{ error() }}</p>
-      } @else {
-        <div class="sh-loading"><kp-spinner /></div>
-      }
-    </section>
+
+        @if (data(); as d) {
+          <div [attr.aria-busy]="loading() || null">
+            <kp-space-transaction-list
+              [items]="d.items"
+              [viewer]="viewer()"
+              empty="Aucune opération ne correspond à ces critères."
+            />
+          </div>
+          <div class="pager">
+            <span aria-live="polite">{{ range() }}</span>
+            <div class="pager__buttons">
+              <button
+                type="button"
+                class="btn btn--secondary btn--sm btn--plain"
+                [disabled]="page() <= 1 || loading()"
+                (click)="goTo(-1)"
+              >
+                Précédent
+              </button>
+              <button
+                type="button"
+                class="btn btn--secondary btn--sm btn--plain"
+                [disabled]="!hasNext() || loading()"
+                (click)="goTo(1)"
+              >
+                Suivant
+              </button>
+            </div>
+          </div>
+        } @else if (error()) {
+          <p class="sh-error">{{ error() }}</p>
+        } @else {
+          <div class="sh-loading"><kp-spinner /></div>
+        }
+      </section>
+    </div>
   `,
   styles: `
     .filters {

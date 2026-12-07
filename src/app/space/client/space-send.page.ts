@@ -20,7 +20,9 @@ import {
   newOperationKey,
   normalizeAmount,
 } from '../../admin/transactions/transactions-display';
+import { CurrencyLogoComponent } from '../../shared/ui/currency-logo.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
@@ -39,270 +41,367 @@ type Step = 'form' | 'confirm' | 'done';
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
+    PageHeaderComponent,
+    CurrencyLogoComponent,
     PasswordToggleComponent,
     SpinnerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="ss">
-      @switch (step()) {
-        @case ('form') {
-          <section class="card">
-            <div class="card__head">
-              <h1 class="card__title">Envoyer de l’argent</h1>
-            </div>
-            <p class="ss__lead">À un autre client KinPay Cash, avec son numéro de téléphone.</p>
+    <kp-page-header
+      icon="send"
+      title="Envoyer de l’argent"
+      subtitle="À un autre client KinPay Cash, avec son numéro de téléphone."
+    />
 
-            @if (recipients().length) {
-              <div class="ss__book">
-                <div class="ss__book-head">
-                  <span>Mes destinataires</span>
-                  <a [routerLink]="home() + '/destinataires'">Gérer</a>
+    <div class="page-body">
+      <div class="page-split">
+        <div class="page-split__main">
+          @switch (step()) {
+            @case ('form') {
+              <section class="card">
+                <div class="card__head">
+                  <h2 class="card__title">Nouvel envoi</h2>
                 </div>
-                <div class="chips">
-                  @for (r of recipients(); track r.id) {
-                    <button
-                      type="button"
-                      class="chip"
-                      [class.is-selected]="isPicked(r)"
-                      (click)="pick(r)"
+
+                @if (recipients().length) {
+                  <div class="ss__book">
+                    <div class="ss__book-head">
+                      <span>Mes destinataires</span>
+                      <a [routerLink]="home() + '/destinataires'">Gérer</a>
+                    </div>
+                    <div class="chips">
+                      @for (r of recipients(); track r.id) {
+                        <button
+                          type="button"
+                          class="chip"
+                          [class.is-selected]="isPicked(r)"
+                          (click)="pick(r)"
+                        >
+                          {{ r.nickname ?? r.name }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <form
+                  class="ss__form ss__grid"
+                  [formGroup]="form"
+                  (ngSubmit)="continue()"
+                  novalidate
+                >
+                  <div class="field">
+                    <label for="to-phone" class="field__label">Numéro du destinataire</label>
+                    <input
+                      id="to-phone"
+                      type="tel"
+                      inputmode="tel"
+                      class="input"
+                      formControlName="phone"
+                      autocomplete="off"
+                      placeholder="081 234 5678"
+                      [attr.aria-invalid]="
+                        form.controls.phone.invalid && form.controls.phone.touched
+                      "
+                    />
+                    @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
+                      <span class="field__error">{{
+                        e['phone'] ?? 'Indiquez le numéro du destinataire.'
+                      }}</span>
+                    }
+                  </div>
+
+                  <div class="ss__money">
+                    <div class="ss__row">
+                      <div class="field ss__amount">
+                        <label for="amount" class="field__label">Montant</label>
+                        <input
+                          id="amount"
+                          type="text"
+                          inputmode="decimal"
+                          class="input"
+                          formControlName="amount"
+                          autocomplete="off"
+                          [attr.aria-invalid]="
+                            form.controls.amount.invalid && form.controls.amount.touched
+                          "
+                        />
+                        @if (
+                          form.controls.amount.touched && form.controls.amount.errors?.['amount'];
+                          as m
+                        ) {
+                          <span class="field__error">{{ m }}</span>
+                        }
+                      </div>
+                      <div class="field ss__currency">
+                        <label for="currency" class="field__label">Devise</label>
+                        <select id="currency" class="select" formControlName="currency">
+                          @for (w of wallets(); track w.currency) {
+                            <option [value]="w.currency">{{ w.currency }}</option>
+                          }
+                        </select>
+                      </div>
+                    </div>
+                    @if (wallet(); as w) {
+                      <p class="ss__hint">
+                        Solde disponible :
+                        <strong>{{ money(w.balance, w.currency, w.symbol) }}</strong>
+                      </p>
+                    }
+                  </div>
+
+                  <div class="field ss__wide">
+                    <label for="note" class="field__label"
+                      >Note pour le destinataire (facultatif)</label
                     >
-                      {{ r.nickname ?? r.name }}
+                    <input
+                      id="note"
+                      type="text"
+                      class="input"
+                      formControlName="note"
+                      maxlength="140"
+                      placeholder="Par exemple : loyer de décembre"
+                    />
+                  </div>
+
+                  <div class="ss__wide">
+                    <button
+                      type="submit"
+                      class="btn btn--primary"
+                      [disabled]="busy()"
+                      [attr.aria-busy]="busy() || null"
+                    >
+                      @if (busy()) {
+                        <kp-spinner />
+                      }
+                      Continuer
                     </button>
-                  }
-                </div>
-              </div>
+                  </div>
+                </form>
+              </section>
             }
 
-            <form class="ss__form" [formGroup]="form" (ngSubmit)="continue()" novalidate>
-              <div class="field">
-                <label for="to-phone" class="field__label">Numéro du destinataire</label>
-                <input
-                  id="to-phone"
-                  type="tel"
-                  inputmode="tel"
-                  class="input"
-                  formControlName="phone"
-                  autocomplete="off"
-                  placeholder="081 234 5678"
-                  [attr.aria-invalid]="form.controls.phone.invalid && form.controls.phone.touched"
-                />
-                @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
-                  <span class="field__error">{{
-                    e['phone'] ?? 'Indiquez le numéro du destinataire.'
-                  }}</span>
-                }
-              </div>
+            @case ('confirm') {
+              @if (preview(); as p) {
+                <section class="card">
+                  <div class="card__head">
+                    <h2 class="card__title">Vérifiez avant d’envoyer</h2>
+                  </div>
+                  <div class="ss__confirm">
+                    <dl class="ss__kv">
+                      <div class="ss__to">
+                        <dt>Destinataire</dt>
+                        <dd>
+                          <strong>{{ p.recipient.name }}</strong>
+                          <span>{{ phone(p.recipient.phone) }}</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Montant envoyé</dt>
+                        <dd class="tabular">{{ money(p.amount, p.currency) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Frais</dt>
+                        <dd class="tabular">
+                          {{ p.fee === '0' ? 'Aucun frais' : money(p.fee, p.currency) }}
+                        </dd>
+                      </div>
+                      <div class="ss__total">
+                        <dt>Total débité</dt>
+                        <dd class="tabular">{{ money(p.total, p.currency) }}</dd>
+                      </div>
+                      @if (note()) {
+                        <div>
+                          <dt>Note</dt>
+                          <dd>{{ note() }}</dd>
+                        </div>
+                      }
+                    </dl>
 
-              <div class="ss__row">
-                <div class="field ss__amount">
-                  <label for="amount" class="field__label">Montant</label>
-                  <input
-                    id="amount"
-                    type="text"
-                    inputmode="decimal"
-                    class="input"
-                    formControlName="amount"
-                    autocomplete="off"
-                    [attr.aria-invalid]="
-                      form.controls.amount.invalid && form.controls.amount.touched
-                    "
-                  />
-                  @if (
-                    form.controls.amount.touched && form.controls.amount.errors?.['amount'];
-                    as m
-                  ) {
-                    <span class="field__error">{{ m }}</span>
-                  }
-                </div>
-                <div class="field ss__currency">
-                  <label for="currency" class="field__label">Devise</label>
-                  <select id="currency" class="select" formControlName="currency">
-                    @for (w of wallets(); track w.currency) {
-                      <option [value]="w.currency">{{ w.currency }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              @if (wallet(); as w) {
-                <p class="ss__hint">
-                  Solde disponible : <strong>{{ money(w.balance, w.currency, w.symbol) }}</strong>
-                </p>
+                    <form class="ss__form" [formGroup]="confirmForm" (ngSubmit)="send()" novalidate>
+                      @if (!p.saved) {
+                        <label class="ss__check">
+                          <input type="checkbox" class="checkbox" formControlName="save" />
+                          Ajouter {{ p.recipient.name }} à mes destinataires
+                        </label>
+                      }
+                      <div class="field ss__pin">
+                        <label for="pin" class="field__label">Votre code PIN</label>
+                        <div class="password-field">
+                          <input
+                            #pinInput
+                            id="pin"
+                            type="password"
+                            inputmode="numeric"
+                            [attr.maxlength]="pinLength"
+                            class="input"
+                            formControlName="pin"
+                            autocomplete="off"
+                            [attr.aria-invalid]="!!pinError() || null"
+                            aria-describedby="pin-hint"
+                          />
+                          <kp-password-toggle [field]="pinInput" />
+                        </div>
+                        @if (pinError(); as e) {
+                          <span class="field__error">{{ e }}</span>
+                        } @else {
+                          <span id="pin-hint" class="field__hint"
+                            >Le code PIN à {{ pinLength }} chiffres de votre espace.</span
+                          >
+                        }
+                      </div>
+                      <div class="ss__actions">
+                        <button
+                          type="submit"
+                          class="btn btn--primary"
+                          [disabled]="busy()"
+                          [attr.aria-busy]="busy() || null"
+                        >
+                          @if (busy()) {
+                            <kp-spinner />
+                          }
+                          Envoyer {{ money(p.amount, p.currency) }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn--secondary"
+                          [disabled]="busy()"
+                          (click)="back()"
+                        >
+                          Modifier
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </section>
               }
+            }
 
-              <div class="field">
-                <label for="note" class="field__label"
-                  >Note pour le destinataire (facultatif)</label
-                >
-                <input
-                  id="note"
-                  type="text"
-                  class="input"
-                  formControlName="note"
-                  maxlength="140"
-                  placeholder="Par exemple : loyer de décembre"
-                />
-              </div>
-
-              <div>
-                <button
-                  type="submit"
-                  class="btn btn--primary"
-                  [disabled]="busy()"
-                  [attr.aria-busy]="busy() || null"
-                >
-                  @if (busy()) {
-                    <kp-spinner />
-                  }
-                  Continuer
-                </button>
-              </div>
-            </form>
-          </section>
-        }
-
-        @case ('confirm') {
-          @if (preview(); as p) {
-            <section class="card">
-              <div class="card__head">
-                <h1 class="card__title">Vérifiez avant d’envoyer</h1>
-              </div>
-              <dl class="ss__kv">
-                <div class="ss__to">
-                  <dt>Destinataire</dt>
-                  <dd>
-                    <strong>{{ p.recipient.name }}</strong>
-                    <span>{{ phone(p.recipient.phone) }}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Montant envoyé</dt>
-                  <dd class="tabular">{{ money(p.amount, p.currency) }}</dd>
-                </div>
-                <div>
-                  <dt>Frais</dt>
-                  <dd class="tabular">
-                    {{ p.fee === '0' ? 'Aucun frais' : money(p.fee, p.currency) }}
-                  </dd>
-                </div>
-                <div class="ss__total">
-                  <dt>Total débité</dt>
-                  <dd class="tabular">{{ money(p.total, p.currency) }}</dd>
-                </div>
-                @if (note()) {
-                  <div>
-                    <dt>Note</dt>
-                    <dd>{{ note() }}</dd>
-                  </div>
-                }
-              </dl>
-
-              <form class="ss__form" [formGroup]="confirmForm" (ngSubmit)="send()" novalidate>
-                @if (!p.saved) {
-                  <label class="ss__check">
-                    <input type="checkbox" class="checkbox" formControlName="save" />
-                    Ajouter {{ p.recipient.name }} à mes destinataires
-                  </label>
-                }
-                <div class="field ss__pin">
-                  <label for="pin" class="field__label">Votre code PIN</label>
-                  <div class="password-field">
-                    <input
-                      #pinInput
-                      id="pin"
-                      type="password"
-                      inputmode="numeric"
-                      [attr.maxlength]="pinLength"
-                      class="input"
-                      formControlName="pin"
-                      autocomplete="off"
-                      [attr.aria-invalid]="!!pinError() || null"
-                      aria-describedby="pin-hint"
-                    />
-                    <kp-password-toggle [field]="pinInput" />
-                  </div>
-                  @if (pinError(); as e) {
-                    <span class="field__error">{{ e }}</span>
-                  } @else {
-                    <span id="pin-hint" class="field__hint"
-                      >Le code PIN à {{ pinLength }} chiffres de votre espace.</span
-                    >
-                  }
-                </div>
-                <div class="ss__actions">
-                  <button
-                    type="submit"
-                    class="btn btn--primary"
-                    [disabled]="busy()"
-                    [attr.aria-busy]="busy() || null"
-                  >
-                    @if (busy()) {
-                      <kp-spinner />
+            @case ('done') {
+              @if (receipt(); as r) {
+                <section class="card ss__done" aria-live="polite">
+                  <span class="ss__done-icon" aria-hidden="true"
+                    ><kp-icon name="check" [size]="28"
+                  /></span>
+                  <h2 class="ss__done-title">Envoi effectué</h2>
+                  <p class="ss__done-amount tabular">{{ money(r.amount, r.currency) }}</p>
+                  <p class="ss__done-to">à {{ r.counterpart }}</p>
+                  <dl class="ss__kv ss__kv--receipt">
+                    <div>
+                      <dt>Référence</dt>
+                      <dd>{{ r.reference }}</dd>
+                    </div>
+                    <div>
+                      <dt>Frais</dt>
+                      <dd class="tabular">{{ money(r.fee, r.currency) }}</dd>
+                    </div>
+                    @if (r.balanceAfter !== null) {
+                      <div>
+                        <dt>Solde restant</dt>
+                        <dd class="tabular">{{ money(r.balanceAfter, r.currency) }}</dd>
+                      </div>
                     }
-                    Envoyer {{ money(p.amount, p.currency) }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--secondary"
-                    [disabled]="busy()"
-                    (click)="back()"
-                  >
-                    Modifier
-                  </button>
-                </div>
-              </form>
-            </section>
-          }
-        }
-
-        @case ('done') {
-          @if (receipt(); as r) {
-            <section class="card ss__done" aria-live="polite">
-              <span class="ss__done-icon" aria-hidden="true"
-                ><kp-icon name="check" [size]="28"
-              /></span>
-              <h1 class="ss__done-title">Envoi effectué</h1>
-              <p class="ss__done-amount tabular">{{ money(r.amount, r.currency) }}</p>
-              <p class="ss__done-to">à {{ r.counterpart }}</p>
-              <dl class="ss__kv ss__kv--receipt">
-                <div>
-                  <dt>Référence</dt>
-                  <dd>{{ r.reference }}</dd>
-                </div>
-                <div>
-                  <dt>Frais</dt>
-                  <dd class="tabular">{{ money(r.fee, r.currency) }}</dd>
-                </div>
-                @if (r.balanceAfter !== null) {
-                  <div>
-                    <dt>Solde restant</dt>
-                    <dd class="tabular">{{ money(r.balanceAfter, r.currency) }}</dd>
+                  </dl>
+                  <div class="ss__actions ss__actions--center">
+                    <button type="button" class="btn btn--primary" (click)="again()">
+                      Nouvel envoi
+                    </button>
+                    <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
                   </div>
+                </section>
+              }
+            }
+          }
+        </div>
+
+        <aside class="page-split__side" aria-label="Informations">
+          @if (wallets().length) {
+            <section class="card">
+              <h2 class="card__title ss__side-title">Mes soldes</h2>
+              <ul class="ss__balances">
+                @for (w of wallets(); track w.currency) {
+                  <li>
+                    <kp-currency-logo [symbol]="w.symbol" [size]="24" />
+                    <span>{{ w.currency }}</span>
+                    <strong class="tabular">{{ money(w.balance, w.currency, w.symbol) }}</strong>
+                  </li>
                 }
-              </dl>
-              <div class="ss__actions ss__actions--center">
-                <button type="button" class="btn btn--primary" (click)="again()">
-                  Nouvel envoi
-                </button>
-                <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
-              </div>
+              </ul>
             </section>
           }
-        }
-      }
+          <section class="card">
+            <h2 class="card__title ss__side-title">Bon à savoir</h2>
+            <ul class="ss__tips">
+              <li>Les frais sont à votre charge : le destinataire reçoit le montant exact.</li>
+              <li>L’argent arrive dans la même devise : un envoi en FC est reçu en FC.</li>
+              <li>Le destinataire doit avoir un compte client KinPay Cash actif.</li>
+              <li>Chaque envoi se confirme avec votre code PIN.</li>
+              <li>Des plafonds s’appliquent selon votre niveau de vérification.</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
     </div>
   `,
   styles: `
     .tabular {
       font-variant-numeric: tabular-nums;
     }
-    .ss {
-      max-width: 560px;
+    .ss__form.ss__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 20px;
+      align-items: start;
     }
-    .ss__lead {
-      color: var(--text-muted);
+    .ss__wide {
+      grid-column: 1 / -1;
+    }
+    .ss__money {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ss__confirm {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px 40px;
+      align-items: start;
+    }
+    .ss__confirm .ss__kv {
+      margin: 0;
+    }
+    .ss__side-title {
+      margin-bottom: 12px;
+    }
+    .ss__balances {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ss__balances li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-body);
+    }
+    .ss__balances strong {
+      margin-left: auto;
+      color: var(--text);
+    }
+    .ss__tips {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       font-size: 13.5px;
-      margin: -4px 0 16px;
+      color: var(--text-body);
+      line-height: 1.45;
     }
     .ss__book {
       margin-bottom: 18px;
@@ -333,7 +432,6 @@ type Step = 'form' | 'confirm' | 'done';
       flex: 0 0 110px;
     }
     .ss__hint {
-      margin-top: -8px;
       font-size: 13px;
       color: var(--text-muted);
     }
@@ -423,6 +521,11 @@ type Step = 'form' | 'confirm' | 'done';
       width: 100%;
       max-width: 360px;
       text-align: left;
+    }
+    @media (max-width: 640px) {
+      .ss__form.ss__grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
     @media (max-width: 480px) {
       .ss__currency {

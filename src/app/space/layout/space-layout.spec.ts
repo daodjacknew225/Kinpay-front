@@ -33,6 +33,11 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
     ]);
     expect(el.querySelector('.sidebar__tagline')?.textContent).toBe('Espace client');
     expect(el.querySelector('.sp-user__who')?.textContent).toContain('+243 81 234 5678');
+    // Salutation et date dans l'en-tête, comme dans la console
+    expect(el.querySelector('.sp-hello')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Bonjour Grâce, bienvenue dans votre espace client.',
+    );
+    expect(el.querySelector('.sp-when__text strong')?.textContent).toBeTruthy();
   });
 
   it('agent : seulement Accueil, Historique et Profil', async () => {
@@ -42,6 +47,7 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
       'Historique',
       'Profil',
     ]);
+    expect(el.querySelector('.sp-hello')?.textContent).toContain('votre espace agent');
   });
 
   it('petit écran : le bouton « Menu » ouvre puis ferme le tiroir', async () => {

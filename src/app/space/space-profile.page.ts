@@ -6,6 +6,7 @@ import { toApiError } from '../core/api/api-error';
 import { SpaceStore } from '../core/space/space.store';
 import { SpaceApiService } from '../core/space/space-api.service';
 import { PIN_HINT, matchesPin, newPinPolicy } from '../core/util/pin-validator';
+import { PageHeaderComponent } from '../shared/ui/page-header.component';
 import { PasswordToggleComponent } from '../shared/ui/password-toggle.component';
 import { SnackbarService } from '../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../shared/ui/spinner.component';
@@ -13,133 +14,132 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
 /** Profil du titulaire (D43) : ses informations, en lecture seule, et le changement du code PIN. */
 @Component({
   selector: 'kp-space-profile-page',
-  imports: [ReactiveFormsModule, PasswordToggleComponent, SpinnerComponent],
+  imports: [ReactiveFormsModule, PageHeaderComponent, PasswordToggleComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="sp-profile">
-      @if (me(); as m) {
+    <kp-page-header icon="user" title="Mon profil" subtitle="Vos informations et votre code PIN." />
+
+    <div class="page-body">
+      <div class="page-split">
+        @if (me(); as m) {
+          <section class="card">
+            <div class="card__head">
+              <h2 class="card__title">Mes informations</h2>
+            </div>
+            <dl class="sp-kv">
+              <div>
+                <dt>{{ m.type === 'MERCHANT' ? 'Commerce' : 'Nom' }}</dt>
+                <dd>{{ m.displayName }}</dd>
+              </div>
+              <div>
+                <dt>Téléphone</dt>
+                <dd>{{ phone() }}</dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>{{ m.email ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Type de compte</dt>
+                <dd>{{ typeLabel() }}</dd>
+              </div>
+              <div>
+                <dt>Niveau de vérification</dt>
+                <dd>Niveau {{ m.kycLevel }}</dd>
+              </div>
+              <div>
+                <dt>Inscrit le</dt>
+                <dd>{{ since() }}</dd>
+              </div>
+            </dl>
+            <p class="sp-note">
+              Pour modifier ces informations, adressez-vous à un agent KinPay Cash ou à notre
+              service client.
+            </p>
+          </section>
+        }
+
         <section class="card">
           <div class="card__head">
-            <h1 class="card__title">Mon profil</h1>
+            <h2 class="card__title">Changer mon code PIN</h2>
           </div>
-          <dl class="sp-kv">
-            <div>
-              <dt>{{ m.type === 'MERCHANT' ? 'Commerce' : 'Nom' }}</dt>
-              <dd>{{ m.displayName }}</dd>
+          <form class="sp-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div class="field">
+              <label for="currentPin" class="field__label">Code PIN actuel</label>
+              <div class="password-field">
+                <input
+                  #current
+                  id="currentPin"
+                  type="password"
+                  inputmode="numeric"
+                  maxlength="6"
+                  class="input"
+                  formControlName="currentPin"
+                  autocomplete="current-password"
+                  [attr.aria-invalid]="
+                    form.controls.currentPin.invalid && form.controls.currentPin.touched
+                  "
+                />
+                <kp-password-toggle [field]="current" />
+              </div>
             </div>
-            <div>
-              <dt>Téléphone</dt>
-              <dd>{{ phone() }}</dd>
-            </div>
-            <div>
-              <dt>E-mail</dt>
-              <dd>{{ m.email ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Type de compte</dt>
-              <dd>{{ typeLabel() }}</dd>
-            </div>
-            <div>
-              <dt>Niveau de vérification</dt>
-              <dd>Niveau {{ m.kycLevel }}</dd>
-            </div>
-            <div>
-              <dt>Inscrit le</dt>
-              <dd>{{ since() }}</dd>
-            </div>
-          </dl>
-          <p class="sp-note">
-            Pour modifier ces informations, adressez-vous à un agent KinPay Cash ou à notre service
-            client.
-          </p>
-        </section>
-      }
-
-      <section class="card">
-        <div class="card__head">
-          <h2 class="card__title">Changer mon code PIN</h2>
-        </div>
-        <form class="sp-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <div class="field">
-            <label for="currentPin" class="field__label">Code PIN actuel</label>
-            <div class="password-field">
+            <div class="field">
+              <label for="newPin" class="field__label">Nouveau code PIN</label>
               <input
-                #current
-                id="currentPin"
+                id="newPin"
                 type="password"
                 inputmode="numeric"
                 maxlength="6"
                 class="input"
-                formControlName="currentPin"
-                autocomplete="current-password"
-                [attr.aria-invalid]="
-                  form.controls.currentPin.invalid && form.controls.currentPin.touched
-                "
+                formControlName="newPin"
+                autocomplete="new-password"
+                aria-describedby="new-pin-hint"
+                [attr.aria-invalid]="form.controls.newPin.invalid && form.controls.newPin.touched"
               />
-              <kp-password-toggle [field]="current" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="newPin" class="field__label">Nouveau code PIN</label>
-            <input
-              id="newPin"
-              type="password"
-              inputmode="numeric"
-              maxlength="6"
-              class="input"
-              formControlName="newPin"
-              autocomplete="new-password"
-              aria-describedby="new-pin-hint"
-              [attr.aria-invalid]="form.controls.newPin.invalid && form.controls.newPin.touched"
-            />
-            <span id="new-pin-hint" class="field__hint">{{ hint }}</span>
-            @if (form.controls.newPin.touched && form.controls.newPin.errors?.['pin']; as msg) {
-              <span class="field__error">{{ msg }}</span>
-            }
-          </div>
-          <div class="field">
-            <label for="confirmPin" class="field__label">Confirmer le nouveau code PIN</label>
-            <input
-              id="confirmPin"
-              type="password"
-              inputmode="numeric"
-              maxlength="6"
-              class="input"
-              formControlName="confirm"
-              autocomplete="new-password"
-              [attr.aria-invalid]="form.controls.confirm.invalid && form.controls.confirm.touched"
-            />
-            @if (
-              form.controls.confirm.touched && form.controls.confirm.errors?.['mismatch'];
-              as msg
-            ) {
-              <span class="field__error">{{ msg }}</span>
-            }
-          </div>
-          <div>
-            <button
-              type="submit"
-              class="btn btn--primary"
-              [disabled]="saving()"
-              [attr.aria-busy]="saving() || null"
-            >
-              @if (saving()) {
-                <kp-spinner />
+              <span id="new-pin-hint" class="field__hint">{{ hint }}</span>
+              @if (form.controls.newPin.touched && form.controls.newPin.errors?.['pin']; as msg) {
+                <span class="field__error">{{ msg }}</span>
               }
-              Changer le code PIN
-            </button>
-          </div>
-          <p class="sp-note">Vos autres sessions ouvertes seront fermées.</p>
-        </form>
-      </section>
+            </div>
+            <div class="field">
+              <label for="confirmPin" class="field__label">Confirmer le nouveau code PIN</label>
+              <input
+                id="confirmPin"
+                type="password"
+                inputmode="numeric"
+                maxlength="6"
+                class="input"
+                formControlName="confirm"
+                autocomplete="new-password"
+                [attr.aria-invalid]="form.controls.confirm.invalid && form.controls.confirm.touched"
+              />
+              @if (
+                form.controls.confirm.touched && form.controls.confirm.errors?.['mismatch'];
+                as msg
+              ) {
+                <span class="field__error">{{ msg }}</span>
+              }
+            </div>
+            <div>
+              <button
+                type="submit"
+                class="btn btn--primary"
+                [disabled]="saving()"
+                [attr.aria-busy]="saving() || null"
+              >
+                @if (saving()) {
+                  <kp-spinner />
+                }
+                Changer le code PIN
+              </button>
+            </div>
+            <p class="sp-note">Vos autres sessions ouvertes seront fermées.</p>
+          </form>
+        </section>
+      </div>
     </div>
   `,
   styles: `
-    .sp-profile {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
     .sp-kv {
       margin: 0;
       display: grid;
@@ -163,7 +163,6 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
       display: flex;
       flex-direction: column;
       gap: 16px;
-      max-width: 360px;
     }
     .sp-form .sp-note {
       margin-top: 0;

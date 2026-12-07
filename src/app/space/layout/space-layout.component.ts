@@ -12,15 +12,20 @@ import {
 } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { formatPhone } from '../../domain';
+import { formatLongDate, formatPhone, formatTime } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { SPACE_LABELS } from '../space-display';
 import { SpaceSidebarComponent } from './space-sidebar.component';
+
+/** Rafraîchissement de l'horloge de l'en-tête. */
+const CLOCK_MS = 30_000;
 
 /**
  * Gabarit des espaces client, agent et marchand (D43, présentation de la console depuis D44) :
  * - écran large (≥ 900 px) : menu bleu nuit à gauche, fixe pendant le défilement ; en-tête blanc
- *   en haut (titulaire, déconnexion) ;
+ *   en haut (salutation, date et heure de Kinshasa, titulaire, déconnexion) ; chaque écran a son
+ *   titre (kp-page-header) et occupe toute la largeur, comme dans la console ;
  * - petit écran : bouton « Menu » dans l'en-tête, menu en tiroir (fermeture par Échap, clic à
  *   côté ou changement de page).
  */
@@ -60,6 +65,24 @@ import { SpaceSidebarComponent } from './space-sidebar.component';
             KinPay Cash
           </span>
 
+          <p class="sp-hello">
+            @if (firstName(); as first) {
+              Bonjour <strong>{{ first }}</strong>, bienvenue dans votre {{ spaceName() }}.
+            } @else {
+              Bienvenue dans votre {{ spaceName() }}.
+            }
+          </p>
+
+          <div class="sp-when">
+            <span class="sp-when__icon" aria-hidden="true"
+              ><kp-icon name="calendar" [size]="18"
+            /></span>
+            <span class="sp-when__text">
+              <strong>{{ today() }}</strong>
+              <span>{{ clock() }}</span>
+            </span>
+          </div>
+
           <div class="sp-user">
             <span class="sp-user__avatar" aria-hidden="true">{{ initial() }}</span>
             <span class="sp-user__who">
@@ -79,9 +102,7 @@ import { SpaceSidebarComponent } from './space-sidebar.component';
         </header>
 
         <main class="sp-content" id="contenu" tabindex="-1">
-          <div class="sp-content__inner">
-            <router-outlet />
-          </div>
+          <router-outlet />
         </main>
       </div>
     </div>
@@ -129,8 +150,54 @@ import { SpaceSidebarComponent } from './space-sidebar.component';
     .sp-backdrop {
       display: none;
     }
+    .sp-hello {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-body);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sp-hello strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .sp-when {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .sp-when__icon {
+      display: inline-flex;
+      padding: 7px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .sp-when__text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .sp-when__text strong {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
     .sp-user {
       margin-left: auto;
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
       display: flex;
       align-items: center;
       gap: 12px;
@@ -185,13 +252,10 @@ import { SpaceSidebarComponent } from './space-sidebar.component';
     .sp-content {
       flex: 1 1 auto;
       min-width: 0;
+      padding-bottom: 32px;
     }
     .sp-content:focus {
       outline: none;
-    }
-    .sp-content__inner {
-      max-width: 1200px;
-      padding: 28px 32px 48px;
     }
     .skip-link {
       position: absolute;
@@ -208,7 +272,20 @@ import { SpaceSidebarComponent } from './space-sidebar.component';
       top: 8px;
     }
 
+    // Zone moyenne : la date laisse la place ; petit écran : ni salutation ni date
+    @media (max-width: 1180px) {
+      .sp-when {
+        display: none;
+      }
+    }
     @media (max-width: 899px) {
+      .sp-hello {
+        display: none;
+      }
+      .sp-user {
+        padding-left: 0;
+        border-left: 0;
+      }
       .sp-shell {
         flex-direction: column;
       }
@@ -255,9 +332,6 @@ import { SpaceSidebarComponent } from './space-sidebar.component';
       .sp-user__who,
       .sp-user__logout-text {
         display: none;
-      }
-      .sp-content__inner {
-        padding: 16px 12px 40px;
       }
       kp-space-sidebar {
         position: fixed;
@@ -312,6 +386,14 @@ export class SpaceLayoutComponent {
     const me = this.me();
     return me ? formatPhone(me.phone) : '';
   });
+  readonly firstName = computed(() => {
+    const me = this.me();
+    return me?.type === 'MERCHANT' ? null : (me?.firstName ?? null);
+  });
+  readonly spaceName = computed(() => SPACE_LABELS[this.me()?.type ?? 'CLIENT'].toLowerCase());
+  readonly now = signal(new Date());
+  readonly today = computed(() => formatLongDate(this.now()));
+  readonly clock = computed(() => `${formatTime(this.now())} (UTC+1)`);
   readonly initial = computed(() => (this.me()?.displayName ?? '').trim().charAt(0).toUpperCase());
 
   constructor() {
@@ -319,7 +401,11 @@ export class SpaceLayoutComponent {
     const sub = inject(Router)
       .events.pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => this.menuOpen.set(false));
-    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+    const timer = setInterval(() => this.now.set(new Date()), CLOCK_MS);
+    inject(DestroyRef).onDestroy(() => {
+      sub.unsubscribe();
+      clearInterval(timer);
+    });
   }
 
   toggleMenu(): void {

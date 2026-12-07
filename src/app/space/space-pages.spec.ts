@@ -152,7 +152,8 @@ describe('Accueil de l’espace (D43)', () => {
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
     const text = norm((fixture.nativeElement as HTMLElement).textContent);
-    expect(text).toContain('Bonjour Grâce');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe('Accueil');
+    expect(text).toContain('Actions rapides');
     expect(text).toContain('19 800 FC');
     expect(text).toContain('Solde disponible');
     expect(text).toContain('Dépôt');

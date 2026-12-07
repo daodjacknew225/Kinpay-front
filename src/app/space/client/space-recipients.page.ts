@@ -18,155 +18,188 @@ import { congoPhone } from '../../core/util/pin-validator';
 import { ConfirmDialog } from '../../shared/ui/confirm.dialog';
 import type { ConfirmData } from '../../shared/ui/confirm.dialog';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 
 /** Carnet de destinataires du client (D44) : ajout par numéro, surnom, retrait, envoi rapide. */
 @Component({
   selector: 'kp-space-recipients-page',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, IconComponent, SpinnerComponent],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    RouterLink,
+    IconComponent,
+    PageHeaderComponent,
+    SpinnerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="srp">
-      <section class="card">
-        <div class="card__head">
-          <h1 class="card__title">Mes destinataires</h1>
-        </div>
-        <form class="srp__add" [formGroup]="form" (ngSubmit)="add()" novalidate>
-          <div class="field">
-            <label for="r-phone" class="field__label">Numéro du client</label>
-            <input
-              id="r-phone"
-              type="tel"
-              inputmode="tel"
-              class="input"
-              formControlName="phone"
-              autocomplete="off"
-              placeholder="081 234 5678"
-              [attr.aria-invalid]="form.controls.phone.invalid && form.controls.phone.touched"
-            />
-            @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
-              <span class="field__error">{{ e['phone'] ?? 'Indiquez le numéro du client.' }}</span>
-            }
-          </div>
-          <div class="field">
-            <label for="r-nick" class="field__label">Surnom (facultatif)</label>
-            <input
-              id="r-nick"
-              type="text"
-              class="input"
-              formControlName="nickname"
-              maxlength="60"
-              placeholder="Par exemple : Maman"
-            />
-          </div>
-          <div class="srp__add-btn">
-            <button
-              type="submit"
-              class="btn btn--primary"
-              [disabled]="adding()"
-              [attr.aria-busy]="adding() || null"
-            >
-              @if (adding()) {
-                <kp-spinner />
-              }
-              Ajouter
-            </button>
-          </div>
-        </form>
-      </section>
+    <kp-page-header
+      icon="users"
+      title="Mes destinataires"
+      subtitle="Les clients à qui vous envoyez souvent de l’argent."
+    />
 
-      <section class="card">
-        @if (items(); as list) {
-          <ul class="srp__list">
-            @for (r of list; track r.id) {
-              <li class="srp__item">
-                <span class="srp__avatar" aria-hidden="true">{{ initial(r) }}</span>
-                <div class="srp__text">
-                  @if (editing() === r.id) {
-                    <form class="srp__rename" (ngSubmit)="rename(r)">
-                      <label class="visually-hidden" [attr.for]="'nick-' + r.id">Surnom</label>
-                      <input
-                        [id]="'nick-' + r.id"
-                        class="input"
-                        name="nickname"
-                        maxlength="60"
-                        [(ngModel)]="draft"
-                        placeholder="Surnom"
-                      />
-                      <button type="submit" class="btn btn--primary btn--sm">Enregistrer</button>
-                      <button type="button" class="btn btn--secondary btn--sm" (click)="cancel()">
-                        Annuler
-                      </button>
-                    </form>
-                  } @else {
-                    <strong>{{ r.nickname ?? r.name }}</strong>
+    <div class="page-body">
+      <div class="page-split">
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">
+              Carnet
+              @if (items()?.length) {
+                <span class="srp__count">{{ items()!.length }}</span>
+              }
+            </h2>
+          </div>
+          @if (items(); as list) {
+            <ul class="srp__list">
+              @for (r of list; track r.id) {
+                <li class="srp__item">
+                  <span class="srp__avatar" aria-hidden="true">{{ initial(r) }}</span>
+                  <div class="srp__text">
+                    @if (editing() === r.id) {
+                      <form class="srp__rename" (ngSubmit)="rename(r)">
+                        <label class="visually-hidden" [attr.for]="'nick-' + r.id">Surnom</label>
+                        <input
+                          [id]="'nick-' + r.id"
+                          class="input"
+                          name="nickname"
+                          maxlength="60"
+                          [(ngModel)]="draft"
+                          placeholder="Surnom"
+                        />
+                        <button type="submit" class="btn btn--primary btn--sm">Enregistrer</button>
+                        <button type="button" class="btn btn--secondary btn--sm" (click)="cancel()">
+                          Annuler
+                        </button>
+                      </form>
+                    } @else {
+                      <strong>{{ r.nickname ?? r.name }}</strong>
+                    }
+                    <span class="srp__meta">
+                      @if (r.nickname) {
+                        {{ r.name }} ·
+                      }
+                      {{ phone(r.phone) }}
+                      @if (r.lastUsedAt) {
+                        · Dernier envoi le {{ date(r.lastUsedAt) }}
+                      }
+                    </span>
+                  </div>
+                  <div class="srp__actions">
+                    <a
+                      class="btn btn--primary btn--sm"
+                      [routerLink]="home() + '/envoyer'"
+                      [queryParams]="{ to: r.phone }"
+                      ><kp-icon name="send" [size]="16" />Envoyer</a
+                    >
+                    <button
+                      type="button"
+                      class="btn btn--secondary btn--sm srp__icon"
+                      [attr.aria-label]="'Modifier le surnom de ' + r.name"
+                      (click)="edit(r)"
+                    >
+                      <kp-icon name="pencil" [size]="16" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--secondary btn--sm srp__icon"
+                      [attr.aria-label]="'Retirer ' + r.name + ' de mes destinataires'"
+                      (click)="remove(r)"
+                    >
+                      <kp-icon name="trash" [size]="16" />
+                    </button>
+                  </div>
+                </li>
+              } @empty {
+                <li class="srp__empty">
+                  Aucun destinataire enregistré. Ajoutez-en un avec le formulaire, ou cochez «
+                  Ajouter à mes destinataires » lors d’un envoi.
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="srp__loading"><kp-spinner /></div>
+          }
+        </section>
+
+        <aside class="page-split__side">
+          <section class="card">
+            <h2 class="card__title srp__side-title">Ajouter un destinataire</h2>
+            <p class="srp__lead">Un client KinPay Cash, avec son numéro de téléphone.</p>
+            <form class="srp__add" [formGroup]="form" (ngSubmit)="add()" novalidate>
+              <div class="field">
+                <label for="r-phone" class="field__label">Numéro du client</label>
+                <input
+                  id="r-phone"
+                  type="tel"
+                  inputmode="tel"
+                  class="input"
+                  formControlName="phone"
+                  autocomplete="off"
+                  placeholder="081 234 5678"
+                  [attr.aria-invalid]="form.controls.phone.invalid && form.controls.phone.touched"
+                />
+                @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
+                  <span class="field__error">{{
+                    e['phone'] ?? 'Indiquez le numéro du client.'
+                  }}</span>
+                }
+              </div>
+              <div class="field">
+                <label for="r-nick" class="field__label">Surnom (facultatif)</label>
+                <input
+                  id="r-nick"
+                  type="text"
+                  class="input"
+                  formControlName="nickname"
+                  maxlength="60"
+                  placeholder="Par exemple : Maman"
+                />
+              </div>
+              <div>
+                <button
+                  type="submit"
+                  class="btn btn--primary"
+                  [disabled]="adding()"
+                  [attr.aria-busy]="adding() || null"
+                >
+                  @if (adding()) {
+                    <kp-spinner />
                   }
-                  <span class="srp__meta">
-                    @if (r.nickname) {
-                      {{ r.name }} ·
-                    }
-                    {{ phone(r.phone) }}
-                    @if (r.lastUsedAt) {
-                      · Dernier envoi le {{ date(r.lastUsedAt) }}
-                    }
-                  </span>
-                </div>
-                <div class="srp__actions">
-                  <a
-                    class="btn btn--primary btn--sm"
-                    [routerLink]="home() + '/envoyer'"
-                    [queryParams]="{ to: r.phone }"
-                    ><kp-icon name="send" [size]="16" />Envoyer</a
-                  >
-                  <button
-                    type="button"
-                    class="btn btn--secondary btn--sm srp__icon"
-                    [attr.aria-label]="'Modifier le surnom de ' + r.name"
-                    (click)="edit(r)"
-                  >
-                    <kp-icon name="pencil" [size]="16" />
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--secondary btn--sm srp__icon"
-                    [attr.aria-label]="'Retirer ' + r.name + ' de mes destinataires'"
-                    (click)="remove(r)"
-                  >
-                    <kp-icon name="trash" [size]="16" />
-                  </button>
-                </div>
-              </li>
-            } @empty {
-              <li class="srp__empty">
-                Aucun destinataire enregistré. Ajoutez-en un ci-dessus, ou cochez « Ajouter à mes
-                destinataires » lors d’un envoi.
-              </li>
-            }
-          </ul>
-        } @else {
-          <div class="srp__loading"><kp-spinner /></div>
-        }
-      </section>
+                  Ajouter
+                </button>
+              </div>
+            </form>
+          </section>
+        </aside>
+      </div>
     </div>
   `,
   styles: `
-    .srp {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
+    .srp__side-title {
+      margin-bottom: 4px;
+    }
+    .srp__lead {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
     }
     .srp__add {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: flex-start;
+      flex-direction: column;
+      gap: 14px;
     }
-    .srp__add .field {
-      flex: 1 1 200px;
-    }
-    .srp__add-btn {
-      padding-top: 24px;
+    .srp__count {
+      margin-left: 6px;
+      padding: 1px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-size: 12px;
+      font-weight: 700;
+      vertical-align: middle;
     }
     .srp__list {
       list-style: none;
