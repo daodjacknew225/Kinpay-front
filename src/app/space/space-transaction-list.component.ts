@@ -40,7 +40,9 @@ import { signedNet, spaceNote, spaceTitle } from './space-display';
               class="stl__amount tabular"
               [class.stl__amount--in]="t.direction === 'CREDIT'"
               [class.stl__amount--void]="t.reversed"
-              >{{ signedNet(t) }}</span
+              >{{
+                masked() ? (t.direction === 'CREDIT' ? '+' : '−') + ' ••••' : signedNet(t)
+              }}</span
             >
           </button>
         </li>
@@ -132,6 +134,8 @@ export class SpaceTransactionListComponent {
   readonly items = input.required<SpaceTransactionDto[]>();
   readonly viewer = input.required<AccountType>();
   readonly empty = input('Aucune opération pour le moment.');
+  /** Montants masqués (« Masquer les soldes » de l'accueil). */
+  readonly masked = input(false);
 
   readonly signedNet = signedNet;
   readonly date = formatDateTime;

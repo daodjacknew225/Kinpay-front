@@ -40,7 +40,11 @@ export type IconName =
   | 'copy'
   | 'share'
   | 'trash'
-  | 'pencil';
+  | 'pencil'
+  | 'eye'
+  | 'eye-off'
+  | 'arrow-down'
+  | 'arrow-up';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -220,6 +224,21 @@ export type IconName =
           @case ('pencil') {
             <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
             <path d="m13.5 6.5 4 4" />
+          }
+          @case ('eye') {
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+          }
+          @case ('eye-off') {
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M4 4l16 16" />
+          }
+          @case ('arrow-down') {
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          }
+          @case ('arrow-up') {
+            <path d="M12 19V5M6 11l6-6 6 6" />
           }
           @case ('swap') {
             <path d="M4 8h15l-4-4M20 16H5l4 4" />

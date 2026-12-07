@@ -151,14 +151,28 @@ describe('Accueil de l’espace (D43)', () => {
     TestBed.inject(HttpTestingController).expectOne('/api/me/wallets').flush(makeSpaceWallets());
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
-    const text = norm((fixture.nativeElement as HTMLElement).textContent);
-    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe('Accueil');
+    const el = fixture.nativeElement as HTMLElement;
+    const text = norm(el.textContent);
+    expect(el.querySelector('h1')?.textContent).toBe('Accueil');
     expect(text).toContain('Actions rapides');
     expect(text).toContain('19 800 FC');
     expect(text).toContain('Solde disponible');
     expect(text).toContain('Dépôt');
     expect(text).toContain('Chez l’agent Joseph Mbala');
     expect(text).toContain('+ 19 800 FC');
+    // Aperçu du mois : reçu et envoyé par devise
+    expect(norm(el.querySelector('.sh__mrow')?.textContent)).toContain('Reçu+ 19 800 FC');
+    expect(el.querySelector('.sh__wallet')?.classList).toContain('tone--blue');
+    expect(text).toContain('Vérification : niveau');
+
+    // Soldes masqués, préférence gardée sur l'appareil
+    el.querySelector<HTMLButtonElement>('.sh__mask')!.click();
+    await fixture.whenStable();
+    expect(norm(el.querySelector('.sh__balance')?.textContent)).toBe('•••• FC');
+    expect(el.querySelector('.sh__mask')?.textContent).toContain('Afficher les soldes');
+    expect(norm(el.textContent)).not.toContain('19 800');
+    expect(localStorage.getItem('kp_space_hide_balances')).toBe('1');
+    localStorage.removeItem('kp_space_hide_balances');
   });
 
   it('libellés : un agent voit le dépôt du client qu’il a servi, au débit', () => {
