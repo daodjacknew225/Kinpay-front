@@ -80,7 +80,6 @@ export function qrPath(text: string): { size: number; path: string } {
     }
     .sr {
       max-width: 560px;
-      margin: 0 auto;
       text-align: center;
     }
     .sr .card__head {

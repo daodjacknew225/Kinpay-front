@@ -298,7 +298,6 @@ type Step = 'form' | 'confirm' | 'done';
     }
     .ss {
       max-width: 560px;
-      margin: 0 auto;
     }
     .ss__lead {
       color: var(--text-muted);
