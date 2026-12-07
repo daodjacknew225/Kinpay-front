@@ -9,6 +9,7 @@ export const LEDGER_TYPE_VARIANTS: Record<LedgerTransactionType, BadgeVariant> =
   AGENT_DEFUNDING: 'info',
   ADJUSTMENT: 'warning',
   REVERSAL: 'neutral',
+  TRANSFER: 'info',
 };
 
 /** Montant au format de la devise : « 150 000 FC », « 12,5 $ » (8 décimales au plus). */
@@ -63,6 +64,7 @@ const shortRefLabel = (t: Pick<LedgerTransactionDto, 'type' | 'channel'>): strin
 export function transactionNote(t: LedgerTransactionDto): string | null {
   if (t.reversedBy) return 'Contre-passée';
   const parts = [
+    t.recipient ? `Vers ${t.recipient.displayName}` : null,
     channelText(t),
     t.externalRef ? `${shortRefLabel(t)} ${t.externalRef}` : null,
   ].filter((p): p is string => !!p);

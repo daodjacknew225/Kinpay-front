@@ -34,7 +34,13 @@ export type IconName =
   | 'swap'
   | 'shield-check'
   | 'bars'
-  | 'settings';
+  | 'settings'
+  | 'send'
+  | 'qr'
+  | 'copy'
+  | 'share'
+  | 'trash'
+  | 'pencil';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -186,6 +192,34 @@ export type IconName =
             <path
               d="M9.5 7.5v9M9.5 7.5h3.2a2 2 0 0 1 0 4H9.5h3.8a2.25 2.25 0 0 1 0 4.5H9.5M11 6v1.5M11 16.5V18"
             />
+          }
+          @case ('send') {
+            <path d="M21 3 10.5 13.5" />
+            <path d="M21 3 14.5 21l-4-7.5L3 9.5z" />
+          }
+          @case ('qr') {
+            <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1" />
+            <rect x="14" y="3.5" width="6.5" height="6.5" rx="1" />
+            <rect x="3.5" y="14" width="6.5" height="6.5" rx="1" />
+            <path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h1M20.5 14v1.5" />
+          }
+          @case ('copy') {
+            <rect x="8.5" y="8.5" width="12" height="12" rx="2" />
+            <path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" />
+          }
+          @case ('share') {
+            <circle cx="18" cy="5.5" r="2.5" />
+            <circle cx="6" cy="12" r="2.5" />
+            <circle cx="18" cy="18.5" r="2.5" />
+            <path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" />
+          }
+          @case ('trash') {
+            <path d="M4 7h16M10 11v6M14 11v6M9 7V4.5h6V7" />
+            <path d="M6 7l1 13h10l1-13" />
+          }
+          @case ('pencil') {
+            <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+            <path d="m13.5 6.5 4 4" />
           }
           @case ('swap') {
             <path d="M4 8h15l-4-4M20 16H5l4 4" />

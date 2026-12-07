@@ -8,7 +8,7 @@ import { SpaceApiService } from '../core/space/space-api.service';
 import { BadgeComponent } from '../shared/ui/badge.component';
 import { DialogShellComponent } from '../shared/ui/dialog-shell.component';
 import { SpinnerComponent } from '../shared/ui/spinner.component';
-import { signedNet, spaceMoney, spaceTitle } from './space-display';
+import { counterpartLabel, signedNet, spaceMoney, spaceTitle } from './space-display';
 
 export interface SpaceTransactionData {
   id: string;
@@ -45,14 +45,22 @@ export interface SpaceTransactionData {
             <dt>Montant de l’opération</dt>
             <dd class="tabular">{{ money(t.amount, t.currency) }}</dd>
           </div>
-          <div>
-            <dt>Frais</dt>
-            <dd class="tabular">{{ money(t.fee, t.currency) }}</dd>
-          </div>
+          @if (!(t.type === 'TRANSFER' && t.direction === 'CREDIT')) {
+            <div>
+              <dt>Frais</dt>
+              <dd class="tabular">{{ money(t.fee, t.currency) }}</dd>
+            </div>
+          }
           @if (t.counterpart) {
             <div>
-              <dt>{{ data.viewer === 'AGENT' ? 'Client' : 'Agent' }}</dt>
+              <dt>{{ counterpartLabel(t, data.viewer) }}</dt>
               <dd>{{ t.counterpart }}</dd>
+            </div>
+          }
+          @if (t.note) {
+            <div>
+              <dt>Note</dt>
+              <dd>{{ t.note }}</dd>
             </div>
           }
           @if (t.operator) {
@@ -148,6 +156,7 @@ export class SpaceTransactionDialog implements OnInit {
   readonly error = signal<string | null>(null);
   readonly operators = MOBILE_MONEY_OPERATOR_LABELS;
   readonly signedNet = signedNet;
+  readonly counterpartLabel = counterpartLabel;
   readonly money = spaceMoney;
   readonly date = formatDateTime;
 

@@ -40,6 +40,7 @@ export function makeSpaceTx(over: Partial<SpaceTransactionDto> = {}): SpaceTrans
     channel: 'AGENT',
     operator: null,
     counterpart: 'Joseph Mbala',
+    note: null,
     externalRef: null,
     createdAt: '2026-12-07T08:30:00.000Z',
     reversed: false,
@@ -55,6 +56,7 @@ export function makeSpaceWallets(over: Partial<SpaceWalletsDto> = {}): SpaceWall
       { currency: 'USD', symbol: '$', decimals: 2, balance: '0', currencyActive: true },
     ],
     recent: [makeSpaceTx()],
+    month: [{ currency: 'CDF', received: '19800', sent: '0' }],
     ...over,
   };
 }

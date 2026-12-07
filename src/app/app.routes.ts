@@ -5,7 +5,30 @@ import { isSpaceHost, spaceGuard, spaceGuestGuard } from './core/space/space.gua
 import { SPACE_PATHS } from './core/space/space.store';
 import { SPACE_LABELS } from './space/space-display';
 
-/** Espace d'un type de compte (D43) : accueil, historique, profil. */
+/** Écrans propres à l'espace client (D44) : envoyer, recevoir, carnet de destinataires. */
+function clientRoutes(label: string): Route[] {
+  return [
+    {
+      path: 'envoyer',
+      title: `KinPay Cash · ${label} · Envoyer`,
+      loadComponent: () => import('./space/client/space-send.page').then((m) => m.SpaceSendPage),
+    },
+    {
+      path: 'recevoir',
+      title: `KinPay Cash · ${label} · Recevoir`,
+      loadComponent: () =>
+        import('./space/client/space-receive.page').then((m) => m.SpaceReceivePage),
+    },
+    {
+      path: 'destinataires',
+      title: `KinPay Cash · ${label} · Mes destinataires`,
+      loadComponent: () =>
+        import('./space/client/space-recipients.page').then((m) => m.SpaceRecipientsPage),
+    },
+  ];
+}
+
+/** Espace d'un type de compte (D43) : accueil, historique, profil ; envois pour un client (D44). */
 function spaceRoute(type: AccountType): Route {
   const label = SPACE_LABELS[type];
   return {
@@ -30,6 +53,7 @@ function spaceRoute(type: AccountType): Route {
         title: `KinPay Cash · ${label} · Profil`,
         loadComponent: () => import('./space/space-profile.page').then((m) => m.SpaceProfilePage),
       },
+      ...(type === 'CLIENT' ? clientRoutes(label) : []),
     ],
   };
 }

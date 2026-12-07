@@ -40,6 +40,20 @@ import { SPACE_LABELS } from '../space-display';
           class="sp-nav__link"
           ><kp-icon name="home" [size]="18" />Accueil</a
         >
+        @if (isClient()) {
+          <a
+            [routerLink]="home() + '/envoyer'"
+            routerLinkActive="sp-nav__link--active"
+            class="sp-nav__link"
+            ><kp-icon name="send" [size]="18" />Envoyer</a
+          >
+          <a
+            [routerLink]="home() + '/recevoir'"
+            routerLinkActive="sp-nav__link--active"
+            class="sp-nav__link"
+            ><kp-icon name="qr" [size]="18" />Recevoir</a
+          >
+        }
         <a
           [routerLink]="home() + '/historique'"
           routerLinkActive="sp-nav__link--active"
@@ -188,6 +202,18 @@ import { SPACE_LABELS } from '../space-display';
       .sp-main {
         padding: 16px 12px 40px;
       }
+      /* Cinq onglets pour un client : sans icônes, ils tiennent sur un téléphone */
+      .sp-nav {
+        padding: 0 8px;
+        gap: 0;
+      }
+      .sp-nav__link {
+        padding: 10px 8px;
+        font-size: 13.5px;
+      }
+      .sp-nav__link kp-icon {
+        display: none;
+      }
     }
   `,
 })
@@ -196,6 +222,7 @@ export class SpaceLayoutComponent {
 
   readonly me = this.store.me;
   readonly home = this.store.home;
+  readonly isClient = computed(() => this.me()?.type === 'CLIENT');
   readonly label = computed(() => {
     const me = this.me();
     return me ? SPACE_LABELS[me.type] : '';

@@ -3344,6 +3344,299 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/transfers/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Espace client — aperçu d'un envoi (destinataire, frais, total) avant le code PIN (C1) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['TransferPreviewInput'];
+        };
+      };
+      responses: {
+        /** @description Aperçu */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TransferPreview'];
+          };
+        };
+        /** @description Envoi à soi-même (TRANSFER_SELF), montant ou devise invalide */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Réservé à l'espace client (SPACE_CLIENT_ONLY) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Aucun client KinPay actif avec ce numéro (TRANSFER_RECIPIENT_NOT_FOUND) */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Solde insuffisant (INSUFFICIENT_FUNDS) ou plafond par envoi (KYC_LIMIT_TRANSACTION) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/transfers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — envoi d'argent à un autre client, confirmé par le code PIN (C1)
+     * @description Même devise, frais de la grille « Transfert entre clients » payés par l'expéditeur. Un code PIN incorrect compte comme à la connexion (5 essais → 30 minutes de blocage). Un nouvel envoi avec la même clé renvoie la transaction déjà enregistrée.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['TransferInput'];
+        };
+      };
+      responses: {
+        /** @description Reçu de l'envoi, vu par l'expéditeur */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceTransactionDetail'];
+          };
+        };
+        /** @description Code PIN incorrect (TRANSFER_PIN_INVALID) ou bloqué (TRANSFER_PIN_LOCKED), envoi à soi-même */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Réservé à l'espace client (SPACE_CLIENT_ONLY) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Destinataire introuvable (TRANSFER_RECIPIENT_NOT_FOUND) */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Solde insuffisant, plafonds KYC de l'expéditeur (KYC_LIMIT_TRANSACTION, KYC_LIMIT_DAY), solde maximum du destinataire (TRANSFER_RECIPIENT_LIMIT), clé réutilisée (IDEMPOTENCY_CONFLICT) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/recipients': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — carnet de destinataires (derniers utilisés d'abord) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Destinataires */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SavedRecipient'][];
+          };
+        };
+        403: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    /** Espace client — enregistre un destinataire (client KinPay actif) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SavedRecipientInput'];
+        };
+      };
+      responses: {
+        /** @description Destinataire enregistré */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SavedRecipient'];
+          };
+        };
+        400: components['responses']['Error'];
+        404: components['responses']['Error'];
+        /** @description Déjà enregistré (RECIPIENT_ALREADY_SAVED) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/recipients/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Espace client — modifie le surnom d'un destinataire */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            nickname?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Destinataire */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SavedRecipient'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    /** Espace client — retire un destinataire du carnet */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components['parameters']['Id'];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Retiré */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/public/currencies/{code}/logo': {
     parameters: {
       query?: never;
@@ -4369,11 +4662,17 @@ export interface components {
       }[];
     };
     /**
-     * @description Dépôt, retrait (D42), approvisionnement et retrait d'agent, ajustement, contre-passation (D41)
+     * @description Dépôt, retrait (D42), approvisionnement et retrait d'agent, ajustement, contre-passation (D41), envoi entre clients (D44)
      * @enum {string}
      */
     LedgerTransactionType:
-      'DEPOSIT' | 'WITHDRAWAL' | 'AGENT_FUNDING' | 'AGENT_DEFUNDING' | 'ADJUSTMENT' | 'REVERSAL';
+      | 'DEPOSIT'
+      | 'WITHDRAWAL'
+      | 'AGENT_FUNDING'
+      | 'AGENT_DEFUNDING'
+      | 'ADJUSTMENT'
+      | 'REVERSAL'
+      | 'TRANSFER';
     /**
      * @description Canal d'un dépôt ou d'un retrait (D42)
      * @enum {string}
@@ -4419,6 +4718,12 @@ export interface components {
       channel: components['schemas']['LedgerChannel'] | null;
       /** @description Agent chez qui le dépôt ou le retrait a eu lieu */
       agent: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+      } | null;
+      /** @description Envoi entre clients — bénéficiaire (l'expéditeur est le compte concerné) */
+      recipient: {
         /** Format: uuid */
         id: string;
         displayName: string;
@@ -4608,8 +4913,10 @@ export interface components {
       direction: 'CREDIT' | 'DEBIT' | null;
       channel: components['schemas']['LedgerChannel'] | null;
       operator: components['schemas']['MobileMoneyOperator'] | null;
-      /** @description L'agent pour un client, le client servi pour un agent */
+      /** @description L'agent pour un client, le client servi pour un agent ; pour un envoi, l'autre client */
       counterpart: string | null;
+      /** @description Envoi entre clients — note de l'expéditeur */
+      note: string | null;
       externalRef: string | null;
       /** Format: date-time */
       createdAt: string;
@@ -4630,6 +4937,52 @@ export interface components {
     SpaceWallets: {
       wallets: components['schemas']['Wallet'][];
       recent: components['schemas']['SpaceTransaction'][];
+      /** @description Entrées et sorties du mois en cours (Kinshasa), par devise ayant bougé */
+      month: {
+        currency: components['schemas']['CurrencyCode'];
+        received: components['schemas']['Decimal'];
+        sent: components['schemas']['Decimal'];
+      }[];
+    };
+    TransferPreviewInput: {
+      /** @example +243812345678 */
+      phone: string;
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+    };
+    TransferInput: components['schemas']['TransferPreviewInput'] & {
+      pin: components['schemas']['Pin'];
+      note?: string;
+      /** @default false */
+      saveRecipient: boolean;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    TransferPreview: {
+      recipient: {
+        name: string;
+        phone: string;
+      };
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      fee: components['schemas']['Decimal'];
+      total: components['schemas']['Decimal'];
+      /** @description Destinataire déjà dans le carnet */
+      saved: boolean;
+    };
+    SavedRecipientInput: {
+      phone: string;
+      nickname?: string | null;
+    };
+    SavedRecipient: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      phone: string;
+      nickname: string | null;
+      /** Format: date-time */
+      lastUsedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
     };
   };
   responses: {

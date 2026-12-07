@@ -126,6 +126,7 @@ export function makeTransaction(over: Partial<LedgerTransactionDto> = {}): Ledge
     account: { id: 'a1', displayName: 'Mbala Joseph', type: 'AGENT' },
     channel: null,
     agent: null,
+    recipient: null,
     operator: null,
     externalRef: 'BORD-001',
     reason: null,

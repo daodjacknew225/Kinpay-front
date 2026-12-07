@@ -2,11 +2,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   ChangePinInput,
+  SavedRecipientDto,
+  SavedRecipientInput,
   SignupInput,
   SpaceMeDto,
   SpaceTransactionDetailDto,
   SpaceTransactionListResponse,
   SpaceWalletsDto,
+  TransferInput,
+  TransferPreviewDto,
+  TransferPreviewInput,
 } from '../../domain';
 import { firstValueFrom } from 'rxjs';
 
@@ -54,5 +59,35 @@ export class SpaceApiService {
     return firstValueFrom(
       this.http.get<SpaceTransactionDetailDto>(`/api/me/transactions/${encodeURIComponent(id)}`),
     );
+  }
+
+  // ── Espace client : envoyer et recevoir (D44) ──
+
+  transferPreview(input: TransferPreviewInput): Promise<TransferPreviewDto> {
+    return firstValueFrom(this.http.post<TransferPreviewDto>('/api/me/transfers/preview', input));
+  }
+
+  transfer(input: TransferInput): Promise<SpaceTransactionDetailDto> {
+    return firstValueFrom(this.http.post<SpaceTransactionDetailDto>('/api/me/transfers', input));
+  }
+
+  recipients(): Promise<SavedRecipientDto[]> {
+    return firstValueFrom(this.http.get<SavedRecipientDto[]>('/api/me/recipients'));
+  }
+
+  addRecipient(input: SavedRecipientInput): Promise<SavedRecipientDto> {
+    return firstValueFrom(this.http.post<SavedRecipientDto>('/api/me/recipients', input));
+  }
+
+  renameRecipient(id: string, nickname: string | null): Promise<SavedRecipientDto> {
+    return firstValueFrom(
+      this.http.put<SavedRecipientDto>(`/api/me/recipients/${encodeURIComponent(id)}`, {
+        nickname,
+      }),
+    );
+  }
+
+  removeRecipient(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/me/recipients/${encodeURIComponent(id)}`));
   }
 }

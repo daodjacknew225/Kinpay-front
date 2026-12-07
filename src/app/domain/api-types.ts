@@ -98,3 +98,10 @@ export type SpaceTransactionDto = Schemas['SpaceTransaction'];
 export type SpaceTransactionDetailDto = Schemas['SpaceTransactionDetail'];
 export type SpaceTransactionListResponse = Schemas['SpaceTransactionList'];
 export type SpaceWalletsDto = Schemas['SpaceWallets'];
+// Espace client : envoyer et recevoir (D44)
+export type SpaceMonthTotalsDto = SpaceWalletsDto['month'][number];
+export type TransferPreviewInput = Schemas['TransferPreviewInput'];
+export type TransferInput = Schemas['TransferInput'];
+export type TransferPreviewDto = Schemas['TransferPreview'];
+export type SavedRecipientInput = Schemas['SavedRecipientInput'];
+export type SavedRecipientDto = Schemas['SavedRecipient'];

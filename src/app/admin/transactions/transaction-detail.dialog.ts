@@ -52,7 +52,7 @@ const MIN_REASON = 5;
             </div>
             <dl class="td__kv">
               <div>
-                <dt>Compte</dt>
+                <dt>{{ t.recipient ? 'Expéditeur' : 'Compte' }}</dt>
                 <dd>
                   @if (t.account; as a) {
                     @if (data.canViewAccounts) {
@@ -74,6 +74,20 @@ const MIN_REASON = 5;
                   {{ formatDateTime(t.createdAt) }}{{ t.createdBy ? ' par ' + t.createdBy : '' }}
                 </dd>
               </div>
+              @if (t.recipient; as r) {
+                <div>
+                  <dt>Bénéficiaire</dt>
+                  <dd>
+                    @if (data.canViewAccounts) {
+                      <a [routerLink]="['/admin/comptes', r.id]" (click)="ref.close()">{{
+                        r.displayName
+                      }}</a>
+                    } @else {
+                      {{ r.displayName }}
+                    }
+                  </dd>
+                </div>
+              }
               @if (channelText(t); as c) {
                 <div>
                   <dt>Canal</dt>
@@ -91,7 +105,13 @@ const MIN_REASON = 5;
               }
               @if (t.fee !== '0') {
                 <div>
-                  <dt>Frais (payés par le client)</dt>
+                  <dt>
+                    {{
+                      t.type === 'TRANSFER'
+                        ? 'Frais (payés par l’expéditeur)'
+                        : 'Frais (payés par le client)'
+                    }}
+                  </dt>
                   <dd class="tabular">{{ money(t.fee, t.currency) }}</dd>
                 </div>
               }
@@ -104,7 +124,13 @@ const MIN_REASON = 5;
               @if (t.reason) {
                 <div>
                   <dt>
-                    {{ t.type === 'ADJUSTMENT' || t.type === 'REVERSAL' ? 'Motif' : 'Commentaire' }}
+                    {{
+                      t.type === 'ADJUSTMENT' || t.type === 'REVERSAL'
+                        ? 'Motif'
+                        : t.type === 'TRANSFER'
+                          ? 'Note de l’expéditeur'
+                          : 'Commentaire'
+                    }}
                   </dt>
                   <dd>{{ t.reason }}</dd>
                 </div>

@@ -33,12 +33,16 @@ export function spaceTitle(t: SpaceTransactionDto, viewer: AccountType): string 
   if (t.type === 'AGENT_FUNDING') return 'Approvisionnement';
   if (t.type === 'AGENT_DEFUNDING') return 'Remise de liquide à KinPay';
   if (t.type === 'REVERSAL') return 'Annulation';
+  if (t.type === 'TRANSFER') return t.direction === 'CREDIT' ? 'Argent reçu' : 'Envoi';
   return LEDGER_TRANSACTION_TYPE_LABELS[t.type];
 }
 
 /** Ligne de précision : agent, client servi ou opérateur mobile money. */
 export function spaceNote(t: SpaceTransactionDto, viewer: AccountType): string | null {
   if (t.reverses) return `Annule l’opération ${t.reverses}`;
+  if (t.type === 'TRANSFER' && t.counterpart) {
+    return t.direction === 'CREDIT' ? `De ${t.counterpart}` : `À ${t.counterpart}`;
+  }
   if (t.channel === 'AGENT' && t.counterpart) {
     return viewer === 'AGENT' ? t.counterpart : `Chez l’agent ${t.counterpart}`;
   }
@@ -48,4 +52,11 @@ export function spaceNote(t: SpaceTransactionDto, viewer: AccountType): string |
       : 'Mobile money';
   }
   return null;
+}
+
+/** Intitulé de l'autre partie dans le détail : agent, client servi, destinataire ou expéditeur. */
+export function counterpartLabel(t: SpaceTransactionDto, viewer: AccountType): string {
+  if (t.type === 'TRANSFER') return t.direction === 'CREDIT' ? 'Expéditeur' : 'Destinataire';
+  if (t.channel === null) return 'Autre client';
+  return viewer === 'AGENT' ? 'Client' : 'Agent';
 }
