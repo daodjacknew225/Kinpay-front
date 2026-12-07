@@ -2308,6 +2308,7 @@ export interface paths {
         query?: {
           type?: components['schemas']['LedgerTransactionType'];
           currency?: components['schemas']['CurrencyCode'];
+          /** @description Transactions du compte, et pour un agent celles qu'il a servies (D42) ; le sens (direction) est celui de ce compte */
           accountId?: string;
           /** @description Référence (« KP-20261206-000123 » ou son numéro), référence du versement, nom ou téléphone du compte */
           q?: string;
@@ -2458,6 +2459,186 @@ export interface paths {
         409: components['responses']['Error'];
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/agent-defunding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retrait d'agent (D42) — KinPay remet du liquide à l'agent (agent → trésorerie) ; référence du reçu obligatoire
+     * @description Possible même si l'agent est bloqué. Refusé si le compte n'est pas un agent (AGENT_REQUIRED) ou si son solde ne suffit pas (INSUFFICIENT_FUNDS). Idempotent.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AgentFundingInput'];
+        };
+      };
+      responses: {
+        /** @description Transaction enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerOperationResult'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/deposits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dépôt d'un client ou d'un marchand (D42) — chez un agent ou par mobile money
+     * @description Chez un agent : l'agent (actif, KYC 2) cède sa monnaie électronique (AGENT_INSUFFICIENT_FUNDS si son solde ne suffit pas). Mobile money : contrepartie sur la trésorerie, opérateur et référence obligatoires. Frais selon la grille (AGENT_DEPOSIT, MOBILE_MONEY_DEPOSIT), payés par le client : le compte reçoit le montant moins les frais (FEE_EXCEEDS_AMOUNT si les frais atteignent le montant). Plafonds du niveau KYC appliqués quand ils sont renseignés (KYC_LIMIT_TRANSACTION, KYC_LIMIT_DAY, KYC_LIMIT_BALANCE). Compte agent : AGENT_ACCOUNT_OPERATION ; compte bloqué : ACCOUNT_BLOCKED_OPERATION. Idempotent.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CashOperationInput'];
+        };
+      };
+      responses: {
+        /** @description Transaction enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerOperationResult'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/withdrawals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retrait d'un client ou d'un marchand (D42) — chez un agent (reçu obligatoire) ou par mobile money
+     * @description Le compte est débité du montant plus les frais (AGENT_WITHDRAWAL, MOBILE_MONEY_WITHDRAWAL) ; chez un agent, l'agent récupère la monnaie électronique contre le liquide remis ; par mobile money, contrepartie sur la trésorerie. Référence obligatoire dans les deux cas. Plafonds KYC par transaction et par jour appliqués quand ils sont renseignés. Idempotent.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CashOperationInput'];
+        };
+      };
+      responses: {
+        /** @description Transaction enregistrée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerOperationResult'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/fee-quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Frais d'un dépôt ou d'un retrait, affichés avant la confirmation (D42) */
+    get: {
+      parameters: {
+        query: {
+          type: 'DEPOSIT' | 'WITHDRAWAL';
+          channel: components['schemas']['LedgerChannel'];
+          currency: components['schemas']['CurrencyCode'];
+          amount: components['schemas']['LedgerAmount'];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Frais et montant porté au compte */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['FeeQuote'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3056,6 +3237,7 @@ export interface components {
       | 'MERCHANT_PAYMENT'
       | 'MOBILE_MONEY_DEPOSIT'
       | 'MOBILE_MONEY_WITHDRAWAL'
+      | 'AGENT_DEPOSIT'
       | 'AGENT_WITHDRAWAL'
       | 'CURRENCY_EXCHANGE'
       | 'BILL_PAYMENT'
@@ -3689,10 +3871,18 @@ export interface components {
       }[];
     };
     /**
-     * @description Approvisionnement d'agent, ajustement, contre-passation (D41)
+     * @description Dépôt, retrait (D42), approvisionnement et retrait d'agent, ajustement, contre-passation (D41)
      * @enum {string}
      */
-    LedgerTransactionType: 'AGENT_FUNDING' | 'ADJUSTMENT' | 'REVERSAL';
+    LedgerTransactionType:
+      'DEPOSIT' | 'WITHDRAWAL' | 'AGENT_FUNDING' | 'AGENT_DEFUNDING' | 'ADJUSTMENT' | 'REVERSAL';
+    /**
+     * @description Canal d'un dépôt ou d'un retrait (D42)
+     * @enum {string}
+     */
+    LedgerChannel: 'AGENT' | 'MOBILE_MONEY';
+    /** @enum {string} */
+    MobileMoneyOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY';
     /** @enum {string} */
     InternalWalletKind: 'TREASURY' | 'FEES' | 'COMMISSIONS' | 'ADJUSTMENTS';
     /**
@@ -3718,7 +3908,7 @@ export interface components {
       fee: components['schemas']['Decimal'];
       commission: components['schemas']['Decimal'];
       /**
-       * @description Effet sur le compte concerné
+       * @description Effet sur le compte concerné (ou sur le compte filtré par accountId)
        * @enum {string|null}
        */
       direction: 'CREDIT' | 'DEBIT' | null;
@@ -3728,6 +3918,14 @@ export interface components {
         displayName: string;
         type: components['schemas']['AccountType'];
       } | null;
+      channel: components['schemas']['LedgerChannel'] | null;
+      /** @description Agent chez qui le dépôt ou le retrait a eu lieu */
+      agent: {
+        /** Format: uuid */
+        id: string;
+        displayName: string;
+      } | null;
+      operator: components['schemas']['MobileMoneyOperator'] | null;
       externalRef: string | null;
       reason: string | null;
       /** Format: date-time */
@@ -3809,6 +4007,28 @@ export interface components {
       externalRef: string;
       reason?: string;
       idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    /** @description Chez un agent : agentId obligatoire, externalRef (reçu signé) obligatoire pour un retrait. Mobile money : operator et externalRef obligatoires. */
+    CashOperationInput: {
+      /**
+       * Format: uuid
+       * @description Client ou marchand
+       */
+      accountId: string;
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['LedgerAmount'];
+      channel: components['schemas']['LedgerChannel'];
+      /** Format: uuid */
+      agentId?: string;
+      operator?: components['schemas']['MobileMoneyOperator'];
+      externalRef?: string;
+      reason?: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    FeeQuote: {
+      fee: components['schemas']['Decimal'];
+      /** @description Dépôt — montant crédité (montant − frais) ; retrait — montant débité (montant + frais) */
+      accountAmount: components['schemas']['Decimal'];
     };
     AdjustmentInput: {
       /** Format: uuid */

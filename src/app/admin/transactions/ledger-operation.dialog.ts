@@ -9,21 +9,17 @@ import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { amountError, ledgerMoney, newOperationKey, normalizeAmount } from './transactions-display';
 
-export type LedgerOperationMode = 'funding' | 'adjustment';
-
 export interface LedgerOperationData {
-  mode: LedgerOperationMode;
   account: { id: string; displayName: string; type: AccountType };
   /** Soldes du compte : devises proposées (monnaies actives) et solde actuel. */
   wallets: WalletDto[];
 }
 
 const MIN_REASON = 5;
-const MIN_REF = 3;
 
 /**
- * « Approvisionner l'agent » (D41) : KinPay a reçu l'argent, l'agent reçoit la monnaie électronique ;
- * « Ajuster le portefeuille » : crédit ou débit correctif, motif obligatoire.
+ * « Ajuster le portefeuille » (D41) : crédit ou débit correctif, motif obligatoire. Les dépôts,
+ * retraits et approvisionnements passent par la fenêtre « Ajouter de l'argent / Faire un retrait ».
  * Une clé d'opération par ouverture : un double clic ou un nouvel envoi ne crée qu'une transaction.
  */
 @Component({
@@ -34,40 +30,32 @@ const MIN_REF = 3;
     <form class="dialog-form" (ngSubmit)="submit()" novalidate>
       <kp-dialog-shell
         titleId="ledger-operation-title"
-        [title]="funding ? 'Approvisionner l’agent' : 'Ajuster le portefeuille'"
+        title="Ajuster le portefeuille"
         [subtitle]="data.account.displayName"
         icon="currency"
-        [tone]="funding ? 'primary' : 'warning'"
+        tone="warning"
       >
         <p class="lo__text">
-          @if (funding) {
-            À faire une fois l’argent reçu par KinPay (versement, virement). Le montant est débité
-            de la trésorerie KinPay et crédité sur le portefeuille de l’agent.
-          } @else {
-            Correction d’une erreur : le portefeuille est crédité ou débité, la contrepartie est
-            inscrite au compte interne « Ajustements ». Un débit ne peut pas rendre le solde
-            négatif.
-          }
+          Correction d’une erreur : le portefeuille est crédité ou débité, la contrepartie est
+          inscrite au compte interne « Ajustements ». Un débit ne peut pas rendre le solde négatif.
         </p>
 
-        @if (!funding) {
-          <div class="field">
-            <span class="field__label" id="lo-direction-label">Sens</span>
-            <div class="chips" role="group" aria-labelledby="lo-direction-label">
-              @for (d of directions; track d.key) {
-                <button
-                  type="button"
-                  class="chip"
-                  [class.is-selected]="direction() === d.key"
-                  [attr.aria-pressed]="direction() === d.key"
-                  (click)="direction.set(d.key)"
-                >
-                  {{ d.label }}
-                </button>
-              }
-            </div>
+        <div class="field">
+          <span class="field__label" id="lo-direction-label">Sens</span>
+          <div class="chips" role="group" aria-labelledby="lo-direction-label">
+            @for (d of directions; track d.key) {
+              <button
+                type="button"
+                class="chip"
+                [class.is-selected]="direction() === d.key"
+                [attr.aria-pressed]="direction() === d.key"
+                (click)="direction.set(d.key)"
+              >
+                {{ d.label }}
+              </button>
+            }
           </div>
-        }
+        </div>
 
         <div class="dialog-row">
           <div class="field">
@@ -110,44 +98,15 @@ const MIN_REF = 3;
           </div>
         </div>
 
-        @if (funding) {
-          <div class="field">
-            <label for="lo-ref" class="field__label">Référence du versement</label>
-            <input
-              id="lo-ref"
-              name="externalRef"
-              class="input"
-              maxlength="100"
-              autocomplete="off"
-              placeholder="N° de bordereau, de virement…"
-              [attr.aria-invalid]="refError() ? true : null"
-              aria-describedby="lo-ref-hint"
-              [ngModel]="externalRef()"
-              (ngModelChange)="externalRef.set($event)"
-            />
-            @if (refError(); as e) {
-              <span class="field__error" id="lo-ref-hint">{{ e }}</span>
-            } @else {
-              <span class="field__hint" id="lo-ref-hint"
-                >Preuve de l’argent reçu par KinPay, reprise au journal.</span
-              >
-            }
-          </div>
-        }
-
         <div class="field">
-          <label for="lo-reason" class="field__label">{{
-            funding ? 'Commentaire (facultatif)' : 'Motif'
-          }}</label>
+          <label for="lo-reason" class="field__label">Motif</label>
           <textarea
             id="lo-reason"
             name="reason"
             class="textarea"
             rows="2"
             maxlength="500"
-            [placeholder]="
-              funding ? 'Ex. : dépôt à l’agence de Gombe…' : 'Ex. : double saisie du 04/12…'
-            "
+            placeholder="Ex. : double saisie du 04/12…"
             [attr.aria-invalid]="reasonError() ? true : null"
             aria-describedby="lo-reason-hint"
             [ngModel]="reason()"
@@ -191,7 +150,6 @@ export class LedgerOperationDialog {
   private readonly api = inject(AdminApi);
   private readonly snackbar = inject(SnackbarService);
 
-  readonly funding = this.data.mode === 'funding';
   readonly directions: { key: AdjustmentDirection; label: string }[] = [
     { key: 'CREDIT', label: 'Crédit' },
     { key: 'DEBIT', label: 'Débit' },
@@ -203,7 +161,6 @@ export class LedgerOperationDialog {
   readonly currency = signal(this.currencies[0]?.currency ?? '');
   readonly direction = signal<AdjustmentDirection>('CREDIT');
   readonly amount = signal('');
-  readonly externalRef = signal('');
   readonly reason = signal('');
   readonly submitted = signal(false);
   readonly saving = signal(false);
@@ -216,23 +173,17 @@ export class LedgerOperationDialog {
   readonly amountHint = computed(() => {
     const w = this.wallet();
     if (!w || this.amountError()) return 'Chiffres uniquement ; virgule pour les décimales.';
-    const sign = this.funding || this.direction() === 'CREDIT' ? '+' : '−';
+    const sign = this.direction() === 'CREDIT' ? '+' : '−';
     return `${sign} ${this.money(normalizeAmount(this.amount()), w)} sur le portefeuille`;
   });
-  readonly refError = computed(() =>
-    this.funding && this.submitted() && this.externalRef().trim().length < MIN_REF
-      ? `Indiquez la référence du versement (${MIN_REF} caractères au moins).`
-      : null,
-  );
   readonly reasonError = computed(() =>
-    !this.funding && this.submitted() && this.reason().trim().length < MIN_REASON
+    this.submitted() && this.reason().trim().length < MIN_REASON
       ? `Indiquez le motif (${MIN_REASON} caractères au moins).`
       : null,
   );
-  readonly confirmLabel = computed(() => {
-    if (this.funding) return 'Approvisionner';
-    return this.direction() === 'CREDIT' ? 'Créditer le portefeuille' : 'Débiter le portefeuille';
-  });
+  readonly confirmLabel = computed(() =>
+    this.direction() === 'CREDIT' ? 'Créditer le portefeuille' : 'Débiter le portefeuille',
+  );
 
   money(value: string, w: WalletDto): string {
     return ledgerMoney(value, w.currency, w.symbol);
@@ -242,13 +193,7 @@ export class LedgerOperationDialog {
     this.submitted.set(true);
     const w = this.wallet();
     if (!w) return;
-    const firstError = this.amountError()
-      ? 'lo-amount'
-      : this.refError()
-        ? 'lo-ref'
-        : this.reasonError()
-          ? 'lo-reason'
-          : null;
+    const firstError = this.amountError() ? 'lo-amount' : this.reasonError() ? 'lo-reason' : null;
     if (firstError) {
       document.getElementById(firstError)?.focus();
       return;
@@ -257,28 +202,17 @@ export class LedgerOperationDialog {
     const reason = this.reason().trim();
     this.saving.set(true);
     try {
-      const result = this.funding
-        ? await this.api.fundAgent({
-            agentId: this.data.account.id,
-            currency: w.currency,
-            amount,
-            externalRef: this.externalRef().trim(),
-            reason: reason || undefined,
-            idempotencyKey: this.operationKey,
-          })
-        : await this.api.adjustWallet({
-            accountId: this.data.account.id,
-            currency: w.currency,
-            direction: this.direction(),
-            amount,
-            reason,
-            idempotencyKey: this.operationKey,
-          });
+      const result = await this.api.adjustWallet({
+        accountId: this.data.account.id,
+        currency: w.currency,
+        direction: this.direction(),
+        amount,
+        reason,
+        idempotencyKey: this.operationKey,
+      });
       const money = this.money(amount, w);
       this.ref.close(
-        this.funding
-          ? `${result.reference} : ${money} crédités à ${this.data.account.displayName}.`
-          : `${result.reference} : ${this.direction() === 'CREDIT' ? 'crédit' : 'débit'} de ${money} enregistré.`,
+        `${result.reference} : ${this.direction() === 'CREDIT' ? 'crédit' : 'débit'} de ${money} enregistré.`,
       );
     } catch (err) {
       this.snackbar.error(toApiError(err).message);

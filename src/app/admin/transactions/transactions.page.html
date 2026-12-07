@@ -4,6 +4,10 @@
   subtitle="Grand livre en partie double · chaque opération est inscrite au journal d'audit"
 >
   <button type="button" class="btn btn--secondary" (click)="check()">Contrôle d’équilibre</button>
+  @if (canOperate()) {
+    <button type="button" class="btn btn--secondary" (click)="cash('OUT')">Faire un retrait</button>
+    <button type="button" class="btn btn--primary" (click)="cash('IN')">Ajouter de l’argent</button>
+  }
 </kp-page-header>
 
 <div class="page-body page-body--compact tx">
@@ -103,10 +107,8 @@
             <td class="nowrap">{{ formatDateTime(t.createdAt) }}</td>
             <td data-label="Référence">
               <span class="tx__ref">{{ t.reference }}</span>
-              @if (t.reversedBy) {
-                <span class="tx__sub">Contre-passée</span>
-              } @else if (t.externalRef) {
-                <span class="tx__sub">Versement {{ t.externalRef }}</span>
+              @if (transactionNote(t); as note) {
+                <span class="tx__sub">{{ note }}</span>
               }
             </td>
             <td data-label="Type">
@@ -127,6 +129,9 @@
               [class.tx__debit]="t.direction === 'DEBIT'"
             >
               {{ signedAmount(t) }}
+              @if (t.fee !== '0') {
+                <span class="tx__sub">Frais {{ ledgerMoney(t.fee, t.currency) }}</span>
+              }
             </td>
             <td class="actions">
               <button
@@ -158,8 +163,8 @@
               } @else {
                 <span class="tx__empty">
                   <strong>Aucune transaction pour l'instant.</strong>
-                  Les approvisionnements d'agents et les ajustements se font depuis la fiche du
-                  compte, bloc « Portefeuilles ».
+                  Utilisez « Ajouter de l’argent » ou « Faire un retrait », ici ou depuis la fiche
+                  du compte (bloc « Portefeuilles »).
                 </span>
               }
             </td>

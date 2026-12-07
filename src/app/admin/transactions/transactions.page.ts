@@ -17,7 +17,11 @@ import {
   formatDateTime,
   formatNumber,
 } from '../../domain';
-import type { LedgerTransactionListResponse, LedgerTransactionType } from '../../domain';
+import type {
+  CashDirection,
+  LedgerTransactionListResponse,
+  LedgerTransactionType,
+} from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -25,17 +29,25 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { CashOperationDialog } from './cash-operation.dialog';
+import type { CashOperationData } from './cash-operation.dialog';
 import { LedgerCheckDialog } from './ledger-check.dialog';
 import { TransactionDetailDialog } from './transaction-detail.dialog';
 import type { TransactionDetailData } from './transaction-detail.dialog';
-import { LEDGER_TYPE_VARIANTS, signedAmount } from './transactions-display';
+import {
+  LEDGER_TYPE_VARIANTS,
+  ledgerMoney,
+  signedAmount,
+  transactionNote,
+} from './transactions-display';
 
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
 
 /**
  * /admin/transactions — grand livre (D41) : toutes les transactions, filtres, détail avec les
- * écritures, contre-passation (« valider ») et contrôle d'équilibre à la demande.
+ * écritures, contre-passation (« valider ») et contrôle d'équilibre à la demande ; « Ajouter de
+ * l'argent » et « Faire un retrait » (D42, « modifier », le compte se choisit dans la fenêtre).
  * ?compte=<id> limite la liste à un compte (lien « Tout voir » de la fiche).
  */
 @Component({
@@ -58,6 +70,8 @@ export class TransactionsPage {
   readonly variants = LEDGER_TYPE_VARIANTS;
   readonly formatDateTime = formatDateTime;
   readonly signedAmount = signedAmount;
+  readonly transactionNote = transactionNote;
+  readonly ledgerMoney = ledgerMoney;
 
   readonly q = signal('');
   readonly type = signal<LedgerTransactionType | ''>('');
@@ -72,6 +86,10 @@ export class TransactionsPage {
   readonly currencies = signal<string[]>([]);
 
   readonly canReverse = computed(() => this.store.can('TRANSACTIONS', 'APPROVE'));
+  /** Le compte se cherche dans la fenêtre : il faut aussi « Comptes : voir ». */
+  readonly canOperate = computed(
+    () => this.store.can('TRANSACTIONS', 'EDIT') && this.store.can('ACCOUNTS'),
+  );
   readonly canViewAccounts = computed(() => this.store.can('ACCOUNTS'));
   readonly filtered = computed(
     () => !!(this.q() || this.type() || this.currency() || this.from() || this.to()),
@@ -171,6 +189,20 @@ export class TransactionsPage {
     const result = await firstValueFrom(ref.closed);
     if (result) {
       this.snackbar.success(result);
+      await this.load();
+    }
+  }
+
+  async cash(direction: CashDirection): Promise<void> {
+    const ref = this.dialog.open<string, CashOperationData>(CashOperationDialog, {
+      data: { direction },
+      panelClass: 'kp-dialog-panel',
+      ariaLabelledBy: 'cash-operation-title',
+    });
+    const result = await firstValueFrom(ref.closed);
+    if (result) {
+      this.snackbar.success(result);
+      this.page.set(1);
       await this.load();
     }
   }

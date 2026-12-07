@@ -1,9 +1,12 @@
-import { formatMoney } from '../../domain';
+import { MOBILE_MONEY_OPERATOR_LABELS, formatMoney } from '../../domain';
 import type { LedgerTransactionDto, LedgerTransactionType } from '../../domain';
 import type { BadgeVariant } from '../../shared/ui/badge.component';
 
 export const LEDGER_TYPE_VARIANTS: Record<LedgerTransactionType, BadgeVariant> = {
+  DEPOSIT: 'success',
+  WITHDRAWAL: 'danger',
   AGENT_FUNDING: 'info',
+  AGENT_DEFUNDING: 'info',
   ADJUSTMENT: 'warning',
   REVERSAL: 'neutral',
 };
@@ -26,6 +29,44 @@ export function signedEntry(amount: string, currency: string): string {
   const negative = amount.startsWith('-');
   const money = ledgerMoney(negative ? amount.slice(1) : amount, currency);
   return `${negative ? '−' : '+'} ${money}`;
+}
+
+/** Libellé de la référence externe selon l'opération. */
+export function refLabel(t: Pick<LedgerTransactionDto, 'type' | 'channel'>): string {
+  if (t.channel === 'MOBILE_MONEY') return 'Référence de l’opérateur';
+  if (t.type === 'AGENT_FUNDING') return 'Référence du versement';
+  if (t.type === 'AGENT_DEFUNDING' || t.channel === 'AGENT') return 'Référence du reçu';
+  return 'Référence';
+}
+
+/** Canal d'un dépôt ou d'un retrait (D42) : « Chez l’agent Mbala Joseph », « M-Pesa ». */
+export function channelText(
+  t: Pick<LedgerTransactionDto, 'channel' | 'agent' | 'operator'>,
+): string | null {
+  if (t.channel === 'AGENT') return `Chez l’agent ${t.agent?.displayName ?? '—'}`;
+  if (t.channel === 'MOBILE_MONEY') {
+    return t.operator
+      ? `Mobile money · ${MOBILE_MONEY_OPERATOR_LABELS[t.operator]}`
+      : 'Mobile money';
+  }
+  return null;
+}
+
+const shortRefLabel = (t: Pick<LedgerTransactionDto, 'type' | 'channel'>): string =>
+  t.type === 'AGENT_FUNDING'
+    ? 'Versement'
+    : t.type === 'AGENT_DEFUNDING' || t.channel === 'AGENT'
+      ? 'Reçu'
+      : 'Réf.';
+
+/** Ligne sous la référence dans les listes : canal, puis référence externe. */
+export function transactionNote(t: LedgerTransactionDto): string | null {
+  if (t.reversedBy) return 'Contre-passée';
+  const parts = [
+    channelText(t),
+    t.externalRef ? `${shortRefLabel(t)} ${t.externalRef}` : null,
+  ].filter((p): p is string => !!p);
+  return parts.length ? parts.join(' · ') : null;
 }
 
 /** Montant saisi : chiffres, une virgule ou un point, espaces ignorés. */

@@ -133,7 +133,7 @@ describe('RatesFeesDialog', () => {
       { status: 502, statusText: 'Bad Gateway' },
     );
     await settle();
-    expect(el.querySelectorAll('.op')).toHaveLength(9);
+    expect(el.querySelectorAll('.op')).toHaveLength(10);
     expect(el.querySelector('.op__summary')?.textContent?.trim()).toBe('À définir');
 
     // « Définir » ouvre l'opération avec une première plage à partir de 0

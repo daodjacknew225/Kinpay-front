@@ -12,8 +12,10 @@ import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import {
   LEDGER_TYPE_VARIANTS,
+  channelText,
   ledgerMoney,
   newOperationKey,
+  refLabel,
   signedAmount,
   signedEntry,
 } from './transactions-display';
@@ -72,15 +74,38 @@ const MIN_REASON = 5;
                   {{ formatDateTime(t.createdAt) }}{{ t.createdBy ? ' par ' + t.createdBy : '' }}
                 </dd>
               </div>
+              @if (channelText(t); as c) {
+                <div>
+                  <dt>Canal</dt>
+                  <dd>
+                    @if (t.agent && data.canViewAccounts) {
+                      Chez l’agent
+                      <a [routerLink]="['/admin/comptes', t.agent.id]" (click)="ref.close()">{{
+                        t.agent.displayName
+                      }}</a>
+                    } @else {
+                      {{ c }}
+                    }
+                  </dd>
+                </div>
+              }
+              @if (t.fee !== '0') {
+                <div>
+                  <dt>Frais (payés par le client)</dt>
+                  <dd class="tabular">{{ money(t.fee, t.currency) }}</dd>
+                </div>
+              }
               @if (t.externalRef) {
                 <div>
-                  <dt>Référence du versement</dt>
+                  <dt>{{ refLabel(t) }}</dt>
                   <dd>{{ t.externalRef }}</dd>
                 </div>
               }
               @if (t.reason) {
                 <div>
-                  <dt>{{ t.type === 'AGENT_FUNDING' ? 'Commentaire' : 'Motif' }}</dt>
+                  <dt>
+                    {{ t.type === 'ADJUSTMENT' || t.type === 'REVERSAL' ? 'Motif' : 'Commentaire' }}
+                  </dt>
                   <dd>{{ t.reason }}</dd>
                 </div>
               }
@@ -272,6 +297,8 @@ export class TransactionDetailDialog {
   readonly formatDateTime = formatDateTime;
   readonly signedAmount = signedAmount;
   readonly signedEntry = signedEntry;
+  readonly channelText = channelText;
+  readonly refLabel = refLabel;
 
   readonly tx = signal<LedgerTransactionDetailDto | null>(null);
   readonly reversing = signal(false);

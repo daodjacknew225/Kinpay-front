@@ -49,6 +49,9 @@ import type {
   AccountWalletsDto,
   AdjustmentInput,
   AgentFundingInput,
+  CashOperationInput,
+  FeeQuoteDto,
+  LedgerChannel,
   LedgerCheckDto,
   LedgerOperationResultDto,
   LedgerTransactionDetailDto,
@@ -472,6 +475,35 @@ export class AdminApi {
   fundAgent(input: AgentFundingInput) {
     return firstValueFrom(
       this.http.post<LedgerOperationResultDto>('/api/admin/transactions/agent-funding', input),
+    );
+  }
+
+  defundAgent(input: AgentFundingInput) {
+    return firstValueFrom(
+      this.http.post<LedgerOperationResultDto>('/api/admin/transactions/agent-defunding', input),
+    );
+  }
+
+  deposit(input: CashOperationInput) {
+    return firstValueFrom(
+      this.http.post<LedgerOperationResultDto>('/api/admin/transactions/deposits', input),
+    );
+  }
+
+  withdraw(input: CashOperationInput) {
+    return firstValueFrom(
+      this.http.post<LedgerOperationResultDto>('/api/admin/transactions/withdrawals', input),
+    );
+  }
+
+  feeQuote(query: {
+    type: 'DEPOSIT' | 'WITHDRAWAL';
+    channel: LedgerChannel;
+    currency: string;
+    amount: string;
+  }) {
+    return firstValueFrom(
+      this.http.get<FeeQuoteDto>('/api/admin/transactions/fee-quote', { params: query }),
     );
   }
 

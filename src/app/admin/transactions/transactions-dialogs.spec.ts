@@ -16,6 +16,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe, makeTransaction as tx } from '../../testing/fixtures';
 import { AccountWalletsComponent } from './account-wallets.component';
 import type { WalletOwner } from './account-wallets.component';
+import { CashOperationDialog } from './cash-operation.dialog';
 import { LedgerCheckDialog } from './ledger-check.dialog';
 import { LedgerOperationDialog } from './ledger-operation.dialog';
 import { TransactionDetailDialog } from './transaction-detail.dialog';
@@ -78,55 +79,8 @@ describe('Montants saisis', () => {
 describe('LedgerOperationDialog', () => {
   const account = { id: 'a1', displayName: 'Mbala Joseph', type: 'AGENT' as const };
 
-  it('approvisionnement : référence du versement exigée, monnaies actives, même clé si on renvoie', async () => {
-    const { el, http, close, settle, type, button } = await setup(LedgerOperationDialog, {
-      mode: 'funding',
-      account,
-      wallets: WALLETS,
-    });
-    const options = [...el.querySelectorAll('#lo-currency option')].map((o) => o.textContent);
-    expect(options).toEqual(['CDF', 'USD']);
-    expect(norm(el.textContent)).toContain('Solde actuel : 1 000 FC');
-
-    await type('#lo-amount', '150 000');
-    expect(norm(el.querySelector('#lo-amount-hint')?.textContent)).toContain('+ 150 000 FC');
-    button('Approvisionner')!.click();
-    await settle();
-    http.expectNone('/api/admin/transactions/agent-funding');
-    expect(el.querySelector('#lo-ref-hint')?.textContent).toContain('référence du versement');
-
-    await type('#lo-ref', 'BORD-001');
-    button('Approvisionner')!.click();
-    await settle();
-    const first = http.expectOne('/api/admin/transactions/agent-funding');
-    expect(first.request.body).toMatchObject({
-      agentId: 'a1',
-      currency: 'CDF',
-      amount: '150000',
-      externalRef: 'BORD-001',
-    });
-    const key = first.request.body.idempotencyKey as string;
-    expect(key).toMatch(/^[0-9a-f-]{36}$/);
-    first.flush(
-      { error: { code: 'NETWORK_ERROR', message: 'Coupure' } },
-      { status: 502, statusText: 'x' },
-    );
-    await settle();
-
-    button('Approvisionner')!.click();
-    await settle();
-    const retry = http.expectOne('/api/admin/transactions/agent-funding');
-    expect(retry.request.body.idempotencyKey).toBe(key);
-    retry.flush({ id: 't1', reference: 'KP-20261206-000001' });
-    await settle();
-    expect(norm(close.mock.calls[0]![0])).toBe(
-      'KP-20261206-000001 : 150 000 FC crédités à Mbala Joseph.',
-    );
-  });
-
   it('ajustement : sens, motif obligatoire, décimales de la devise', async () => {
     const { el, http, close, settle, type, button } = await setup(LedgerOperationDialog, {
-      mode: 'adjustment',
       account,
       wallets: WALLETS,
     });
@@ -303,7 +257,7 @@ describe('AccountWalletsComponent', () => {
     return { el, open, changed, button, settle };
   }
 
-  it('soldes par devise, dernières transactions, approvisionner et ajuster', async () => {
+  it('soldes par devise, dernières transactions, ajouter de l’argent, retirer, ajuster', async () => {
     const { el, open, changed, button, settle } = await render([
       'TRANSACTIONS:VIEW',
       'TRANSACTIONS:EDIT',
@@ -318,25 +272,48 @@ describe('AccountWalletsComponent', () => {
       '/admin/transactions?compte=a1',
     );
 
-    button('Approvisionner')!.click();
+    button('Ajouter de l’argent')!.click();
     await settle();
     expect(open).toHaveBeenCalledWith(
-      LedgerOperationDialog,
-      expect.objectContaining({ data: expect.objectContaining({ mode: 'funding' }) }),
+      CashOperationDialog,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          direction: 'IN',
+          account: expect.objectContaining({ id: 'a1' }),
+        }),
+      }),
     );
     expect(changed).toHaveBeenCalled();
-    expect(button('Ajuster')).toBeDefined();
+    button('Faire un retrait')!.click();
+    await settle();
+    expect(open).toHaveBeenLastCalledWith(
+      CashOperationDialog,
+      expect.objectContaining({ data: expect.objectContaining({ direction: 'OUT' }) }),
+    );
+    button('Ajuster')!.click();
+    await settle();
+    expect(open).toHaveBeenLastCalledWith(LedgerOperationDialog, expect.anything());
   });
 
   it('agent de niveau KYC 1 : approvisionnement grisé avec l’explication ; lecture seule sans bouton', async () => {
     const a = await render(['TRANSACTIONS:VIEW', 'TRANSACTIONS:EDIT'], { kycLevel: 1 });
-    expect(a.button('Approvisionner')!.disabled).toBe(true);
+    expect(a.button('Ajouter de l’argent')!.disabled).toBe(true);
+    expect(a.button('Faire un retrait')!.disabled).toBe(false);
     expect(a.el.querySelector('.aw__hint')?.textContent).toContain('niveau KYC 2');
     expect(a.button('Ajuster')).toBeUndefined();
     TestBed.resetTestingModule();
 
     const b = await render(['TRANSACTIONS:VIEW'], { type: 'CLIENT' });
-    expect(b.button('Approvisionner')).toBeUndefined();
+    expect(b.button('Ajouter de l’argent')).toBeUndefined();
     expect(b.button('Ajuster')).toBeUndefined();
+    TestBed.resetTestingModule();
+
+    const c = await render(['TRANSACTIONS:VIEW', 'TRANSACTIONS:EDIT'], {
+      type: 'CLIENT',
+      status: 'BLOCKED',
+    });
+    expect(c.button('Ajouter de l’argent')!.disabled).toBe(true);
+    expect(c.button('Faire un retrait')!.disabled).toBe(true);
+    expect(c.el.querySelector('.aw__hint')?.textContent).toContain('aucune opération');
   });
 });

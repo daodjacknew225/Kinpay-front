@@ -11,6 +11,7 @@ import type {
 } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe, makeTransaction as tx } from '../../testing/fixtures';
+import { CashOperationDialog } from './cash-operation.dialog';
 import { LedgerCheckDialog } from './ledger-check.dialog';
 import { TransactionDetailDialog } from './transaction-detail.dialog';
 import { TransactionsPage } from './transactions.page';
@@ -142,5 +143,62 @@ describe('TransactionsPage', () => {
       .find((b) => b.textContent?.includes('Contrôle d’équilibre'))!
       .click();
     expect(open).toHaveBeenCalledWith(LedgerCheckDialog, expect.anything());
+  });
+
+  it('dépôts et retraits : canal, agent, frais ; boutons avec « modifier » et « Comptes : voir »', async () => {
+    const { http, el, settle, open } = await setup([
+      'TRANSACTIONS:VIEW',
+      'TRANSACTIONS:EDIT',
+      'ACCOUNTS:VIEW',
+    ]);
+    http
+      .expectOne((r) => r.url === '/api/admin/transactions')
+      .flush(
+        list([
+          tx({
+            type: 'DEPOSIT',
+            amount: '3000',
+            fee: '30',
+            account: { id: 'c1', displayName: 'Ilunga Grace', type: 'CLIENT' },
+            channel: 'AGENT',
+            agent: { id: 'a1', displayName: 'Mbala Joseph' },
+            externalRef: null,
+          }),
+          tx({
+            id: 't2',
+            type: 'WITHDRAWAL',
+            direction: 'DEBIT',
+            amount: '1000',
+            channel: 'MOBILE_MONEY',
+            operator: 'MPESA',
+            externalRef: 'MP-77',
+          }),
+        ]),
+      );
+    await settle();
+    const rows = [...el.querySelectorAll('tbody tr')].map((r) => norm(r.textContent));
+    expect(rows[0]).toContain('Chez l’agent Mbala Joseph');
+    expect(rows[0]).toContain('Frais 30 FC');
+    expect(rows[1]).toContain('Mobile money · M-Pesa · Réf. MP-77');
+
+    const header = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('kp-page-header button')].find(
+        (b) => norm(b.textContent) === label,
+      );
+    header('Ajouter de l’argent')!.click();
+    await settle();
+    expect(open).toHaveBeenCalledWith(
+      CashOperationDialog,
+      expect.objectContaining({ data: { direction: 'IN' } }),
+    );
+    header('Faire un retrait')!.click();
+    expect(open).toHaveBeenLastCalledWith(
+      CashOperationDialog,
+      expect.objectContaining({ data: { direction: 'OUT' } }),
+    );
+    TestBed.resetTestingModule();
+
+    const ro = await setup(['TRANSACTIONS:VIEW', 'TRANSACTIONS:EDIT']);
+    expect(norm(ro.el.querySelector('kp-page-header')?.textContent)).not.toContain('Ajouter');
   });
 });

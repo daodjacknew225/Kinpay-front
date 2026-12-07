@@ -1,0 +1,203 @@
+<form class="dialog-form" (ngSubmit)="submit()" novalidate>
+  <kp-dialog-shell
+    titleId="cash-operation-title"
+    [title]="title"
+    [subtitle]="account()?.displayName ?? 'Choisissez le compte'"
+    icon="currency"
+    [tone]="incoming ? 'primary' : 'warning'"
+  >
+    @if (account(); as a) {
+      @if (!data.account) {
+        <p class="co__picked">
+          <span
+            >Compte : <strong>{{ a.displayName }}</strong></span
+          >
+          <button type="button" class="link-button" (click)="changeAccount()">Changer</button>
+        </p>
+      }
+
+      @if (blocked(); as b) {
+        <p class="field__error" role="alert">{{ b }}</p>
+      } @else {
+        @if (cash()) {
+          <div class="field">
+            <span class="field__label" id="co-channel-label">Canal</span>
+            <div class="chips" role="group" aria-labelledby="co-channel-label">
+              @for (c of channels; track c.key) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.is-selected]="channel() === c.key"
+                  [attr.aria-pressed]="channel() === c.key"
+                  (click)="channel.set(c.key)"
+                >
+                  {{ c.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <p class="co__text">{{ text() }}</p>
+
+        @if (cash() && channel() === 'AGENT') {
+          @if (agent(); as ag) {
+            <p class="co__picked">
+              <span
+                >Agent : <strong>{{ ag.displayName }}</strong></span
+              >
+              <button type="button" class="link-button" (click)="agent.set(null)">Changer</button>
+            </p>
+          } @else {
+            <kp-account-picker
+              [types]="['AGENT']"
+              label="Agent (actif, niveau KYC 2)"
+              inputId="co-agent-search"
+              [unavailable]="agentUnavailable"
+              (picked)="agent.set({ id: $event.id, displayName: $event.displayName })"
+            />
+            @if (agentError(); as e) {
+              <span class="field__error">{{ e }}</span>
+            }
+          }
+        }
+
+        @if (cash() && channel() === 'MOBILE_MONEY') {
+          <div class="field">
+            <label for="co-operator" class="field__label">Opérateur</label>
+            <select
+              id="co-operator"
+              name="operator"
+              class="select"
+              [attr.aria-invalid]="operatorError() ? true : null"
+              [ngModel]="operator()"
+              (ngModelChange)="operator.set($event)"
+            >
+              <option value="">Choisir…</option>
+              @for (o of operators; track o) {
+                <option [value]="o">{{ operatorLabels[o] }}</option>
+              }
+            </select>
+            @if (operatorError(); as e) {
+              <span class="field__error">{{ e }}</span>
+            }
+          </div>
+        }
+
+        @if (wallets()) {
+          <div class="dialog-row">
+            <div class="field">
+              <label for="co-currency" class="field__label">Devise</label>
+              <select
+                id="co-currency"
+                name="currency"
+                class="select"
+                [ngModel]="currency()"
+                (ngModelChange)="currency.set($event)"
+              >
+                @for (w of currencies(); track w.currency) {
+                  <option [value]="w.currency">{{ w.currency }}</option>
+                }
+              </select>
+              @if (wallet(); as w) {
+                <span class="field__hint">Solde actuel : {{ money(w.balance) }}</span>
+              }
+            </div>
+            <div class="field dialog-row__wide">
+              <label for="co-amount" class="field__label">Montant</label>
+              <input
+                id="co-amount"
+                name="amount"
+                class="input tabular"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="Ex. : 150 000"
+                [attr.aria-invalid]="shownAmountError() ? true : null"
+                aria-describedby="co-amount-hint"
+                [ngModel]="amount()"
+                (ngModelChange)="amount.set($event)"
+              />
+              @if (shownAmountError(); as e) {
+                <span class="field__error" id="co-amount-hint">{{ e }}</span>
+              } @else {
+                <span class="field__hint" id="co-amount-hint"
+                  >Chiffres uniquement ; virgule pour les décimales.</span
+                >
+              }
+            </div>
+          </div>
+        } @else {
+          <p class="loading"><kp-spinner [size]="16" /> Chargement des soldes…</p>
+        }
+
+        @if (fee(); as f) {
+          <p class="co__fee" [class.field__error]="feeTooHigh()" role="status">
+            @if (feeTooHigh()) {
+              Les frais ({{ money(f.fee) }}) dépassent le montant déposé.
+            } @else {
+              Frais : {{ f.fee === '0' ? 'aucun' : money(f.fee) }} ·
+              {{ mode() === 'deposit' ? 'Crédité au compte' : 'Débité du compte' }} :
+              <strong class="tabular">{{ money(f.accountAmount) }}</strong>
+            }
+          </p>
+        }
+
+        <div class="field">
+          <label for="co-ref" class="field__label">{{ refField().label }}</label>
+          <input
+            id="co-ref"
+            name="externalRef"
+            class="input"
+            maxlength="100"
+            autocomplete="off"
+            [attr.aria-invalid]="refError() ? true : null"
+            [ngModel]="externalRef()"
+            (ngModelChange)="externalRef.set($event)"
+          />
+          @if (refError(); as e) {
+            <span class="field__error">{{ e }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="co-reason" class="field__label">Commentaire (facultatif)</label>
+          <textarea
+            id="co-reason"
+            name="reason"
+            class="textarea"
+            rows="2"
+            maxlength="500"
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event)"
+          ></textarea>
+          <span class="field__hint">Inscrit au journal d'audit.</span>
+        </div>
+      }
+    } @else {
+      <kp-account-picker
+        [types]="['CLIENT', 'MERCHANT', 'AGENT']"
+        label="Compte"
+        inputId="co-account-search"
+        [unavailable]="accountUnavailable"
+        (picked)="pickAccount($event)"
+      />
+    }
+
+    <ng-container ngProjectAs="[dialogFooter]">
+      <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
+      @if (account() && !blocked()) {
+        <button
+          type="submit"
+          class="btn btn--primary"
+          [disabled]="saving() || !wallet() || feeTooHigh()"
+          [attr.aria-busy]="saving() || null"
+        >
+          @if (saving()) {
+            <kp-spinner />
+          }
+          {{ saving() ? 'Enregistrement…' : confirmLabel() }}
+        </button>
+      }
+    </ng-container>
+  </kp-dialog-shell>
+</form>

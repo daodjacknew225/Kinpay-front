@@ -13,15 +13,23 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LEDGER_TRANSACTION_TYPE_LABELS, formatDateTime } from '../../domain';
-import type { AccountStatus, AccountType, AccountWalletsDto, WalletDto } from '../../domain';
+import type {
+  AccountStatus,
+  AccountType,
+  AccountWalletsDto,
+  CashDirection,
+  WalletDto,
+} from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { CashOperationDialog, cashBlocked } from './cash-operation.dialog';
+import type { CashOperationData } from './cash-operation.dialog';
 import { LedgerOperationDialog } from './ledger-operation.dialog';
-import type { LedgerOperationData, LedgerOperationMode } from './ledger-operation.dialog';
+import type { LedgerOperationData } from './ledger-operation.dialog';
 import { TransactionDetailDialog } from './transaction-detail.dialog';
 import type { TransactionDetailData } from './transaction-detail.dialog';
 import { LEDGER_TYPE_VARIANTS, ledgerMoney, signedAmount } from './transactions-display';
@@ -36,7 +44,8 @@ export interface WalletOwner {
 
 /**
  * Bloc « Portefeuilles » de la fiche d'un compte (D41) : solde par monnaie active, dernières
- * transactions, approvisionnement d'un agent (« modifier ») et ajustement (« valider »).
+ * transactions ; « Ajouter de l'argent » et « Faire un retrait » (D42, « modifier »), ajustement
+ * (« valider »).
  */
 @Component({
   selector: 'kp-account-wallets',
@@ -47,15 +56,24 @@ export interface WalletOwner {
       <div class="card__head">
         <h2 class="card__title" id="wallets-title">Portefeuilles</h2>
         <div class="aw__actions">
-          @if (canFund()) {
+          @if (canOperate()) {
             <button
               type="button"
               class="btn btn--primary btn--sm"
-              [disabled]="!data() || !!fundBlocked()"
-              [attr.aria-describedby]="fundBlocked() ? 'aw-fund-hint' : null"
-              (click)="operate('funding')"
+              [disabled]="!data() || !!inBlocked()"
+              [attr.aria-describedby]="inBlocked() ? 'aw-hint' : null"
+              (click)="cash('IN')"
             >
-              Approvisionner
+              Ajouter de l’argent
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              [disabled]="!data() || !!outBlocked()"
+              [attr.aria-describedby]="outBlocked() ? 'aw-hint' : null"
+              (click)="cash('OUT')"
+            >
+              Faire un retrait
             </button>
           }
           @if (canAdjust()) {
@@ -63,15 +81,15 @@ export interface WalletOwner {
               type="button"
               class="btn btn--secondary btn--sm"
               [disabled]="!data()"
-              (click)="operate('adjustment')"
+              (click)="adjust()"
             >
               Ajuster
             </button>
           }
         </div>
       </div>
-      @if (canFund() && fundBlocked(); as hint) {
-        <p class="muted aw__hint" id="aw-fund-hint">{{ hint }}</p>
+      @if (canOperate() && hint(); as hint) {
+        <p class="muted aw__hint" id="aw-hint">{{ hint }}</p>
       }
       @if (data(); as w) {
         <ul class="aw__balances">
@@ -252,17 +270,21 @@ export class AccountWalletsComponent {
 
   readonly data = signal<AccountWalletsDto | null>(null);
 
-  /** Approvisionnement : agents seulement, « Transactions : modifier ». */
-  readonly canFund = computed(
-    () => this.account().type === 'AGENT' && this.store.can('TRANSACTIONS', 'EDIT'),
-  );
+  /** Dépôts, retraits, approvisionnements : « Transactions : modifier ». */
+  readonly canOperate = computed(() => this.store.can('TRANSACTIONS', 'EDIT'));
   readonly canAdjust = computed(() => this.store.can('TRANSACTIONS', 'APPROVE'));
-  /** Seul un agent actif de niveau KYC 2 peut être approvisionné. */
-  readonly fundBlocked = computed(() => {
-    const a = this.account();
-    if (a.status !== 'ACTIVE') return 'Approvisionnement impossible : le compte est bloqué.';
-    if (a.kycLevel < 2) return 'Approvisionnement possible au niveau KYC 2 (identité validée).';
-    return null;
+  readonly inBlocked = computed(() => cashBlocked(this.account(), 'IN'));
+  readonly outBlocked = computed(() => cashBlocked(this.account(), 'OUT'));
+  /** Explication d'un bouton grisé. */
+  readonly hint = computed(() => {
+    const reason = this.inBlocked() ?? this.outBlocked();
+    if (!reason) return null;
+    if (reason === 'Compte bloqué') {
+      return this.account().type === 'AGENT'
+        ? 'Compte bloqué : l’agent ne peut plus être approvisionné (le retrait reste possible).'
+        : 'Compte bloqué : aucune opération d’argent n’est possible.';
+    }
+    return 'Approvisionnement possible au niveau KYC 2 (identité validée).';
   });
 
   constructor() {
@@ -285,13 +307,21 @@ export class AccountWalletsComponent {
     return ledgerMoney(w.balance, w.currency, w.symbol);
   }
 
-  async operate(mode: LedgerOperationMode): Promise<void> {
+  async cash(direction: CashDirection): Promise<void> {
+    const ref = this.dialog.open<string, CashOperationData>(CashOperationDialog, {
+      data: { direction, account: this.account() },
+      panelClass: 'kp-dialog-panel',
+      ariaLabelledBy: 'cash-operation-title',
+    });
+    await this.after(await firstValueFrom(ref.closed));
+  }
+
+  async adjust(): Promise<void> {
     const a = this.account();
     const data = this.data();
     if (!data) return;
     const ref = this.dialog.open<string, LedgerOperationData>(LedgerOperationDialog, {
       data: {
-        mode,
         account: { id: a.id, displayName: a.displayName, type: a.type },
         wallets: data.wallets,
       },

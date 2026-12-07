@@ -83,3 +83,6 @@ export type LedgerOperationResultDto = Schemas['LedgerOperationResult'];
 export type AgentFundingInput = Schemas['AgentFundingInput'];
 export type AdjustmentInput = Schemas['AdjustmentInput'];
 export type ReversalInput = Schemas['ReversalInput'];
+// Dépôts et retraits (D42)
+export type CashOperationInput = Schemas['CashOperationInput'];
+export type FeeQuoteDto = Schemas['FeeQuote'];
