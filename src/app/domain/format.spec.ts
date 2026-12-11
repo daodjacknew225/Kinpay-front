@@ -51,6 +51,8 @@ describe('montants fr-CD', () => {
   it('sépare les milliers et ajoute le symbole', () => {
     expect(formatMoney(25000, 'CDF').replace(/\s/g, ' ')).toBe('25 000 FC');
     expect(formatMoney(1230, 'USD').replace(/\s/g, ' ')).toBe('1 230 $');
+    // Groupement aussi à 4 chiffres (certains navigateurs l'omettent en fr-CD)
+    expect(formatMoney(1000, 'CDF').replace(/\s/g, ' ')).toBe('1 000 FC');
   });
 });
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from './icon.component';
 
-export type ProgressState = 'done' | 'current' | 'todo';
+export type ProgressState = 'done' | 'current' | 'failed' | 'todo';
 export interface ProgressStep {
   label: string;
   state: ProgressState;
@@ -13,7 +13,7 @@ export interface ProgressStep {
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="pt" [attr.aria-label]="label()">
+    <ol class="pt" [class.pt--pulse]="pulse()" [attr.aria-label]="label()">
       @for (s of steps(); track s.label; let last = $last) {
         <li
           class="pt__step is-{{ s.state }}"
@@ -22,6 +22,8 @@ export interface ProgressStep {
           <span class="pt__dot" aria-hidden="true">
             @if (s.state === 'done') {
               <kp-icon name="check" [size]="12" [stroke]="3" />
+            } @else if (s.state === 'failed') {
+              !
             }
           </span>
           <span class="pt__label">{{ s.label }}</span>
@@ -35,8 +37,6 @@ export interface ProgressStep {
   styles: `
     :host {
       display: block;
-      width: 100%;
-      max-width: 480px;
     }
     .pt {
       list-style: none;
@@ -89,17 +89,24 @@ export interface ProgressStep {
       border-color: var(--primary);
       box-shadow: 0 0 0 4px var(--primary-soft);
     }
-    .is-current .pt__dot::after {
+    .is-failed .pt__dot {
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--danger-strong);
+      border-color: var(--danger-strong);
+    }
+    .is-current .pt__label,
+    .is-failed .pt__label {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .pt--pulse .is-current .pt__dot::after {
       content: '';
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--primary);
       animation: pt-pulse 1.4s ease-in-out infinite;
-    }
-    .is-current .pt__label {
-      color: var(--text);
-      font-weight: 600;
     }
     @keyframes pt-pulse {
       0%,
@@ -113,7 +120,7 @@ export interface ProgressStep {
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .is-current .pt__dot::after {
+      .pt--pulse .is-current .pt__dot::after {
         animation: none;
       }
     }
@@ -122,4 +129,6 @@ export interface ProgressStep {
 export class ProgressTrackComponent {
   readonly steps = input.required<readonly ProgressStep[]>();
   readonly label = input('Avancement');
+  /** Point de l'étape en cours animé (attente d'une réponse). */
+  readonly pulse = input(false);
 }

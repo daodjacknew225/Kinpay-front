@@ -16,14 +16,18 @@ export const METHOD_META: Record<PartnerMethod, { icon: IconName; hint: string; 
   selector: 'kp-payment-method-icon',
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true', '[class]': '"pm-icon pm-icon--" + method()' },
-  template: `<kp-icon [name]="icon()" [size]="22" />`,
+  host: {
+    'aria-hidden': 'true',
+    '[class]': '"pm-icon pm-icon--" + method()',
+    // Pastille proportionnée à l'icône : 22 → 42 px, 18 → 36 px
+    '[style.width.px]': 'size() + 18',
+    '[style.height.px]': 'size() + 18',
+    '[style.border-radius.px]': 'size() < 22 ? 10 : 12',
+  },
+  template: `<kp-icon [name]="icon()" [size]="size()" />`,
   styles: `
     :host {
       flex: none;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -43,16 +47,17 @@ export const METHOD_META: Record<PartnerMethod, { icon: IconName; hint: string; 
 })
 export class PaymentMethodIconComponent {
   readonly method = input.required<PartnerMethod>();
+  readonly size = input(22);
   readonly icon = computed(() => METHOD_META[this.method()].icon);
 }
 
-/** Choix du moyen de paiement en cartes (mobile money, carte bancaire, crypto). */
+/** Choix du moyen de paiement en liste (mobile money, carte bancaire, crypto) : un clic choisit. */
 @Component({
   selector: 'kp-payment-method-picker',
   imports: [IconComponent, PaymentMethodIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pm-grid" role="group" [attr.aria-labelledby]="labelledBy()">
+    <div class="pm-list" role="group" [attr.aria-labelledby]="labelledBy()">
       @for (m of methods(); track m) {
         <button
           type="button"
@@ -62,46 +67,42 @@ export class PaymentMethodIconComponent {
           [attr.aria-pressed]="selected() === m"
           (click)="selectedChange.emit(m)"
         >
-          <kp-payment-method-icon [method]="m" />
+          <kp-payment-method-icon [method]="m" [size]="18" />
           <span class="pm__text">
             <strong>{{ label(m) }}</strong>
             <small>{{ meta[m].hint }}</small>
           </span>
           <span class="pm__unit">{{ meta[m].unit }}</span>
-          @if (selected() === m) {
-            <span class="pm__check"><kp-icon name="check" [size]="12" [stroke]="3" /></span>
-          }
+          <kp-icon class="pm__go" name="chevron-right" [size]="18" />
         </button>
       }
     </div>
   `,
   styles: `
-    .pm-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
+    .pm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .pm {
-      position: relative;
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 14px;
+      padding: 10px 14px;
       text-align: left;
       font: inherit;
       color: var(--text);
       background: var(--surface);
       border: 1.5px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       cursor: pointer;
       transition:
         border-color 0.15s,
-        box-shadow 0.15s,
-        transform 0.15s;
+        background 0.15s;
     }
     .pm:hover {
       border-color: var(--primary);
-      transform: translateY(-1px);
+      background: var(--primary-soft);
     }
     .pm:focus-visible {
       outline: 2px solid var(--primary);
@@ -109,10 +110,9 @@ export class PaymentMethodIconComponent {
     }
     .pm.is-selected {
       border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: 0 0 0 3px rgba(29, 91, 214, 0.12);
     }
     .pm__text {
+      flex: 1;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -126,8 +126,6 @@ export class PaymentMethodIconComponent {
       color: var(--text-muted);
     }
     .pm__unit {
-      margin-left: auto;
-      align-self: flex-start;
       padding: 2px 8px;
       border-radius: var(--radius-pill);
       background: var(--bg);
@@ -137,27 +135,9 @@ export class PaymentMethodIconComponent {
       letter-spacing: 0.02em;
       color: var(--text-muted);
     }
-    .pm.is-selected .pm__unit {
-      background: var(--surface);
-    }
-    .pm__check {
-      position: absolute;
-      top: -8px;
-      right: -8px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      background: var(--primary);
-      box-shadow: 0 0 0 2px var(--surface);
-    }
-    @media (max-width: 640px) {
-      .pm-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
+    .pm__go {
+      display: inline-flex;
+      color: var(--text-muted);
     }
   `,
 })

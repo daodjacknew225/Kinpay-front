@@ -42,7 +42,11 @@ import {
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ProgressTrackComponent } from '../../shared/ui/progress-track.component';
 import type { ProgressState, ProgressStep } from '../../shared/ui/progress-track.component';
-import { PaymentMethodIconComponent, PaymentMethodPickerComponent } from './payment-method.ui';
+import {
+  METHOD_META,
+  PaymentMethodIconComponent,
+  PaymentMethodPickerComponent,
+} from './payment-method.ui';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
@@ -50,7 +54,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { spaceMoney } from '../space-display';
 
 export type MobileMoneyDirection = 'DEPOSIT' | 'WITHDRAWAL';
-type Step = 'form' | 'confirm' | 'waiting' | 'done';
+type Step = 'method' | 'form' | 'confirm' | 'waiting' | 'done';
 
 /** Intervalle de suivi d'une opération en attente. */
 export const MOBILE_MONEY_POLL_MS = 4000;
@@ -166,23 +170,47 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
               <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
             </section>
           } @else {
+            <section class="card mm__stepper">
+              <kp-progress-track
+                label="Étapes"
+                [steps]="stepper()"
+                [pulse]="step() === 'waiting'"
+              />
+            </section>
             @switch (step()) {
+              @case ('method') {
+                <section class="card">
+                  <div class="card__head">
+                    <h2 class="card__title" id="mm-method-label">Comment voulez-vous payer ?</h2>
+                  </div>
+                  <kp-payment-method-picker
+                    [methods]="methods()"
+                    [selected]="method()"
+                    labelledBy="mm-method-label"
+                    (selectedChange)="chooseMethod($event)"
+                  />
+                </section>
+              }
+
               @case ('form') {
                 <section class="card">
                   <div class="card__head">
-                    <h2 class="card__title">
-                      {{ direction === 'DEPOSIT' ? 'Nouvel ajout' : 'Nouvel envoi' }}
-                    </h2>
+                    <h2 class="card__title">{{ formTitle() }}</h2>
                   </div>
-                  @if (methods().length > 1) {
-                    <div class="field mm__methods">
-                      <span class="field__label" id="mm-method-label">Moyen de paiement</span>
-                      <kp-payment-method-picker
-                        [methods]="methods()"
-                        [selected]="method()"
-                        labelledBy="mm-method-label"
-                        (selectedChange)="setMethod($event)"
-                      />
+                  @if (choosing()) {
+                    <div class="mm__chosen">
+                      <kp-payment-method-icon [method]="method()" [size]="18" />
+                      <span class="mm__chosen-text">
+                        <strong>{{ methodLabel(method()) }}</strong>
+                        <small>{{ chosenHint() }}</small>
+                      </span>
+                      <button
+                        type="button"
+                        class="btn btn--secondary btn--sm"
+                        (click)="step.set('method')"
+                      >
+                        Changer
+                      </button>
                     </div>
                   }
                   <form
@@ -301,6 +329,15 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                         }
                         Continuer
                       </button>
+                      @if (choosing()) {
+                        <button
+                          type="button"
+                          class="btn btn--secondary"
+                          (click)="step.set('method')"
+                        >
+                          Retour
+                        </button>
+                      }
                     </div>
                   </form>
                 </section>
@@ -434,7 +471,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     <h2 class="mm__state-title">En attente de confirmation</h2>
                     <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
                     <p class="mm__state-to">{{ means(op) }}</p>
-                    <kp-progress-track [steps]="progress(op)" />
                     <p class="mm__state-text">{{ waitingText(op) }}</p>
                     @if (op.checkoutUrl) {
                       <a
@@ -685,8 +721,30 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
     .mm__side-title {
       margin-bottom: 12px;
     }
-    .mm__methods {
+    .mm__stepper {
+      padding-top: 14px;
+      padding-bottom: 14px;
+    }
+    .mm__chosen {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 20px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .mm__chosen-text {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.3;
+    }
+    .mm__chosen-text small {
+      font-size: 12.5px;
+      color: var(--text-muted);
     }
     // Montant
     .mm__amount {
@@ -737,7 +795,12 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       background: var(--primary);
       border-color: var(--primary);
     }
-    .mm__submit .btn {
+    .mm__submit {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .mm__submit .btn--primary {
       min-width: 200px;
     }
 
@@ -965,6 +1028,36 @@ export class SpaceMobileMoneyPage implements OnInit {
     return max ? list.filter((p) => Number(p) <= Number(max)) : list;
   });
   readonly step = signal<Step>('form');
+  /** Ajout d'argent avec plusieurs moyens : première étape = choix du moyen. */
+  readonly choosing = computed(() => this.methods().length > 1);
+  readonly formTitle = computed(() => {
+    if (this.direction === 'WITHDRAWAL') return 'Bénéficiaire et montant';
+    return this.hosted() ? 'Montant à payer' : 'Numéro et montant';
+  });
+  readonly chosenHint = computed(() => {
+    const m = METHOD_META[this.method()];
+    return `${m.hint} · ${m.unit}`;
+  });
+  /** Étapes du parcours, en tête de page. */
+  readonly stepper = computed<ProgressStep[]>(() => {
+    const order: Step[] = this.choosing()
+      ? ['method', 'form', 'confirm', 'waiting']
+      : ['form', 'confirm', 'waiting'];
+    const labels = this.choosing()
+      ? ['Moyen', 'Montant', 'Vérification', 'Paiement']
+      : this.direction === 'DEPOSIT'
+        ? ['Montant', 'Vérification', 'Paiement']
+        : ['Bénéficiaire', 'Vérification', 'Envoi'];
+    const step = this.step();
+    const current = step === 'done' ? order.length - 1 : order.indexOf(step);
+    const outcome = step === 'done' ? this.operation()?.status : null;
+    return labels.map((label, i) => {
+      let state: ProgressState = i < current ? 'done' : i === current ? 'current' : 'todo';
+      if (i === current && outcome === 'SUCCESS') state = 'done';
+      if (i === current && outcome === 'FAILED') state = 'failed';
+      return { label, state };
+    });
+  });
   readonly busy = signal(false);
   readonly quote = signal<FeeQuoteDto | null>(null);
   readonly request = signal<{
@@ -1006,7 +1099,11 @@ export class SpaceMobileMoneyPage implements OnInit {
     }
     void this.api
       .mobileMoneyAvailability()
-      .then((a) => this.availability.set(a))
+      .then((a) => {
+        this.availability.set(a);
+        // Plusieurs moyens : on commence par le choix (sauf retour de la page de paiement)
+        if (this.step() === 'form' && this.choosing()) this.step.set('method');
+      })
       .catch(() =>
         this.availability.set({
           enabled: false,
@@ -1060,16 +1157,9 @@ export class SpaceMobileMoneyPage implements OnInit {
     this.form.controls.amount.markAsTouched();
   }
 
-  /** Étapes affichées pendant l'attente : la première est faite, la deuxième en cours. */
-  progress(op: MobileMoneyOperationDto): ProgressStep[] {
-    const labels =
-      this.direction === 'WITHDRAWAL'
-        ? ['Compte débité', 'Traitement par l’opérateur', 'Argent reçu']
-        : op.method === 'MOBILE_MONEY'
-          ? ['Demande envoyée', 'Validation sur le téléphone', 'Compte crédité']
-          : ['Opération créée', 'Paiement sur SasPay', 'Compte crédité'];
-    const states: ProgressState[] = ['done', 'current', 'todo'];
-    return labels.map((label, i) => ({ label, state: states[i]! }));
+  chooseMethod(m: PartnerMethod): void {
+    this.setMethod(m);
+    this.step.set('form');
   }
 
   /** « Airtel Money · +243 99 … », « Carte bancaire », « Crypto ». */
@@ -1238,6 +1328,6 @@ export class SpaceMobileMoneyPage implements OnInit {
       this.form.controls.phone.reset('');
       this.form.controls.operator.reset('');
     }
-    this.step.set('form');
+    this.step.set(this.choosing() ? 'method' : 'form');
   }
 }

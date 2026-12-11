@@ -236,11 +236,16 @@ describe('Mobile money par SasPay (D45)', () => {
       hosted: true,
     });
     expect(norm(el.textContent)).toContain('carte bancaire ou crypto');
+    // Étape 1 : choix du moyen, avant le formulaire
+    expect(norm(el.querySelector('.mm__stepper')?.textContent)).toBe(
+      'MoyenMontantVérificationPaiement',
+    );
+    expect(el.querySelector('#mm-amount')).toBeNull();
     const card = el.querySelector<HTMLButtonElement>('[data-method="CARD"]')!;
     expect(norm(card.textContent)).toContain('Visa, Mastercard');
     card.click();
     await settle();
-    expect(card.getAttribute('aria-pressed')).toBe('true');
+    expect(norm(el.textContent)).toContain('Carte bancaireVisa, Mastercard · USD');
     expect(el.querySelector('#mm-phone')).toBeNull();
     expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant ($)');
     expect(norm(el.textContent)).toContain('Recette : opérations réelles, 20 $ au plus');
