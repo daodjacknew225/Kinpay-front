@@ -1,7 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  AdminMobileMoneyInput,
+  AdminMobileMoneyOperationDto,
   DashboardDto,
+  MobileMoneyAvailabilityDto,
+  MobileMoneyOperationListResponse,
   KycChecklistItem,
   KycProfile,
   KycQueueResponse,
@@ -524,6 +528,49 @@ export class AdminApi {
   reverseTransaction(id: string, input: ReversalInput) {
     return firstValueFrom(
       this.http.post<LedgerOperationResultDto>(`/api/admin/transactions/${id}/reverse`, input),
+    );
+  }
+
+  // ── Mobile money par SasPay (D45) ──
+  mobileMoneyAvailability() {
+    return firstValueFrom(
+      this.http.get<MobileMoneyAvailabilityDto>(
+        '/api/admin/transactions/mobile-money/availability',
+      ),
+    );
+  }
+
+  mobileMoneyOperations(filters: { status?: string; page?: number; pageSize?: number } = {}) {
+    return firstValueFrom(
+      this.http.get<MobileMoneyOperationListResponse>('/api/admin/transactions/mobile-money', {
+        params: params(filters),
+      }),
+    );
+  }
+
+  mobileMoneyOperation(id: string) {
+    return firstValueFrom(
+      this.http.get<AdminMobileMoneyOperationDto>(
+        `/api/admin/transactions/mobile-money/${encodeURIComponent(id)}`,
+      ),
+    );
+  }
+
+  mobileMoneyDeposit(input: AdminMobileMoneyInput) {
+    return firstValueFrom(
+      this.http.post<AdminMobileMoneyOperationDto>(
+        '/api/admin/transactions/mobile-money/deposits',
+        input,
+      ),
+    );
+  }
+
+  mobileMoneyWithdrawal(input: AdminMobileMoneyInput) {
+    return firstValueFrom(
+      this.http.post<AdminMobileMoneyOperationDto>(
+        '/api/admin/transactions/mobile-money/withdrawals',
+        input,
+      ),
     );
   }
 

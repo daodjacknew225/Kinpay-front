@@ -2,10 +2,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   ChangePinInput,
+  FeeQuoteDto,
+  MobileMoneyAvailabilityDto,
+  MobileMoneyOperationDto,
   SavedRecipientDto,
   SavedRecipientInput,
   SignupInput,
   SpaceMeDto,
+  SpaceMobileMoneyDepositInput,
+  SpaceMobileMoneyWithdrawalInput,
   SpaceTransactionDetailDto,
   SpaceTransactionListResponse,
   SpaceWalletsDto,
@@ -89,5 +94,45 @@ export class SpaceApiService {
 
   removeRecipient(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`/api/me/recipients/${encodeURIComponent(id)}`));
+  }
+
+  // ── Espace client : mobile money par SasPay (D45) ──
+
+  mobileMoneyAvailability(): Promise<MobileMoneyAvailabilityDto> {
+    return firstValueFrom(
+      this.http.get<MobileMoneyAvailabilityDto>('/api/me/mobile-money/availability'),
+    );
+  }
+
+  mobileMoneyQuote(
+    direction: 'DEPOSIT' | 'WITHDRAWAL',
+    currency: string,
+    amount: string,
+  ): Promise<FeeQuoteDto> {
+    const params = new HttpParams()
+      .set('direction', direction)
+      .set('currency', currency)
+      .set('amount', amount);
+    return firstValueFrom(this.http.get<FeeQuoteDto>('/api/me/mobile-money/quote', { params }));
+  }
+
+  mobileMoneyDeposit(input: SpaceMobileMoneyDepositInput): Promise<MobileMoneyOperationDto> {
+    return firstValueFrom(
+      this.http.post<MobileMoneyOperationDto>('/api/me/mobile-money/deposits', input),
+    );
+  }
+
+  mobileMoneyWithdrawal(input: SpaceMobileMoneyWithdrawalInput): Promise<MobileMoneyOperationDto> {
+    return firstValueFrom(
+      this.http.post<MobileMoneyOperationDto>('/api/me/mobile-money/withdrawals', input),
+    );
+  }
+
+  mobileMoneyOperation(id: string): Promise<MobileMoneyOperationDto> {
+    return firstValueFrom(
+      this.http.get<MobileMoneyOperationDto>(
+        `/api/me/mobile-money/operations/${encodeURIComponent(id)}`,
+      ),
+    );
   }
 }

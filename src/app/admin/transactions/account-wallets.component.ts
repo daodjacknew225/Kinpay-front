@@ -40,6 +40,8 @@ export interface WalletOwner {
   type: AccountType;
   status: AccountStatus;
   kycLevel: number;
+  /** Numéro du titulaire : prérempli pour un dépôt mobile money « Via SasPay » (D45). */
+  phone?: string;
 }
 
 /**

@@ -156,15 +156,15 @@ describe('Accueil de l’espace (D43)', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Accueil');
     expect(text).toContain('Actions rapides');
     expect([...el.querySelectorAll('a.sh__action')].map((x) => x.textContent?.trim())).toEqual([
+      'Ajouter',
       'Envoyer',
       'Recevoir',
-      'Destinataires',
+      'Mobile money',
     ]);
     const soon = [...el.querySelectorAll('.sh__action.is-soon')];
     expect(soon.map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       'Changer Bientôt',
       'Payer Bientôt',
-      'Demander Bientôt',
     ]);
     expect(text).toContain('19 800 FC');
     expect(text).toContain('Solde disponible');

@@ -14,7 +14,9 @@ interface SpaceNavLink {
 
 const CLIENT_LINKS: SpaceNavLink[] = [
   { path: '', label: 'Accueil', icon: 'home' },
+  { path: '/ajouter', label: 'Ajouter de l’argent', icon: 'plus' },
   { path: '/envoyer', label: 'Envoyer', icon: 'send' },
+  { path: '/mobile-money', label: 'Vers mobile money', icon: 'arrow-up' },
   { path: '/recevoir', label: 'Recevoir', icon: 'qr' },
   { path: '/destinataires', label: 'Mes destinataires', icon: 'users' },
   { path: '/historique', label: 'Historique', icon: 'list' },
@@ -30,7 +32,6 @@ export const CLIENT_SOON: { label: string; title: string; icon: IconName }[] = [
   { label: 'Payer', title: 'Payer un marchand', icon: 'store' },
   { label: 'Demander', title: 'Demander de l’argent', icon: 'arrow-down' },
   { label: 'Retrait agent', title: 'Retrait chez un agent avec un code', icon: 'coins' },
-  { label: 'Mobile money', title: 'Envoi vers un compte mobile money', icon: 'arrow-up' },
   { label: 'Factures', title: 'Factures et recharges', icon: 'file' },
   { label: 'Mes cartes', title: 'Cartes virtuelles et cartes cadeaux', icon: 'card' },
   { label: 'Parrainage', title: 'Parrainage', icon: 'user-plus' },

@@ -105,3 +105,12 @@ export type TransferInput = Schemas['TransferInput'];
 export type TransferPreviewDto = Schemas['TransferPreview'];
 export type SavedRecipientInput = Schemas['SavedRecipientInput'];
 export type SavedRecipientDto = Schemas['SavedRecipient'];
+
+// Mobile money par le partenaire de paiement SasPay (D45)
+export type MobileMoneyAvailabilityDto = Schemas['MobileMoneyAvailability'];
+export type MobileMoneyOperationDto = Schemas['MobileMoneyOperation'];
+export type AdminMobileMoneyOperationDto = Schemas['AdminMobileMoneyOperation'];
+export type MobileMoneyOperationListResponse = Schemas['MobileMoneyOperationList'];
+export type SpaceMobileMoneyDepositInput = Schemas['SpaceMobileMoneyDepositInput'];
+export type SpaceMobileMoneyWithdrawalInput = Schemas['SpaceMobileMoneyWithdrawalInput'];
+export type AdminMobileMoneyInput = Schemas['AdminMobileMoneyInput'];

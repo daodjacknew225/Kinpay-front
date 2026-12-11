@@ -5,7 +5,7 @@ import { isSpaceHost, spaceGuard, spaceGuestGuard } from './core/space/space.gua
 import { SPACE_PATHS } from './core/space/space.store';
 import { SPACE_LABELS } from './space/space-display';
 
-/** Écrans propres à l'espace client (D44) : envoyer, recevoir, carnet de destinataires. */
+/** Écrans propres à l'espace client : envoyer, recevoir, destinataires (D44), mobile money (D45). */
 function clientRoutes(label: string): Route[] {
   return [
     {
@@ -24,6 +24,20 @@ function clientRoutes(label: string): Route[] {
       title: `KinPay Cash · ${label} · Mes destinataires`,
       loadComponent: () =>
         import('./space/client/space-recipients.page').then((m) => m.SpaceRecipientsPage),
+    },
+    {
+      path: 'ajouter',
+      title: `KinPay Cash · ${label} · Ajouter de l’argent`,
+      data: { direction: 'DEPOSIT' },
+      loadComponent: () =>
+        import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
+    },
+    {
+      path: 'mobile-money',
+      title: `KinPay Cash · ${label} · Vers mobile money`,
+      data: { direction: 'WITHDRAWAL' },
+      loadComponent: () =>
+        import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
     },
   ];
 }

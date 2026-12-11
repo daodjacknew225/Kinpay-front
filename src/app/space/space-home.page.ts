@@ -28,12 +28,12 @@ const CURRENCY_NAMES: Record<string, string> = {
 
 /** Actions rapides du client : sans chemin = prévue (grisée, « Bientôt »). */
 const QUICK_ACTIONS: { label: string; icon: IconName; path?: string }[] = [
+  { label: 'Ajouter', icon: 'plus', path: '/ajouter' },
   { label: 'Envoyer', icon: 'send', path: '/envoyer' },
   { label: 'Recevoir', icon: 'qr', path: '/recevoir' },
-  { label: 'Destinataires', icon: 'users', path: '/destinataires' },
+  { label: 'Mobile money', icon: 'arrow-up', path: '/mobile-money' },
   { label: 'Changer', icon: 'swap' },
   { label: 'Payer', icon: 'store' },
-  { label: 'Demander', icon: 'arrow-down' },
 ];
 
 interface MonthRow {

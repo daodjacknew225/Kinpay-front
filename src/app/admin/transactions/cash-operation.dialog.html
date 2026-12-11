@@ -38,7 +38,47 @@
           </div>
         }
 
+        @if (cash() && channel() === 'MOBILE_MONEY' && partnerEnabled()) {
+          <div class="field">
+            <span class="field__label" id="co-mm-mode-label">Mode</span>
+            <div class="chips" role="group" aria-labelledby="co-mm-mode-label">
+              @for (m of mmModes; track m.key) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.is-selected]="mmMode() === m.key"
+                  [attr.aria-pressed]="mmMode() === m.key"
+                  (click)="mmMode.set(m.key)"
+                >
+                  {{ m.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
         <p class="co__text">{{ text() }}</p>
+
+        @if (viaPartner()) {
+          <div class="field">
+            <label for="co-phone" class="field__label">Numéro mobile money</label>
+            <input
+              id="co-phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              class="input"
+              autocomplete="off"
+              placeholder="099 123 4567"
+              [attr.aria-invalid]="phoneError() ? true : null"
+              [ngModel]="phone()"
+              (ngModelChange)="setPhone($event)"
+            />
+            @if (phoneError(); as e) {
+              <span class="field__error">{{ e }}</span>
+            }
+          </div>
+        }
 
         @if (cash() && channel() === 'AGENT') {
           @if (agent(); as ag) {
@@ -74,7 +114,7 @@
               (ngModelChange)="operator.set($event)"
             >
               <option value="">Choisir…</option>
-              @for (o of operators; track o) {
+              @for (o of viaPartner() ? partnerOperators : operators; track o) {
                 <option [value]="o">{{ operatorLabels[o] }}</option>
               }
             </select>
@@ -142,22 +182,24 @@
           </p>
         }
 
-        <div class="field">
-          <label for="co-ref" class="field__label">{{ refField().label }}</label>
-          <input
-            id="co-ref"
-            name="externalRef"
-            class="input"
-            maxlength="100"
-            autocomplete="off"
-            [attr.aria-invalid]="refError() ? true : null"
-            [ngModel]="externalRef()"
-            (ngModelChange)="externalRef.set($event)"
-          />
-          @if (refError(); as e) {
-            <span class="field__error">{{ e }}</span>
-          }
-        </div>
+        @if (!viaPartner()) {
+          <div class="field">
+            <label for="co-ref" class="field__label">{{ refField().label }}</label>
+            <input
+              id="co-ref"
+              name="externalRef"
+              class="input"
+              maxlength="100"
+              autocomplete="off"
+              [attr.aria-invalid]="refError() ? true : null"
+              [ngModel]="externalRef()"
+              (ngModelChange)="externalRef.set($event)"
+            />
+            @if (refError(); as e) {
+              <span class="field__error">{{ e }}</span>
+            }
+          </div>
+        }
 
         <div class="field">
           <label for="co-reason" class="field__label">Commentaire (facultatif)</label>

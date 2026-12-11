@@ -9,13 +9,22 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MOBILE_MONEY_OPERATORS, MOBILE_MONEY_OPERATOR_LABELS } from '../../domain';
+import {
+  MOBILE_MONEY_OPERATORS,
+  MOBILE_MONEY_OPERATOR_LABELS,
+  PARTNER_CURRENCY,
+  PARTNER_OPERATORS,
+  formatPhone,
+  normalizePhone,
+  operatorFromPhone,
+} from '../../domain';
 import type {
   AccountListItemDto,
   CashDirection,
   FeeQuoteDto,
   LedgerChannel,
   MobileMoneyOperator,
+  PartnerOperator,
   WalletDto,
 } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
@@ -35,6 +44,8 @@ export interface CashOperationData {
 }
 
 type Mode = 'deposit' | 'withdrawal' | 'funding' | 'defunding';
+/** Mobile money : demande envoyée par le partenaire SasPay, ou opération déjà faite à saisir (D45). */
+export type MobileMoneyMode = 'PARTNER' | 'MANUAL';
 
 const MIN_REF = 3;
 const QUOTE_DELAY_MS = 300;
@@ -66,6 +77,15 @@ const TEXTS: Record<Mode | 'depositMm' | 'withdrawalMm', string> = {
   withdrawalMm:
     'KinPay envoie l’argent sur le compte mobile money du client : indiquez la référence de l’opérateur.',
 };
+
+const PARTNER_TEXTS = {
+  deposit:
+    'Une demande de paiement est envoyée sur le téléphone du client : le compte est crédité dès qu’il la valide.',
+  withdrawal:
+    'Le compte est débité tout de suite, puis SasPay paie ce numéro ; en cas d’échec, il est remboursé automatiquement.',
+};
+
+const PHONE_RE = /^\+243\d{9}$/;
 
 /**
  * « Ajouter de l'argent » / « Faire un retrait » (D42). Client ou marchand : chez un agent ou par
@@ -109,6 +129,11 @@ export class CashOperationDialog {
   readonly title = this.incoming ? 'Ajouter de l’argent' : 'Faire un retrait';
   readonly operators = MOBILE_MONEY_OPERATORS;
   readonly operatorLabels = MOBILE_MONEY_OPERATOR_LABELS;
+  readonly partnerOperators = PARTNER_OPERATORS;
+  readonly mmModes: { key: MobileMoneyMode; label: string }[] = [
+    { key: 'PARTNER', label: 'Via SasPay' },
+    { key: 'MANUAL', label: 'Saisie manuelle' },
+  ];
   readonly channels: { key: LedgerChannel; label: string }[] = [
     { key: 'AGENT', label: 'Chez un agent' },
     { key: 'MOBILE_MONEY', label: 'Mobile money' },
@@ -130,6 +155,10 @@ export class CashOperationDialog {
   readonly quote = signal<{ key: string; value: FeeQuoteDto } | null>(null);
   readonly submitted = signal(false);
   readonly saving = signal(false);
+  /** SasPay configuré côté serveur : le mode « Via SasPay » est proposé (D45). */
+  readonly partnerEnabled = signal(false);
+  readonly mmMode = signal<MobileMoneyMode>('PARTNER');
+  readonly phone = signal(this.data.account?.phone ? formatPhone(this.data.account.phone) : '');
 
   readonly mode = computed<Mode>(() => {
     const agentAccount = this.account()?.type === 'AGENT';
@@ -146,15 +175,28 @@ export class CashOperationDialog {
     }
     return reason ? 'Approvisionnement possible au niveau KYC 2 (identité validée).' : null;
   });
+  /** Dépôt ou retrait mobile money envoyé par SasPay. */
+  readonly viaPartner = computed(
+    () =>
+      this.cash() &&
+      this.channel() === 'MOBILE_MONEY' &&
+      this.partnerEnabled() &&
+      this.mmMode() === 'PARTNER',
+  );
   readonly text = computed(() => {
     const m = this.mode();
+    if (this.viaPartner()) return PARTNER_TEXTS[m === 'deposit' ? 'deposit' : 'withdrawal'];
     if (this.cash() && this.channel() === 'MOBILE_MONEY') {
       return TEXTS[m === 'deposit' ? 'depositMm' : 'withdrawalMm'];
     }
     return TEXTS[m];
   });
 
-  readonly currencies = computed(() => (this.wallets() ?? []).filter((w) => w.currencyActive));
+  readonly currencies = computed(() =>
+    (this.wallets() ?? []).filter(
+      (w) => w.currencyActive && (!this.viaPartner() || w.currency === PARTNER_CURRENCY),
+    ),
+  );
   readonly wallet = computed(() => this.currencies().find((w) => w.currency === this.currency()));
   readonly amountError = computed(() => amountError(this.amount(), this.wallet()?.decimals ?? 2));
   readonly shownAmountError = computed(() =>
@@ -174,7 +216,10 @@ export class CashOperationDialog {
       : { label: 'Référence du reçu (facultatif)', required: false };
   });
   readonly refError = computed(() =>
-    this.submitted() && this.refField().required && this.externalRef().trim().length < MIN_REF
+    this.submitted() &&
+    !this.viaPartner() &&
+    this.refField().required &&
+    this.externalRef().trim().length < MIN_REF
       ? `Indiquez la référence (${MIN_REF} caractères au moins).`
       : null,
   );
@@ -183,9 +228,18 @@ export class CashOperationDialog {
       ? 'Choisissez l’agent.'
       : null,
   );
-  readonly operatorError = computed(() =>
-    this.submitted() && this.cash() && this.channel() === 'MOBILE_MONEY' && !this.operator()
-      ? 'Choisissez l’opérateur.'
+  readonly operatorError = computed(() => {
+    if (!this.submitted() || !this.cash() || this.channel() !== 'MOBILE_MONEY') return null;
+    const o = this.operator();
+    if (!o) return 'Choisissez l’opérateur.';
+    if (this.viaPartner() && !(PARTNER_OPERATORS as readonly string[]).includes(o)) {
+      return 'SasPay prend en charge M-Pesa, Orange Money et Airtel Money.';
+    }
+    return null;
+  });
+  readonly phoneError = computed(() =>
+    this.submitted() && this.viaPartner() && !PHONE_RE.test(normalizePhone(this.phone()))
+      ? 'Numéro congolais attendu (ex. : 099 123 4567).'
       : null,
   );
 
@@ -208,8 +262,8 @@ export class CashOperationDialog {
       ({
         funding: 'Approvisionner',
         defunding: 'Enregistrer le retrait',
-        deposit: 'Enregistrer le dépôt',
-        withdrawal: 'Enregistrer le retrait',
+        deposit: this.viaPartner() ? 'Envoyer la demande' : 'Enregistrer le dépôt',
+        withdrawal: this.viaPartner() ? 'Envoyer l’argent' : 'Enregistrer le retrait',
       })[this.mode()],
   );
 
@@ -218,6 +272,18 @@ export class CashOperationDialog {
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.quoteTimer));
     if (this.data.account) void this.loadWallets(this.data.account.id);
+    if (this.data.account?.phone) this.detectOperator();
+    void this.api
+      .mobileMoneyAvailability()
+      .then((a) => this.partnerEnabled.set(a.enabled))
+      .catch(() => this.partnerEnabled.set(false));
+    effect(() => {
+      // La devise doit rester dans la liste proposée (CDF seulement via SasPay)
+      const list = this.currencies();
+      if (list.length && !list.some((w) => w.currency === this.currency())) {
+        this.currency.set(list[0]!.currency);
+      }
+    });
     effect(() => {
       const key = this.quoteKey();
       clearTimeout(this.quoteTimer);
@@ -230,6 +296,17 @@ export class CashOperationDialog {
     return w ? ledgerMoney(value, w.currency, w.symbol) : value;
   }
 
+  /** Opérateur déduit du préfixe du numéro saisi. */
+  detectOperator(): void {
+    const guess = operatorFromPhone(normalizePhone(this.phone()));
+    if (guess) this.operator.set(guess);
+  }
+
+  setPhone(value: string): void {
+    this.phone.set(value);
+    this.detectOperator();
+  }
+
   pickAccount(a: AccountListItemDto): void {
     this.account.set({
       id: a.id,
@@ -237,7 +314,9 @@ export class CashOperationDialog {
       type: a.type,
       status: a.status,
       kycLevel: a.kycLevel,
+      phone: a.phone,
     });
+    this.setPhone(formatPhone(a.phone));
     this.submitted.set(false);
     void this.loadWallets(a.id);
   }
@@ -282,13 +361,15 @@ export class CashOperationDialog {
     if (!a || !w || this.blocked()) return;
     const firstError = this.agentError()
       ? 'co-agent-search'
-      : this.operatorError()
-        ? 'co-operator'
-        : this.amountError()
-          ? 'co-amount'
-          : this.refError()
-            ? 'co-ref'
-            : null;
+      : this.phoneError()
+        ? 'co-phone'
+        : this.operatorError()
+          ? 'co-operator'
+          : this.amountError()
+            ? 'co-amount'
+            : this.refError()
+              ? 'co-ref'
+              : null;
     if (firstError) {
       document.getElementById(firstError)?.focus();
       return;
@@ -298,6 +379,10 @@ export class CashOperationDialog {
     const reason = this.reason().trim() || undefined;
     const base = { currency: w.currency, amount, reason, idempotencyKey: this.operationKey };
     const mode = this.mode();
+    if (this.viaPartner()) {
+      await this.submitPartner(a, amount, reason);
+      return;
+    }
     this.saving.set(true);
     try {
       let result;
@@ -326,6 +411,43 @@ export class CashOperationDialog {
         withdrawal: `retrait de ${money} pour ${a.displayName}`,
       }[mode];
       this.ref.close(`${result.reference} : ${message}.`);
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Dépôt ou retrait envoyé par SasPay : l'opération suit son cours après la fermeture. */
+  private async submitPartner(a: WalletOwner, amount: string, reason?: string): Promise<void> {
+    const input = {
+      accountId: a.id,
+      currency: PARTNER_CURRENCY,
+      amount,
+      operator: this.operator() as PartnerOperator,
+      phone: normalizePhone(this.phone()),
+      reason,
+      idempotencyKey: this.operationKey,
+    };
+    this.saving.set(true);
+    try {
+      const op =
+        this.mode() === 'deposit'
+          ? await this.api.mobileMoneyDeposit(input)
+          : await this.api.mobileMoneyWithdrawal(input);
+      const money = this.money(amount);
+      const what = this.mode() === 'deposit' ? 'Dépôt' : 'Retrait';
+      if (op.status === 'FAILED') {
+        this.snackbar.error(
+          `${what} de ${money} refusé : ${op.failureReason ?? 'opération non aboutie'}`,
+        );
+        return;
+      }
+      this.ref.close(
+        op.status === 'SUCCESS'
+          ? `${what} de ${money} pour ${a.displayName} confirmé.`
+          : `${what} de ${money} pour ${a.displayName} envoyé à SasPay : en attente de confirmation.`,
+      );
     } catch (err) {
       this.snackbar.error(toApiError(err).message);
     } finally {

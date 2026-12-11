@@ -252,4 +252,74 @@ describe('CashOperationDialog', () => {
     expect(norm(el.querySelector('[role="alert"]')?.textContent)).toContain('Ce compte est bloqué');
     expect(button('Enregistrer le dépôt')).toBeUndefined();
   });
+
+  it('mobile money « Via SasPay » (D45) : numéro, opérateur détecté, CDF seulement, sans référence', async () => {
+    const { el, http, close, settle, type, button, accounts } = await setup({
+      direction: 'IN',
+      account: { ...CLIENT, phone: '+243991234567' },
+    });
+    http
+      .expectOne('/api/admin/transactions/mobile-money/availability')
+      .flush({ enabled: true, currency: 'CDF', operators: [], testMaxAmount: null });
+    http.expectOne('/api/admin/accounts/c1/wallets').flush({ wallets: WALLETS, recent: [] });
+    await settle();
+    accounts('AGENT').flush(list([]));
+    button('Mobile money')!.click();
+    await settle();
+    expect(button('Via SasPay')?.getAttribute('aria-pressed')).toBe('true');
+    expect(norm(el.textContent)).toContain('demande de paiement est envoyée sur le téléphone');
+    expect(el.querySelector<HTMLInputElement>('#co-phone')!.value).toBe('+243 99 123 4567');
+    expect(el.querySelector<HTMLSelectElement>('#co-operator')!.value).toBe('AIRTEL_MONEY');
+    expect([...el.querySelectorAll('#co-currency option')].map((o) => o.textContent)).toEqual([
+      'CDF',
+    ]);
+    expect(el.querySelector('#co-ref')).toBeNull();
+    // Opérateur non pris en charge par SasPay : absent de la liste
+    expect(
+      [...el.querySelectorAll<HTMLOptionElement>('#co-operator option')].map((o) => o.value),
+    ).not.toContain('AFRICELL_MONEY');
+
+    await type('#co-amount', '5000');
+    await settle(350);
+    http
+      .expectOne((r) => r.url === '/api/admin/transactions/fee-quote')
+      .flush({ fee: '50', accountAmount: '4950' });
+    await settle();
+    button('Envoyer la demande')!.click();
+    await settle();
+    const req = http.expectOne('/api/admin/transactions/mobile-money/deposits');
+    expect(req.request.body).toMatchObject({
+      accountId: 'c1',
+      currency: 'CDF',
+      amount: '5000',
+      operator: 'AIRTEL_MONEY',
+      phone: '+243991234567',
+    });
+    req.flush({ id: 'op1', status: 'PENDING' });
+    await settle();
+    expect(norm(close.mock.calls[0]?.[0] as string)).toBe(
+      'Dépôt de 5 000 FC pour Ilunga Grace envoyé à SasPay : en attente de confirmation.',
+    );
+  });
+
+  it('mobile money : « Saisie manuelle » garde la référence de l’opérateur', async () => {
+    const { el, http, settle, button, accounts } = await setup({
+      direction: 'IN',
+      account: CLIENT,
+    });
+    http
+      .expectOne('/api/admin/transactions/mobile-money/availability')
+      .flush({ enabled: true, currency: 'CDF', operators: [], testMaxAmount: null });
+    http.expectOne('/api/admin/accounts/c1/wallets').flush({ wallets: WALLETS, recent: [] });
+    await settle();
+    accounts('AGENT').flush(list([]));
+    button('Mobile money')!.click();
+    await settle();
+    button('Saisie manuelle')!.click();
+    await settle();
+    expect(el.querySelector('#co-phone')).toBeNull();
+    expect(el.querySelector('#co-ref')).not.toBeNull();
+    expect([...el.querySelectorAll('#co-currency option')].length).toBe(2);
+    expect(norm(el.textContent)).toContain('indiquez la référence de l’opérateur');
+  });
 });

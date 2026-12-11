@@ -2562,6 +2562,277 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/transactions/mobile-money': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Opérations mobile money par SasPay (D45) */
+    get: {
+      parameters: {
+        query?: {
+          status?: components['schemas']['MobileMoneyStatus'];
+          direction?: components['schemas']['MobileMoneyDirection'];
+          accountId?: string;
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Opérations, les plus récentes d'abord */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperationList'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/mobile-money/availability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Mode « Via SasPay » disponible ? (D45) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Disponibilité */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyAvailability'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/mobile-money/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Détail d'une opération mobile money (revérifiée auprès de SasPay si elle est en attente) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Opération */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminMobileMoneyOperation'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/mobile-money/deposits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dépôt mobile money « Via SasPay » pour un client ou un marchand (D45)
+     * @description Comme l'ajout d'argent de l'espace client : demande poussée sur le téléphone, compte crédité à la confirmation. Agent : MOBILE_MONEY_ACCOUNT_TYPE.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdminMobileMoneyInput'];
+        };
+      };
+      responses: {
+        /** @description Opération créée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminMobileMoneyOperation'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/mobile-money/withdrawals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retrait mobile money « Via SasPay » pour un client ou un marchand (D45)
+     * @description Compte débité tout de suite (montant + frais), puis payé par le partenaire ; remboursé automatiquement en cas d'échec.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdminMobileMoneyInput'];
+        };
+      };
+      responses: {
+        /** @description Opération créée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminMobileMoneyOperation'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/webhooks/saspay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Adresse du webhook en ligne (test d'accessibilité) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description En ligne */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Notification du partenaire de paiement SasPay (D45)
+     * @description Corps brut signé (X-Webhook-Signature = HMAC-SHA256 hexadécimal de « X-Webhook-Timestamp.corps » avec SASPAY_WEBHOOK_SECRET, horodatage à moins de 5 minutes). Répond toujours 200 ; seule une notification signée d'une opération connue agit, après revérification du statut auprès de SasPay. Événements suivis : transaction.success, transaction.failed, transaction.cancelled.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            event?: string;
+            data?: Record<string, never>;
+          };
+        };
+      };
+      responses: {
+        /** @description Reçue */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/transactions/deposits': {
     parameters: {
       query?: never;
@@ -3493,6 +3764,265 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/mobile-money/availability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Espace client — mobile money disponible ? (D45)
+     * @description Désactivé sans clé SasPay, ou sur l'API réelle hors production sans les garde-fous (montant maximum, numéros autorisés). Seuls le CDF et M-Pesa, Orange Money et Airtel Money sont pris en charge par le partenaire.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Disponibilité */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyAvailability'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/mobile-money/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — frais KinPay d'un ajout d'argent ou d'un envoi vers mobile money (D45) */
+    get: {
+      parameters: {
+        query: {
+          direction: components['schemas']['MobileMoneyDirection'];
+          currency: components['schemas']['CurrencyCode'];
+          amount: components['schemas']['Decimal'];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Frais et montant crédité ou débité */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['FeeQuote'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/mobile-money/deposits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — ajouter de l'argent depuis son mobile money (D45)
+     * @description La demande de paiement est poussée sur le téléphone ; le compte est crédité (montant − frais de la grille « Dépôt par mobile money ») quand le partenaire confirme le paiement. Rien n'est écrit au grand livre avant. Suivre l'opération avec GET /me/mobile-money/operations/{id} ; si `checkoutUrl` est renseigné, ouvrir cette page de paiement. Même clé → même opération.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceMobileMoneyDepositInput'];
+        };
+      };
+      responses: {
+        /** @description Opération créée (en attente, ou échouée si le partenaire l'a refusée) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperation'];
+          };
+        };
+        /** @description Devise (MOBILE_MONEY_CURRENCY_UNSUPPORTED) ou opérateur (MOBILE_MONEY_OPERATOR_UNSUPPORTED) non pris en charge */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Plafonds KYC, garde-fous de test (MOBILE_MONEY_TEST_RESTRICTED), frais ≥ montant, clé réutilisée */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Mobile money indisponible (MOBILE_MONEY_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/mobile-money/withdrawals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — envoyer vers un numéro mobile money, confirmé par le code PIN (D45)
+     * @description Le compte est débité tout de suite du montant plus les frais (grille « Retrait vers mobile money »), puis le partenaire paie le numéro. En cas d'échec, l'écriture est contre-passée et le client remboursé automatiquement. Un retrait sans réponse n'est jamais remboursé d'office.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceMobileMoneyWithdrawalInput'];
+        };
+      };
+      responses: {
+        /** @description Opération créée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperation'];
+          };
+        };
+        /** @description Code PIN incorrect ou bloqué, devise ou opérateur non pris en charge */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Solde insuffisant, plafonds KYC, garde-fous de test, clé réutilisée */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Mobile money indisponible (MOBILE_MONEY_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/mobile-money/operations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — suivi d'une opération mobile money (revérifiée si elle est en attente) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Opération */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperation'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -4681,7 +5211,7 @@ export interface components {
     /** @enum {string} */
     MobileMoneyOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY';
     /** @enum {string} */
-    InternalWalletKind: 'TREASURY' | 'FEES' | 'COMMISSIONS' | 'ADJUSTMENTS';
+    InternalWalletKind: 'TREASURY' | 'FEES' | 'COMMISSIONS' | 'ADJUSTMENTS' | 'PAYMENT_PARTNER';
     /**
      * @description Montant positif en chaîne (« 150000 », « 12.50 ») ; espaces et virgule acceptés en entrée ; décimales limitées à celles de la devise
      * @example 150000
@@ -4956,6 +5486,82 @@ export interface components {
       /** @default false */
       saveRecipient: boolean;
       idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    /** @enum {string} */
+    MobileMoneyDirection: 'DEPOSIT' | 'WITHDRAWAL';
+    /** @enum {string} */
+    MobileMoneyStatus: 'PENDING' | 'SUCCESS' | 'FAILED';
+    /** @enum {string} */
+    PartnerOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY';
+    MobileMoneyAvailability: {
+      enabled: boolean;
+      currency: components['schemas']['CurrencyCode'];
+      operators: components['schemas']['PartnerOperator'][];
+      testMaxAmount: components['schemas']['NullableDecimal'];
+    };
+    SpaceMobileMoneyDepositInput: {
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      operator: components['schemas']['PartnerOperator'];
+      /** @description Numéro mobile money (E.164 ou format local) */
+      phone: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    SpaceMobileMoneyWithdrawalInput: components['schemas']['SpaceMobileMoneyDepositInput'] & {
+      pin: components['schemas']['Pin'];
+      note?: string;
+    };
+    AdminMobileMoneyInput: {
+      /** Format: uuid */
+      accountId: string;
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      operator: components['schemas']['PartnerOperator'];
+      phone: string;
+      reason?: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    MobileMoneyOperation: {
+      /** Format: uuid */
+      id: string;
+      direction: components['schemas']['MobileMoneyDirection'];
+      status: components['schemas']['MobileMoneyStatus'];
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      fee: components['schemas']['Decimal'];
+      /** @description Dépôt — montant crédité ; retrait — montant débité */
+      accountAmount: components['schemas']['Decimal'];
+      operator: components['schemas']['MobileMoneyOperator'];
+      phone: string;
+      /** @description Page de paiement à ouvrir (opération en attente, selon l'opérateur) */
+      checkoutUrl: string | null;
+      failureReason: string | null;
+      note: string | null;
+      transactionId: string | null;
+      transactionRef: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      completedAt: string | null;
+    };
+    AdminMobileMoneyOperation: components['schemas']['MobileMoneyOperation'] & {
+      account: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        type: components['schemas']['AccountType'];
+        phone: string;
+      };
+      providerId: string | null;
+      providerRef: string | null;
+      providerFee: components['schemas']['NullableDecimal'];
+      createdBy: string | null;
+    };
+    MobileMoneyOperationList: {
+      items: components['schemas']['AdminMobileMoneyOperation'][];
+      total: number;
+      page: number;
+      pageSize: number;
     };
     TransferPreview: {
       recipient: {

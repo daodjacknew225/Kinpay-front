@@ -17,7 +17,7 @@ async function render(type: 'CLIENT' | 'AGENT') {
 }
 
 describe('Gabarit des espaces : menu latéral (D44)', () => {
-  it('client : menu à gauche avec Envoyer, Recevoir et Mes destinataires', async () => {
+  it('client : menu à gauche avec Ajouter, Envoyer, mobile money, Recevoir et Mes destinataires', async () => {
     const { el } = await render('CLIENT');
     const links = [...el.querySelectorAll<HTMLAnchorElement>('a.sidebar__link')].map((a) => [
       a.textContent?.trim(),
@@ -25,7 +25,9 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
     ]);
     expect(links).toEqual([
       ['Accueil', '/client'],
+      ['Ajouter de l’argent', '/client/ajouter'],
       ['Envoyer', '/client/envoyer'],
+      ['Vers mobile money', '/client/mobile-money'],
       ['Recevoir', '/client/recevoir'],
       ['Mes destinataires', '/client/destinataires'],
       ['Historique', '/client/historique'],
@@ -33,7 +35,7 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
     ]);
     // Fonctionnalités prévues : grisées, non cliquables
     const soon = [...el.querySelectorAll('.sidebar__link.is-soon')];
-    expect(soon.length).toBe(8);
+    expect(soon.length).toBe(7);
     expect(soon[0].getAttribute('aria-disabled')).toBe('true');
     expect(soon[0].textContent).toContain('Change');
     expect(soon[0].getAttribute('title')).toBe('Changer de devise');
