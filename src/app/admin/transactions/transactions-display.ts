@@ -1,4 +1,4 @@
-import { MOBILE_MONEY_OPERATOR_LABELS, formatMoney } from '../../domain';
+import { LEDGER_CHANNEL_LABELS, MOBILE_MONEY_OPERATOR_LABELS, formatMoney } from '../../domain';
 import type { LedgerTransactionDto, LedgerTransactionType } from '../../domain';
 import type { BadgeVariant } from '../../shared/ui/badge.component';
 
@@ -35,6 +35,7 @@ export function signedEntry(amount: string, currency: string): string {
 /** Libellé de la référence externe selon l'opération. */
 export function refLabel(t: Pick<LedgerTransactionDto, 'type' | 'channel'>): string {
   if (t.channel === 'MOBILE_MONEY') return 'Référence de l’opérateur';
+  if (t.channel === 'CARD' || t.channel === 'CRYPTO') return 'Référence SasPay';
   if (t.type === 'AGENT_FUNDING') return 'Référence du versement';
   if (t.type === 'AGENT_DEFUNDING' || t.channel === 'AGENT') return 'Référence du reçu';
   return 'Référence';
@@ -50,6 +51,7 @@ export function channelText(
       ? `Mobile money · ${MOBILE_MONEY_OPERATOR_LABELS[t.operator]}`
       : 'Mobile money';
   }
+  if (t.channel === 'CARD' || t.channel === 'CRYPTO') return LEDGER_CHANNEL_LABELS[t.channel];
   return null;
 }
 

@@ -22,7 +22,7 @@ import type {
   AccountListItemDto,
   CashDirection,
   FeeQuoteDto,
-  LedgerChannel,
+  CashChannel,
   MobileMoneyOperator,
   PartnerOperator,
   WalletDto,
@@ -134,7 +134,7 @@ export class CashOperationDialog {
     { key: 'PARTNER', label: 'Via SasPay' },
     { key: 'MANUAL', label: 'Saisie manuelle' },
   ];
-  readonly channels: { key: LedgerChannel; label: string }[] = [
+  readonly channels: { key: CashChannel; label: string }[] = [
     { key: 'AGENT', label: 'Chez un agent' },
     { key: 'MOBILE_MONEY', label: 'Mobile money' },
   ];
@@ -145,7 +145,7 @@ export class CashOperationDialog {
 
   readonly account = signal<WalletOwner | null>(this.data.account ?? null);
   readonly wallets = signal<WalletDto[] | null>(null);
-  readonly channel = signal<LedgerChannel>('AGENT');
+  readonly channel = signal<CashChannel>('AGENT');
   readonly agent = signal<{ id: string; displayName: string } | null>(null);
   readonly operator = signal<MobileMoneyOperator | ''>('');
   readonly currency = signal('');
@@ -340,7 +340,7 @@ export class CashOperationDialog {
   }
 
   private async loadQuote(key: string): Promise<void> {
-    const [, channel, currency, amount] = key.split('|') as [string, LedgerChannel, string, string];
+    const [, channel, currency, amount] = key.split('|') as [string, CashChannel, string, string];
     try {
       const value = await this.api.feeQuote({
         type: this.mode() === 'deposit' ? 'DEPOSIT' : 'WITHDRAWAL',

@@ -1,10 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  InjectionToken,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { AbstractControl, ValidationErrors } from '@angular/forms';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  HOSTED_CURRENCY,
   MOBILE_MONEY_OPERATOR_LABELS,
+  PARTNER_CURRENCY,
+  PARTNER_METHOD_LABELS,
   PARTNER_OPERATORS,
   PIN_LENGTH,
   formatPhone,
@@ -15,6 +26,7 @@ import type {
   FeeQuoteDto,
   MobileMoneyAvailabilityDto,
   MobileMoneyOperationDto,
+  PartnerMethod,
   PartnerOperator,
   WalletDto,
 } from '../../domain';
@@ -39,6 +51,20 @@ type Step = 'form' | 'confirm' | 'waiting' | 'done';
 
 /** Intervalle de suivi d'une opération en attente. */
 export const MOBILE_MONEY_POLL_MS = 4000;
+
+/** Ouverture de la page de paiement du partenaire (carte, crypto), dans le même onglet. */
+export const OPEN_PAYMENT_PAGE = new InjectionToken<(url: string) => void>('OPEN_PAYMENT_PAGE', {
+  providedIn: 'root',
+  factory: () => (url: string) => window.location.assign(url),
+});
+
+/** Conseils d'un ajout par carte ou en crypto (D46). */
+const HOSTED_TIPS = [
+  'Le paiement se fait en dollars (USD) sur la page sécurisée de notre partenaire SasPay.',
+  'Votre portefeuille en dollars est crédité dès la confirmation du paiement.',
+  'Les frais éventuels de KinPay sont retenus sur le montant crédité.',
+  'Après le paiement, vous revenez automatiquement sur KinPay Cash.',
+];
 
 interface Copy {
   icon: 'arrow-down' | 'arrow-up';
@@ -111,7 +137,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <kp-page-header [icon]="copy.icon" [title]="copy.title" [subtitle]="copy.subtitle" />
+    <kp-page-header [icon]="copy.icon" [title]="copy.title" [subtitle]="subtitle()" />
 
     <div class="page-body">
       <div class="page-split">
@@ -136,47 +162,71 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       {{ direction === 'DEPOSIT' ? 'Nouvel ajout' : 'Nouvel envoi' }}
                     </h2>
                   </div>
+                  @if (methods().length > 1) {
+                    <div class="field mm__methods">
+                      <span class="field__label" id="mm-method-label">Moyen de paiement</span>
+                      <div class="chips" role="group" aria-labelledby="mm-method-label">
+                        @for (m of methods(); track m) {
+                          <button
+                            type="button"
+                            class="chip"
+                            [class.is-selected]="method() === m"
+                            [attr.aria-pressed]="method() === m"
+                            (click)="setMethod(m)"
+                          >
+                            {{ methodLabel(m) }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
                   <form
                     class="mm__form mm__grid"
                     [formGroup]="form"
                     (ngSubmit)="continue()"
                     novalidate
                   >
-                    <div class="field">
-                      <label for="mm-phone" class="field__label">{{ copy.phoneLabel }}</label>
-                      <input
-                        id="mm-phone"
-                        type="tel"
-                        inputmode="tel"
-                        class="input"
-                        formControlName="phone"
-                        autocomplete="off"
-                        placeholder="099 123 4567"
-                        (input)="detectOperator()"
-                        [attr.aria-invalid]="
-                          form.controls.phone.invalid && form.controls.phone.touched
-                        "
-                      />
-                      @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
-                        <span class="field__error">{{ e['phone'] ?? 'Indiquez le numéro.' }}</span>
-                      }
-                    </div>
-
-                    <div class="field">
-                      <label for="mm-operator" class="field__label">Opérateur</label>
-                      <select id="mm-operator" class="select" formControlName="operator">
-                        <option value="" disabled>Choisissez l’opérateur</option>
-                        @for (o of operators; track o) {
-                          <option [value]="o">{{ operatorLabel(o) }}</option>
+                    @if (!hosted()) {
+                      <div class="field">
+                        <label for="mm-phone" class="field__label">{{ copy.phoneLabel }}</label>
+                        <input
+                          id="mm-phone"
+                          type="tel"
+                          inputmode="tel"
+                          class="input"
+                          formControlName="phone"
+                          autocomplete="off"
+                          placeholder="099 123 4567"
+                          (input)="detectOperator()"
+                          [attr.aria-invalid]="
+                            form.controls.phone.invalid && form.controls.phone.touched
+                          "
+                        />
+                        @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
+                          <span class="field__error">{{
+                            e['phone'] ?? 'Indiquez le numéro.'
+                          }}</span>
                         }
-                      </select>
-                      @if (form.controls.operator.touched && form.controls.operator.invalid) {
-                        <span class="field__error">Choisissez l’opérateur.</span>
-                      }
-                    </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="mm-operator" class="field__label">Opérateur</label>
+                        <select id="mm-operator" class="select" formControlName="operator">
+                          <option value="" disabled>Choisissez l’opérateur</option>
+                          @for (o of operators; track o) {
+                            <option [value]="o">{{ operatorLabel(o) }}</option>
+                          }
+                        </select>
+                        @if (form.controls.operator.touched && form.controls.operator.invalid) {
+                          <span class="field__error">Choisissez l’opérateur.</span>
+                        }
+                      </div>
+                    }
 
                     <div class="field">
-                      <label for="mm-amount" class="field__label">Montant (FC)</label>
+                      <label for="mm-amount" class="field__label"
+                        >Montant ({{ hosted() ? '$' : 'FC' }})</label
+                      >
                       <input
                         id="mm-amount"
                         type="text"
@@ -239,26 +289,33 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     </div>
                     <div class="mm__confirm">
                       <dl class="mm__kv">
-                        <div class="mm__to">
-                          <dt>Numéro</dt>
-                          <dd>
-                            <strong>{{ phone(request().phone) }}</strong>
-                            <span>{{ operatorLabel(request().operator) }}</span>
-                          </dd>
-                        </div>
+                        @if (hosted()) {
+                          <div>
+                            <dt>Moyen de paiement</dt>
+                            <dd>{{ methodLabel(method()) }}</dd>
+                          </div>
+                        } @else {
+                          <div class="mm__to">
+                            <dt>Numéro</dt>
+                            <dd>
+                              <strong>{{ phone(request().phone) }}</strong>
+                              <span>{{ operatorLabel(request().operator) }}</span>
+                            </dd>
+                          </div>
+                        }
                         <div>
                           <dt>{{ direction === 'DEPOSIT' ? 'Montant payé' : 'Montant envoyé' }}</dt>
-                          <dd class="tabular">{{ money(request().amount, 'CDF') }}</dd>
+                          <dd class="tabular">{{ money(request().amount, currency()) }}</dd>
                         </div>
                         <div>
                           <dt>Frais KinPay</dt>
                           <dd class="tabular">
-                            {{ q.fee === '0' ? 'Aucun frais' : money(q.fee, 'CDF') }}
+                            {{ q.fee === '0' ? 'Aucun frais' : money(q.fee, currency()) }}
                           </dd>
                         </div>
                         <div class="mm__total">
                           <dt>{{ copy.totalLabel }}</dt>
-                          <dd class="tabular">{{ money(q.accountAmount, 'CDF') }}</dd>
+                          <dd class="tabular">{{ money(q.accountAmount, currency()) }}</dd>
                         </div>
                         @if (request().note) {
                           <div>
@@ -290,6 +347,11 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                               <span class="field__error">{{ e }}</span>
                             }
                           </div>
+                        } @else if (hosted()) {
+                          <p class="mm__note">
+                            Après « Payer », vous êtes dirigé vers la page de paiement sécurisée de
+                            notre partenaire SasPay, puis ramené sur KinPay Cash.
+                          </p>
                         } @else {
                           <p class="mm__note">
                             Après « Payer », une demande de paiement arrive sur le
@@ -306,7 +368,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                             @if (busy()) {
                               <kp-spinner />
                             }
-                            {{ copy.submit }} {{ money(request().amount, 'CDF') }}
+                            {{ copy.submit }} {{ money(request().amount, currency()) }}
                           </button>
                           <button
                             type="button"
@@ -331,15 +393,13 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     /></span>
                     <h2 class="mm__state-title">En attente de confirmation</h2>
                     <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
-                    <p class="mm__state-text">{{ copy.waiting }}</p>
-                    <p class="mm__state-to">
-                      {{ operatorLabel(op.operator) }} · {{ phone(op.phone) }}
-                    </p>
+                    <p class="mm__state-text">{{ waitingText(op) }}</p>
+                    <p class="mm__state-to">{{ means(op) }}</p>
                     @if (op.checkoutUrl) {
                       <a
                         class="btn btn--primary"
                         [href]="op.checkoutUrl"
-                        target="_blank"
+                        [attr.target]="op.method === 'MOBILE_MONEY' ? '_blank' : null"
                         rel="noopener noreferrer"
                         >Ouvrir la page de paiement</a
                       >
@@ -366,9 +426,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       <h2 class="mm__state-title">{{ copy.failure }}</h2>
                     }
                     <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
-                    <p class="mm__state-to">
-                      {{ operatorLabel(op.operator) }} · {{ phone(op.phone) }}
-                    </p>
+                    <p class="mm__state-to">{{ means(op) }}</p>
                     @if (op.status === 'FAILED') {
                       <p class="mm__state-text">
                         {{ op.failureReason ?? 'L’opération n’a pas abouti.' }}
@@ -411,20 +469,22 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
         <aside class="page-split__side" aria-label="Informations">
           @if (wallet(); as w) {
             <section class="card">
-              <h2 class="card__title mm__side-title">Mon solde en francs</h2>
+              <h2 class="card__title mm__side-title">
+                Mon solde en {{ hosted() ? 'dollars' : 'francs' }}
+              </h2>
               <p class="mm__balance tabular">{{ money(w.balance, w.currency, w.symbol) }}</p>
             </section>
           }
           <section class="card">
             <h2 class="card__title mm__side-title">Bon à savoir</h2>
             <ul class="mm__tips">
-              @for (t of copy.tips; track t) {
+              @for (t of tips(); track t) {
                 <li>{{ t }}</li>
               }
-              @if (availability()?.testMaxAmount; as max) {
+              @if (testMax(); as max) {
                 <li class="mm__test">
-                  Recette : opérations réelles, {{ money(max, 'CDF') }} au plus, numéros de test
-                  seulement.
+                  Recette : opérations réelles, {{ money(max, currency()) }} au plus, numéros de
+                  test seulement.
                 </li>
               }
             </ul>
@@ -463,6 +523,9 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       justify-content: center;
       background: var(--warning-bg);
       color: var(--warning-text);
+    }
+    .mm__methods {
+      margin-bottom: 16px;
     }
     .mm__form {
       display: flex;
@@ -611,9 +674,11 @@ export class SpaceMobileMoneyPage implements OnInit {
   private readonly snackbar = inject(SnackbarService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly openPage = inject(OPEN_PAYMENT_PAGE);
 
   readonly direction: MobileMoneyDirection =
-    inject(ActivatedRoute).snapshot.data['direction'] === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT';
+    this.routeData('direction') === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT';
   readonly copy = COPY[this.direction];
   readonly home = this.store.home;
   readonly pinLength = PIN_LENGTH;
@@ -621,7 +686,29 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly operators = PARTNER_OPERATORS;
 
   readonly availability = signal<MobileMoneyAvailabilityDto | null>(null);
-  readonly wallet = signal<WalletDto | null>(null);
+  readonly wallets = signal<WalletDto[]>([]);
+  /** Mobile money (CDF), carte bancaire ou crypto (USD, ajout d'argent seulement — D46). */
+  readonly method = signal<PartnerMethod>('MOBILE_MONEY');
+  readonly hosted = computed(() => this.method() !== 'MOBILE_MONEY');
+  readonly currency = computed(() => (this.hosted() ? HOSTED_CURRENCY : PARTNER_CURRENCY));
+  readonly wallet = computed(
+    () => this.wallets().find((w) => w.currency === this.currency()) ?? null,
+  );
+  readonly methods = computed<PartnerMethod[]>(() => {
+    const a = this.availability();
+    if (this.direction !== 'DEPOSIT' || !a?.enabled) return [];
+    return ['MOBILE_MONEY', ...(a.hosted?.methods ?? [])];
+  });
+  readonly subtitle = computed(() =>
+    this.direction === 'DEPOSIT' && this.methods().length > 1
+      ? 'Par mobile money (M-Pesa, Orange Money, Airtel Money), carte bancaire ou crypto.'
+      : this.copy.subtitle,
+  );
+  readonly tips = computed(() => (this.hosted() ? HOSTED_TIPS : this.copy.tips));
+  readonly testMax = computed(() => {
+    const a = this.availability();
+    return this.hosted() ? (a?.hosted?.testMaxAmount ?? null) : (a?.testMaxAmount ?? null);
+  });
   readonly step = signal<Step>('form');
   readonly busy = signal(false);
   readonly quote = signal<FeeQuoteDto | null>(null);
@@ -649,7 +736,14 @@ export class SpaceMobileMoneyPage implements OnInit {
     this.destroyRef.onDestroy(() => this.stopPolling());
   }
 
+  private routeData(key: string): unknown {
+    return this.route.snapshot.data?.[key];
+  }
+
   ngOnInit(): void {
+    // Retour depuis la page de paiement du partenaire : reprise du suivi de l'opération
+    const returning = this.route.snapshot.queryParamMap?.get('operation');
+    if (returning) void this.resume(returning);
     const me = this.store.me();
     if (this.direction === 'DEPOSIT' && me) {
       this.form.controls.phone.setValue(formatPhone(me.phone));
@@ -664,6 +758,7 @@ export class SpaceMobileMoneyPage implements OnInit {
           currency: 'CDF',
           operators: [],
           testMaxAmount: null,
+          hosted: { methods: [], currency: HOSTED_CURRENCY, testMaxAmount: null },
         }),
       );
     void this.loadWallet();
@@ -672,15 +767,49 @@ export class SpaceMobileMoneyPage implements OnInit {
   private async loadWallet(): Promise<void> {
     try {
       const { wallets } = await this.api.wallets();
-      this.wallet.set(wallets.find((w) => w.currency === 'CDF') ?? null);
+      this.wallets.set(wallets);
     } catch {
-      this.wallet.set(null);
+      this.wallets.set([]);
+    }
+  }
+
+  private async resume(id: string): Promise<void> {
+    try {
+      const op = await this.api.mobileMoneyOperation(id);
+      this.method.set(op.method);
+      this.show(op);
+      if (op.status === 'PENDING') this.startPolling(op.id);
+    } catch {
+      // Opération introuvable : formulaire normal
     }
   }
 
   private amountValidator(control: AbstractControl): ValidationErrors | null {
-    const problem = amountError(String(control.value ?? ''), 0);
+    // Mobile money en francs entiers ; carte et crypto en dollars, au centime près
+    const problem = amountError(String(control.value ?? ''), this.hosted() ? 2 : 0);
     return problem ? { amount: problem } : null;
+  }
+
+  setMethod(m: PartnerMethod): void {
+    this.method.set(m);
+    this.quote.set(null);
+    this.form.controls.amount.updateValueAndValidity();
+  }
+
+  methodLabel(m: PartnerMethod): string {
+    return PARTNER_METHOD_LABELS[m];
+  }
+
+  /** « Airtel Money · +243 99 … », « Carte bancaire », « Crypto ». */
+  means(op: MobileMoneyOperationDto): string {
+    if (op.method !== 'MOBILE_MONEY') return PARTNER_METHOD_LABELS[op.method];
+    return `${this.operatorLabel(op.operator ?? '')} · ${op.phone ? formatPhone(op.phone) : ''}`;
+  }
+
+  waitingText(op: MobileMoneyOperationDto): string {
+    return op.method === 'MOBILE_MONEY'
+      ? this.copy.waiting
+      : 'Terminez le paiement sur la page sécurisée de SasPay. Votre compte sera crédité dès la confirmation.';
   }
 
   operatorLabel(o: string): string {
@@ -700,7 +829,9 @@ export class SpaceMobileMoneyPage implements OnInit {
   }
 
   async continue(): Promise<void> {
-    if (this.form.invalid) {
+    this.form.controls.amount.updateValueAndValidity();
+    const invalid = this.hosted() ? this.form.controls.amount.invalid : this.form.invalid;
+    if (invalid) {
       this.form.markAllAsTouched();
       return;
     }
@@ -708,7 +839,9 @@ export class SpaceMobileMoneyPage implements OnInit {
     const amount = normalizeAmount(v.amount);
     this.busy.set(true);
     try {
-      this.quote.set(await this.api.mobileMoneyQuote(this.direction, 'CDF', amount));
+      this.quote.set(
+        await this.api.mobileMoneyQuote(this.direction, this.currency(), amount, this.method()),
+      );
       this.request.set({
         phone: normalizePhone(v.phone),
         operator: v.operator as PartnerOperator,
@@ -728,6 +861,10 @@ export class SpaceMobileMoneyPage implements OnInit {
   }
 
   async submit(): Promise<void> {
+    if (this.hosted()) {
+      await this.submitHosted();
+      return;
+    }
     const r = this.request();
     const base = {
       currency: 'CDF',
@@ -765,6 +902,31 @@ export class SpaceMobileMoneyPage implements OnInit {
       } else {
         this.snackbar.error(Object.values(e.fields)[0] ?? e.message);
       }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Carte ou crypto : opération créée, puis direction la page de paiement du partenaire. */
+  private async submitHosted(): Promise<void> {
+    const method = this.method();
+    if (method === 'MOBILE_MONEY') return;
+    this.busy.set(true);
+    try {
+      const op = await this.api.mobileMoneyHostedDeposit({
+        method,
+        currency: HOSTED_CURRENCY,
+        amount: this.request().amount,
+        idempotencyKey: this.operationKey,
+      });
+      this.show(op);
+      if (op.status === 'PENDING') {
+        this.startPolling(op.id);
+        if (op.checkoutUrl) this.openPage(op.checkoutUrl);
+      }
+    } catch (err) {
+      const e = toApiError(err);
+      this.snackbar.error(Object.values(e.fields)[0] ?? e.message);
     } finally {
       this.busy.set(false);
     }

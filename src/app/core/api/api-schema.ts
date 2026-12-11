@@ -2937,7 +2937,7 @@ export interface paths {
       parameters: {
         query: {
           type: 'DEPOSIT' | 'WITHDRAWAL';
-          channel: components['schemas']['LedgerChannel'];
+          channel: components['schemas']['CashChannel'];
           currency: components['schemas']['CurrencyCode'];
           amount: components['schemas']['LedgerAmount'];
         };
@@ -3821,6 +3821,8 @@ export interface paths {
       parameters: {
         query: {
           direction: components['schemas']['MobileMoneyDirection'];
+          /** @description Moyen de paiement (mobile money par défaut) ; carte et crypto en USD (D46) */
+          method?: components['schemas']['PartnerMethod'];
           currency: components['schemas']['CurrencyCode'];
           amount: components['schemas']['Decimal'];
         };
@@ -3904,6 +3906,76 @@ export interface paths {
           };
         };
         /** @description Mobile money indisponible (MOBILE_MONEY_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/mobile-money/hosted-deposits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — ajouter de l'argent par carte bancaire ou en crypto, en USD (D46)
+     * @description Le client paie sur la page de SasPay (`checkoutUrl`), qui le ramène ensuite sur l'espace (/client/ajouter?operation={id}). Le portefeuille USD est crédité (montant − frais des grilles « Dépôt par carte bancaire » ou « Dépôt en crypto ») quand SasPay confirme le paiement. Hors production sur l'API réelle : plafond SASPAY_TEST_MAX_AMOUNT_USD et compte dont le numéro est dans SASPAY_TEST_ALLOWED_PHONES.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceHostedDepositInput'];
+        };
+      };
+      responses: {
+        /** @description Opération créée, avec la page de paiement à ouvrir */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperation'];
+          };
+        };
+        /** @description Devise autre que l'USD (ONLINE_PAYMENT_CURRENCY_UNSUPPORTED) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Plafonds KYC, garde-fous de recette (MOBILE_MONEY_TEST_RESTRICTED), clé réutilisée */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Carte et crypto indisponibles (MOBILE_MONEY_UNAVAILABLE) */
         503: {
           headers: {
             [name: string]: unknown;
@@ -4542,6 +4614,8 @@ export interface components {
       | 'MERCHANT_PAYMENT'
       | 'MOBILE_MONEY_DEPOSIT'
       | 'MOBILE_MONEY_WITHDRAWAL'
+      | 'CARD_DEPOSIT'
+      | 'CRYPTO_DEPOSIT'
       | 'AGENT_DEPOSIT'
       | 'AGENT_WITHDRAWAL'
       | 'CURRENCY_EXCHANGE'
@@ -5204,10 +5278,22 @@ export interface components {
       | 'REVERSAL'
       | 'TRANSFER';
     /**
-     * @description Canal d'un dépôt ou d'un retrait (D42)
+     * @description Canal d'un dépôt ou d'un retrait (D42) ; carte et crypto par SasPay (D46)
      * @enum {string}
      */
-    LedgerChannel: 'AGENT' | 'MOBILE_MONEY';
+    LedgerChannel: 'AGENT' | 'MOBILE_MONEY' | 'CARD' | 'CRYPTO';
+    /**
+     * @description Canal d'un dépôt ou d'un retrait saisi à la console (D42)
+     * @enum {string}
+     */
+    CashChannel: 'AGENT' | 'MOBILE_MONEY';
+    /**
+     * @description Moyen de paiement par SasPay (D45, D46)
+     * @enum {string}
+     */
+    PartnerMethod: 'MOBILE_MONEY' | 'CARD' | 'CRYPTO';
+    /** @enum {string} */
+    HostedMethod: 'CARD' | 'CRYPTO';
     /** @enum {string} */
     MobileMoneyOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY';
     /** @enum {string} */
@@ -5350,7 +5436,7 @@ export interface components {
       accountId: string;
       currency: components['schemas']['CurrencyCode'];
       amount: components['schemas']['LedgerAmount'];
-      channel: components['schemas']['LedgerChannel'];
+      channel: components['schemas']['CashChannel'];
       /** Format: uuid */
       agentId?: string;
       operator?: components['schemas']['MobileMoneyOperator'];
@@ -5498,6 +5584,18 @@ export interface components {
       currency: components['schemas']['CurrencyCode'];
       operators: components['schemas']['PartnerOperator'][];
       testMaxAmount: components['schemas']['NullableDecimal'];
+      /** @description Dépôts par carte bancaire et en crypto, en USD (D46) ; liste vide = fermés */
+      hosted: {
+        methods: components['schemas']['HostedMethod'][];
+        currency: components['schemas']['CurrencyCode'];
+        testMaxAmount: components['schemas']['NullableDecimal'];
+      };
+    };
+    SpaceHostedDepositInput: {
+      method: components['schemas']['HostedMethod'];
+      currency: components['schemas']['CurrencyCode'];
+      amount: components['schemas']['Decimal'];
+      idempotencyKey: components['schemas']['IdempotencyKey'];
     };
     SpaceMobileMoneyDepositInput: {
       currency: components['schemas']['CurrencyCode'];
@@ -5526,14 +5624,19 @@ export interface components {
       id: string;
       direction: components['schemas']['MobileMoneyDirection'];
       status: components['schemas']['MobileMoneyStatus'];
+      method: components['schemas']['PartnerMethod'];
       currency: components['schemas']['CurrencyCode'];
       amount: components['schemas']['Decimal'];
       fee: components['schemas']['Decimal'];
       /** @description Dépôt — montant crédité ; retrait — montant débité */
       accountAmount: components['schemas']['Decimal'];
-      operator: components['schemas']['MobileMoneyOperator'];
-      phone: string;
-      /** @description Page de paiement à ouvrir (opération en attente, selon l'opérateur) */
+      /**
+       * @description Mobile money seulement
+       * @enum {string|null}
+       */
+      operator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY' | null;
+      phone: string | null;
+      /** @description Page de paiement à ouvrir (carte, crypto, ou opérateur qui ne pousse pas la demande) */
       checkoutUrl: string | null;
       failureReason: string | null;
       note: string | null;

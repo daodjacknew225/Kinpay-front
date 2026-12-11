@@ -5,9 +5,11 @@ import type {
   FeeQuoteDto,
   MobileMoneyAvailabilityDto,
   MobileMoneyOperationDto,
+  PartnerMethod,
   SavedRecipientDto,
   SavedRecipientInput,
   SignupInput,
+  SpaceHostedDepositInput,
   SpaceMeDto,
   SpaceMobileMoneyDepositInput,
   SpaceMobileMoneyWithdrawalInput,
@@ -108,9 +110,11 @@ export class SpaceApiService {
     direction: 'DEPOSIT' | 'WITHDRAWAL',
     currency: string,
     amount: string,
+    method: PartnerMethod = 'MOBILE_MONEY',
   ): Promise<FeeQuoteDto> {
     const params = new HttpParams()
       .set('direction', direction)
+      .set('method', method)
       .set('currency', currency)
       .set('amount', amount);
     return firstValueFrom(this.http.get<FeeQuoteDto>('/api/me/mobile-money/quote', { params }));
@@ -119,6 +123,13 @@ export class SpaceApiService {
   mobileMoneyDeposit(input: SpaceMobileMoneyDepositInput): Promise<MobileMoneyOperationDto> {
     return firstValueFrom(
       this.http.post<MobileMoneyOperationDto>('/api/me/mobile-money/deposits', input),
+    );
+  }
+
+  /** Carte bancaire ou crypto (D46) : renvoie la page de paiement du partenaire. */
+  mobileMoneyHostedDeposit(input: SpaceHostedDepositInput): Promise<MobileMoneyOperationDto> {
+    return firstValueFrom(
+      this.http.post<MobileMoneyOperationDto>('/api/me/mobile-money/hosted-deposits', input),
     );
   }
 

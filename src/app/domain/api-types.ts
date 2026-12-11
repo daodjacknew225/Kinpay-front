@@ -112,5 +112,6 @@ export type MobileMoneyOperationDto = Schemas['MobileMoneyOperation'];
 export type AdminMobileMoneyOperationDto = Schemas['AdminMobileMoneyOperation'];
 export type MobileMoneyOperationListResponse = Schemas['MobileMoneyOperationList'];
 export type SpaceMobileMoneyDepositInput = Schemas['SpaceMobileMoneyDepositInput'];
+export type SpaceHostedDepositInput = Schemas['SpaceHostedDepositInput'];
 export type SpaceMobileMoneyWithdrawalInput = Schemas['SpaceMobileMoneyWithdrawalInput'];
 export type AdminMobileMoneyInput = Schemas['AdminMobileMoneyInput'];

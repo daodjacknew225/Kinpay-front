@@ -1,13 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { ERROR_MESSAGES } from '../../domain';
 import type { MobileMoneyOperationDto } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { makeSpaceMe, makeSpaceWallets } from '../../testing/space-fixtures';
-import { MOBILE_MONEY_POLL_MS, SpaceMobileMoneyPage } from './space-mobile-money.page';
+import {
+  MOBILE_MONEY_POLL_MS,
+  OPEN_PAYMENT_PAGE,
+  SpaceMobileMoneyPage,
+} from './space-mobile-money.page';
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -16,6 +20,7 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
     id: 'op1',
     direction: 'DEPOSIT',
     status: 'PENDING',
+    method: 'MOBILE_MONEY',
     currency: 'CDF',
     amount: '10000',
     fee: '100',
@@ -33,13 +38,24 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
   };
 }
 
-async function setup(direction: 'DEPOSIT' | 'WITHDRAWAL', enabled = true) {
+async function setup(
+  direction: 'DEPOSIT' | 'WITHDRAWAL',
+  enabled = true,
+  opts: { hosted?: boolean; query?: Record<string, string> } = {},
+) {
+  const openPage = vi.fn();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { snapshot: { data: { direction } } } },
+      { provide: OPEN_PAYMENT_PAGE, useValue: openPage },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: { data: { direction }, queryParamMap: convertToParamMap(opts.query ?? {}) },
+        },
+      },
     ],
   });
   TestBed.inject(SpaceStore).setMe(makeSpaceMe());
@@ -51,9 +67,17 @@ async function setup(direction: 'DEPOSIT' | 'WITHDRAWAL', enabled = true) {
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
   };
-  http
-    .expectOne('/api/me/mobile-money/availability')
-    .flush({ enabled, currency: 'CDF', operators: [], testMaxAmount: enabled ? '5000' : null });
+  http.expectOne('/api/me/mobile-money/availability').flush({
+    enabled,
+    currency: 'CDF',
+    operators: [],
+    testMaxAmount: enabled ? '5000' : null,
+    hosted: {
+      methods: opts.hosted ? ['CARD', 'CRYPTO'] : [],
+      currency: 'USD',
+      testMaxAmount: opts.hosted ? '20' : null,
+    },
+  });
   http.expectOne('/api/me/wallets').flush(makeSpaceWallets());
   await settle();
   const type = (selector: string, value: string) => {
@@ -65,7 +89,7 @@ async function setup(direction: 'DEPOSIT' | 'WITHDRAWAL', enabled = true) {
     el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await settle();
   };
-  return { fixture, el, http, settle, type, submit };
+  return { fixture, el, http, settle, type, submit, openPage };
 }
 
 describe('Mobile money par SasPay (D45)', () => {
@@ -205,5 +229,78 @@ describe('Mobile money par SasPay (D45)', () => {
     );
     await settle();
     expect(error).toHaveBeenCalledWith(ERROR_MESSAGES.MOBILE_MONEY_TEST_RESTRICTED);
+  });
+
+  it('carte bancaire (D46) : USD, sans numéro, page de paiement SasPay ouverte', async () => {
+    const { el, http, type, submit, settle, openPage } = await setup('DEPOSIT', true, {
+      hosted: true,
+    });
+    const button = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => norm(b.textContent) === label,
+      )!;
+    expect(norm(el.textContent)).toContain('carte bancaire ou crypto');
+    button('Carte bancaire').click();
+    await settle();
+    expect(el.querySelector('#mm-phone')).toBeNull();
+    expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant ($)');
+    expect(norm(el.textContent)).toContain('Recette : opérations réelles, 20 $ au plus');
+    type('#mm-amount', '12,50');
+    await submit();
+    const quote = http.expectOne((r) => r.url === '/api/me/mobile-money/quote');
+    expect(quote.request.params.get('method')).toBe('CARD');
+    expect(quote.request.params.get('currency')).toBe('USD');
+    expect(quote.request.params.get('amount')).toBe('12.50');
+    quote.flush({ fee: '0', accountAmount: '12.5' });
+    await settle();
+    expect(norm(el.textContent)).toContain('Moyen de paiementCarte bancaire');
+    expect(norm(el.textContent)).toContain('page de paiement sécurisée');
+
+    await submit();
+    const req = http.expectOne('/api/me/mobile-money/hosted-deposits');
+    expect(req.request.body).toMatchObject({ method: 'CARD', currency: 'USD', amount: '12.50' });
+    req.flush(
+      operation({
+        method: 'CARD',
+        currency: 'USD',
+        amount: '12.5',
+        fee: '0',
+        accountAmount: '12.5',
+        operator: null,
+        phone: null,
+        checkoutUrl: 'https://pay.saspay.me/c/op1',
+      }),
+    );
+    await settle();
+    expect(openPage).toHaveBeenCalledWith('https://pay.saspay.me/c/op1');
+    expect(norm(el.textContent)).toContain('Terminez le paiement sur la page sécurisée de SasPay');
+  });
+
+  it('retour depuis la page de paiement : l’opération reprend son suivi', async () => {
+    const { el, http, settle } = await setup('DEPOSIT', true, {
+      hosted: true,
+      query: { operation: 'op9' },
+    });
+    http.expectOne('/api/me/mobile-money/operations/op9').flush(
+      operation({
+        id: 'op9',
+        method: 'CRYPTO',
+        status: 'SUCCESS',
+        currency: 'USD',
+        amount: '10',
+        fee: '0',
+        accountAmount: '10',
+        operator: null,
+        phone: null,
+        transactionRef: 'KP-20261211-000009',
+      }),
+    );
+    await settle();
+    http.expectOne('/api/me/wallets').flush(makeSpaceWallets());
+    await settle();
+    const text = norm(el.textContent);
+    expect(text).toContain('Argent ajouté');
+    expect(text).toContain('Crypto');
+    expect(text).toContain('KP-20261211-000009');
   });
 });

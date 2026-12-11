@@ -1,4 +1,5 @@
 import {
+  LEDGER_CHANNEL_LABELS,
   LEDGER_TRANSACTION_TYPE_LABELS,
   MOBILE_MONEY_OPERATOR_LABELS,
   formatMoney,
@@ -51,6 +52,7 @@ export function spaceNote(t: SpaceTransactionDto, viewer: AccountType): string |
       ? `Mobile money · ${MOBILE_MONEY_OPERATOR_LABELS[t.operator]}`
       : 'Mobile money';
   }
+  if (t.channel === 'CARD' || t.channel === 'CRYPTO') return LEDGER_CHANNEL_LABELS[t.channel];
   return null;
 }
 
