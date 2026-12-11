@@ -77,7 +77,9 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent');
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('+243 81 234 5678');
     expect(el.querySelector<HTMLSelectElement>('#mm-operator')!.value).toBe('MPESA');
-    expect(norm(el.textContent)).toContain('5 000 FC au plus par opération');
+    expect(norm(el.textContent)).toContain(
+      'Recette : opérations réelles, 5 000 FC au plus, numéros de test seulement.',
+    );
 
     type('#mm-amount', '10 000');
     await submit();

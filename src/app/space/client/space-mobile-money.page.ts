@@ -423,8 +423,8 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
               }
               @if (availability()?.testMaxAmount; as max) {
                 <li class="mm__test">
-                  Environnement de test : {{ money(max, 'CDF') }} au plus par opération, numéros
-                  autorisés seulement.
+                  Recette : opérations réelles, {{ money(max, 'CDF') }} au plus, numéros de test
+                  seulement.
                 </li>
               }
             </ul>
