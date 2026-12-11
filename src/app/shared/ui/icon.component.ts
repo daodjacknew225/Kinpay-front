@@ -30,6 +30,7 @@ export type IconName =
   | 'chevron-down'
   | 'home'
   | 'card'
+  | 'phone'
   | 'bitcoin'
   | 'swap'
   | 'shield-check'
@@ -190,6 +191,10 @@ export type IconName =
           @case ('card') {
             <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
             <path d="M2.5 10h19M6.5 15h4" />
+          }
+          @case ('phone') {
+            <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+            <path d="M10.5 18h3" />
           }
           @case ('bitcoin') {
             <circle cx="12" cy="12" r="9" />

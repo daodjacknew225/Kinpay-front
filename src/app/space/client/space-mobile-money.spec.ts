@@ -235,16 +235,21 @@ describe('Mobile money par SasPay (D45)', () => {
     const { el, http, type, submit, settle, openPage } = await setup('DEPOSIT', true, {
       hosted: true,
     });
-    const button = (label: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('button')].find(
-        (b) => norm(b.textContent) === label,
-      )!;
     expect(norm(el.textContent)).toContain('carte bancaire ou crypto');
-    button('Carte bancaire').click();
+    const card = el.querySelector<HTMLButtonElement>('[data-method="CARD"]')!;
+    expect(norm(card.textContent)).toContain('Visa, Mastercard');
+    card.click();
     await settle();
+    expect(card.getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('#mm-phone')).toBeNull();
     expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant ($)');
     expect(norm(el.textContent)).toContain('Recette : opérations réelles, 20 $ au plus');
+    // Montants rapides en dollars, sans dépasser le plafond de recette (20 $)
+    const presets = [...el.querySelectorAll<HTMLButtonElement>('.mm__preset')];
+    expect(presets.map((b) => norm(b.textContent))).toEqual(['1 $', '5 $', '10 $', '20 $']);
+    presets[1]!.click();
+    await settle();
+    expect(el.querySelector<HTMLInputElement>('#mm-amount')!.value).toBe('5');
     type('#mm-amount', '12,50');
     await submit();
     const quote = http.expectOne((r) => r.url === '/api/me/mobile-money/quote');

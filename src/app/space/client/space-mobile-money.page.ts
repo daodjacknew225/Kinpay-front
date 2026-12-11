@@ -40,6 +40,9 @@ import {
   normalizeAmount,
 } from '../../admin/transactions/transactions-display';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { ProgressTrackComponent } from '../../shared/ui/progress-track.component';
+import type { ProgressState, ProgressStep } from '../../shared/ui/progress-track.component';
+import { PaymentMethodIconComponent, PaymentMethodPickerComponent } from './payment-method.ui';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { PasswordToggleComponent } from '../../shared/ui/password-toggle.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
@@ -65,6 +68,12 @@ const HOSTED_TIPS = [
   'Les frais éventuels de KinPay sont retenus sur le montant crédité.',
   'Après le paiement, vous revenez automatiquement sur KinPay Cash.',
 ];
+
+/** Montants proposés en un clic, par devise (bornés par le plafond de recette). */
+const QUICK_AMOUNTS: Record<string, string[]> = {
+  CDF: ['1000', '5000', '10000', '25000', '50000'],
+  USD: ['1', '5', '10', '20', '50'],
+};
 
 interface Copy {
   icon: 'arrow-down' | 'arrow-up';
@@ -133,6 +142,9 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
     IconComponent,
     PageHeaderComponent,
     PasswordToggleComponent,
+    PaymentMethodIconComponent,
+    PaymentMethodPickerComponent,
+    ProgressTrackComponent,
     SpinnerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -165,19 +177,12 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                   @if (methods().length > 1) {
                     <div class="field mm__methods">
                       <span class="field__label" id="mm-method-label">Moyen de paiement</span>
-                      <div class="chips" role="group" aria-labelledby="mm-method-label">
-                        @for (m of methods(); track m) {
-                          <button
-                            type="button"
-                            class="chip"
-                            [class.is-selected]="method() === m"
-                            [attr.aria-pressed]="method() === m"
-                            (click)="setMethod(m)"
-                          >
-                            {{ methodLabel(m) }}
-                          </button>
-                        }
-                      </div>
+                      <kp-payment-method-picker
+                        [methods]="methods()"
+                        [selected]="method()"
+                        labelledBy="mm-method-label"
+                        (selectedChange)="setMethod($event)"
+                      />
                     </div>
                   }
                   <form
@@ -223,21 +228,41 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       </div>
                     }
 
-                    <div class="field">
+                    <div class="field mm__wide">
                       <label for="mm-amount" class="field__label"
                         >Montant ({{ hosted() ? '$' : 'FC' }})</label
                       >
-                      <input
-                        id="mm-amount"
-                        type="text"
-                        inputmode="decimal"
-                        class="input"
-                        formControlName="amount"
-                        autocomplete="off"
-                        [attr.aria-invalid]="
-                          form.controls.amount.invalid && form.controls.amount.touched
-                        "
-                      />
+                      <div class="mm__amount">
+                        <input
+                          id="mm-amount"
+                          type="text"
+                          inputmode="decimal"
+                          class="input mm__amount-input tabular"
+                          formControlName="amount"
+                          autocomplete="off"
+                          placeholder="0"
+                          [attr.aria-invalid]="
+                            form.controls.amount.invalid && form.controls.amount.touched
+                          "
+                        />
+                        <span class="mm__amount-unit" aria-hidden="true">{{
+                          hosted() ? 'USD' : 'FC'
+                        }}</span>
+                      </div>
+                      @if (presets().length) {
+                        <div class="mm__presets" role="group" aria-label="Montants rapides">
+                          @for (p of presets(); track p) {
+                            <button
+                              type="button"
+                              class="mm__preset tabular"
+                              [class.is-selected]="form.controls.amount.value === p"
+                              (click)="setAmount(p)"
+                            >
+                              {{ money(p, currency()) }}
+                            </button>
+                          }
+                        </div>
+                      }
                       @if (
                         form.controls.amount.touched && form.controls.amount.errors?.['amount'];
                         as m
@@ -251,7 +276,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     </div>
 
                     @if (direction === 'WITHDRAWAL') {
-                      <div class="field">
+                      <div class="field mm__wide">
                         <label for="mm-note" class="field__label">Note (facultatif)</label>
                         <input
                           id="mm-note"
@@ -264,7 +289,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       </div>
                     }
 
-                    <div class="mm__wide">
+                    <div class="mm__wide mm__submit">
                       <button
                         type="submit"
                         class="btn btn--primary"
@@ -288,42 +313,57 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       <h2 class="card__title">{{ copy.confirmTitle }}</h2>
                     </div>
                     <div class="mm__confirm">
-                      <dl class="mm__kv">
-                        @if (hosted()) {
+                      <div class="mm__receipt">
+                        <div class="mm__hero">
+                          <kp-payment-method-icon [method]="method()" />
                           <div>
-                            <dt>Moyen de paiement</dt>
-                            <dd>{{ methodLabel(method()) }}</dd>
+                            <span class="mm__hero-label">{{
+                              direction === 'DEPOSIT' ? 'Vous payez' : 'Vous envoyez'
+                            }}</span>
+                            <strong class="mm__hero-amount tabular">{{
+                              money(request().amount, currency())
+                            }}</strong>
                           </div>
-                        } @else {
-                          <div class="mm__to">
-                            <dt>Numéro</dt>
-                            <dd>
-                              <strong>{{ phone(request().phone) }}</strong>
-                              <span>{{ operatorLabel(request().operator) }}</span>
+                        </div>
+                        <dl class="mm__kv">
+                          @if (hosted()) {
+                            <div>
+                              <dt>Moyen de paiement</dt>
+                              <dd>{{ methodLabel(method()) }}</dd>
+                            </div>
+                          } @else {
+                            <div class="mm__to">
+                              <dt>Numéro</dt>
+                              <dd>
+                                <strong>{{ phone(request().phone) }}</strong>
+                                <span>{{ operatorLabel(request().operator) }}</span>
+                              </dd>
+                            </div>
+                          }
+                          <div>
+                            <dt>
+                              {{ direction === 'DEPOSIT' ? 'Montant payé' : 'Montant envoyé' }}
+                            </dt>
+                            <dd class="tabular">{{ money(request().amount, currency()) }}</dd>
+                          </div>
+                          <div>
+                            <dt>Frais KinPay</dt>
+                            <dd class="tabular">
+                              {{ q.fee === '0' ? 'Aucun frais' : money(q.fee, currency()) }}
                             </dd>
                           </div>
-                        }
-                        <div>
-                          <dt>{{ direction === 'DEPOSIT' ? 'Montant payé' : 'Montant envoyé' }}</dt>
-                          <dd class="tabular">{{ money(request().amount, currency()) }}</dd>
-                        </div>
-                        <div>
-                          <dt>Frais KinPay</dt>
-                          <dd class="tabular">
-                            {{ q.fee === '0' ? 'Aucun frais' : money(q.fee, currency()) }}
-                          </dd>
-                        </div>
-                        <div class="mm__total">
-                          <dt>{{ copy.totalLabel }}</dt>
-                          <dd class="tabular">{{ money(q.accountAmount, currency()) }}</dd>
-                        </div>
-                        @if (request().note) {
-                          <div>
-                            <dt>Note</dt>
-                            <dd>{{ request().note }}</dd>
+                          <div class="mm__total">
+                            <dt>{{ copy.totalLabel }}</dt>
+                            <dd class="tabular">{{ money(q.accountAmount, currency()) }}</dd>
                           </div>
-                        }
-                      </dl>
+                          @if (request().note) {
+                            <div>
+                              <dt>Note</dt>
+                              <dd>{{ request().note }}</dd>
+                            </div>
+                          }
+                        </dl>
+                      </div>
 
                       <form class="mm__form" [formGroup]="pinForm" (ngSubmit)="submit()" novalidate>
                         @if (direction === 'WITHDRAWAL') {
@@ -393,8 +433,9 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     /></span>
                     <h2 class="mm__state-title">En attente de confirmation</h2>
                     <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
-                    <p class="mm__state-text">{{ waitingText(op) }}</p>
                     <p class="mm__state-to">{{ means(op) }}</p>
+                    <kp-progress-track [steps]="progress(op)" />
+                    <p class="mm__state-text">{{ waitingText(op) }}</p>
                     @if (op.checkoutUrl) {
                       <a
                         class="btn btn--primary"
@@ -428,14 +469,20 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
                     <p class="mm__state-to">{{ means(op) }}</p>
                     @if (op.status === 'FAILED') {
-                      <p class="mm__state-text">
-                        {{ op.failureReason ?? 'L’opération n’a pas abouti.' }}
-                        @if (direction === 'WITHDRAWAL' && op.transactionId) {
-                          Votre compte a été remboursé.
-                        }
+                      <p class="mm__reason" role="status">
+                        <kp-icon name="alert" [size]="18" />
+                        <span
+                          >{{ op.failureReason ?? 'L’opération n’a pas abouti.' }}
+                          @if (direction === 'WITHDRAWAL' && op.transactionId) {
+                            Votre compte a été remboursé.
+                          }
+                        </span>
                       </p>
                     }
-                    <dl class="mm__kv mm__kv--receipt">
+                    <dl
+                      class="mm__kv mm__kv--receipt"
+                      [class.is-empty]="!op.transactionRef && op.status !== 'SUCCESS'"
+                    >
                       @if (op.transactionRef) {
                         <div>
                           <dt>Référence</dt>
@@ -468,26 +515,33 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
 
         <aside class="page-split__side" aria-label="Informations">
           @if (wallet(); as w) {
-            <section class="card">
-              <h2 class="card__title mm__side-title">
-                Mon solde en {{ hosted() ? 'dollars' : 'francs' }}
-              </h2>
-              <p class="mm__balance tabular">{{ money(w.balance, w.currency, w.symbol) }}</p>
+            <section class="mm__wallet" [class.mm__wallet--usd]="w.currency === 'USD'">
+              <h2 class="mm__wallet-title">Mon solde en {{ hosted() ? 'dollars' : 'francs' }}</h2>
+              <p class="mm__wallet-balance tabular">
+                {{ money(w.balance, w.currency, w.symbol) }}
+              </p>
+              <span class="mm__wallet-wave" aria-hidden="true"></span>
             </section>
           }
           <section class="card">
             <h2 class="card__title mm__side-title">Bon à savoir</h2>
             <ul class="mm__tips">
               @for (t of tips(); track t) {
-                <li>{{ t }}</li>
-              }
-              @if (testMax(); as max) {
-                <li class="mm__test">
-                  Recette : opérations réelles, {{ money(max, currency()) }} au plus, numéros de
-                  test seulement.
+                <li>
+                  <span class="mm__tip-icon"><kp-icon name="check" [size]="12" [stroke]="3" /></span
+                  >{{ t }}
                 </li>
               }
             </ul>
+            @if (testMax(); as max) {
+              <p class="mm__test">
+                <kp-icon name="alert" [size]="16" />
+                <span
+                  >Recette : opérations réelles, {{ money(max, currency()) }} au plus, numéros de
+                  test seulement.</span
+                >
+              </p>
+            }
           </section>
         </aside>
       </div>
@@ -523,9 +577,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       justify-content: center;
       background: var(--warning-bg);
       color: var(--warning-text);
-    }
-    .mm__methods {
-      margin-bottom: 16px;
     }
     .mm__form {
       display: flex;
@@ -575,11 +626,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       font-weight: 400;
       font-size: 13px;
       color: var(--text-muted);
-    }
-    .mm__total {
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-      font-size: 15px !important;
     }
     .mm__note {
       font-size: 14px;
@@ -636,34 +682,237 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       color: var(--text-muted);
       margin-bottom: 8px;
     }
-    .mm__kv--receipt {
-      width: 100%;
-      max-width: 360px;
-      text-align: left;
-    }
     .mm__side-title {
       margin-bottom: 12px;
     }
-    .mm__balance {
-      font-size: 24px;
+    .mm__methods {
+      margin-bottom: 20px;
+    }
+    // Montant
+    .mm__amount {
+      position: relative;
+    }
+    .mm__amount-input {
+      height: 56px;
+      padding-right: 64px;
+      font-size: 22px;
       font-weight: 700;
     }
-    .mm__tips {
-      margin: 0;
-      padding-left: 18px;
+    .mm__amount-unit {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .mm__presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 2px;
+    }
+    .mm__preset {
+      padding: 6px 13px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-body);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition:
+        border-color 0.15s,
+        color 0.15s;
+    }
+    .mm__preset:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .mm__preset.is-selected {
+      color: #ffffff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .mm__submit .btn {
+      min-width: 200px;
+    }
+
+    // Vérification : reçu
+    .mm__receipt {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .mm__hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--bg);
+      border-bottom: 1px dashed var(--border);
+    }
+    .mm__hero > div {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 13.5px;
-      color: var(--text-body);
+    }
+    .mm__hero-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .mm__hero-amount {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .mm__receipt .mm__kv {
+      padding: 16px 18px;
+    }
+    .mm__total {
+      margin: 4px -10px 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      font-size: 15px !important;
+    }
+    .mm__total dt {
+      color: var(--text) !important;
+      font-weight: 600;
+    }
+
+    // Issue
+    .mm__reason {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: 460px;
+      margin: 4px 0;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 14px;
       line-height: 1.45;
+      color: var(--danger-text);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-radius: 12px;
+    }
+    .mm__reason kp-icon {
+      flex: none;
+      margin-top: 1px;
+    }
+    .mm__kv--receipt {
+      width: 100%;
+      max-width: 380px;
+      padding: 14px 16px;
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .mm__kv--receipt.is-empty {
+      display: none;
+    }
+
+    // Colonne latérale
+    .mm__wallet {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      padding: 18px 20px 30px;
+      border-radius: 18px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2f6df0 0%, #1a4fc4 50%, #102f86 100%);
+      box-shadow: 0 8px 22px rgba(11, 31, 68, 0.16);
+    }
+    .mm__wallet--usd {
+      background: linear-gradient(135deg, #0f8f9c 0%, #0a6f80 50%, #084f63 100%);
+    }
+    .mm__wallet::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      right: -40px;
+      top: -40px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .mm__wallet-wave {
+      position: absolute;
+      z-index: -1;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 48px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 56' preserveAspectRatio='none'%3E%3Cpath d='M0 34 C 70 14 130 50 200 32 S 330 12 400 30 V56 H0Z' fill='%23ffffff' fill-opacity='0.07'/%3E%3Cpath d='M0 44 C 80 28 150 58 230 42 S 350 30 400 40' fill='none' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='1.5'/%3E%3C/svg%3E")
+        no-repeat bottom / 100% 100%;
+    }
+    .mm__wallet-title {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .mm__wallet-balance {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+    }
+    .mm__tips {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-body);
+    }
+    .mm__tips li {
+      display: flex;
+      gap: 10px;
+    }
+    .mm__tip-icon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--success-text);
+      background: var(--success-bg);
     }
     .mm__test {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
       color: var(--warning-text);
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: 10px;
+    }
+    .mm__test kp-icon {
+      flex: none;
+      margin-top: 1px;
     }
     @media (max-width: 640px) {
       .mm__form.mm__grid {
         grid-template-columns: minmax(0, 1fr);
+      }
+      .mm__submit .btn {
+        width: 100%;
       }
     }
   `,
@@ -708,6 +957,12 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly testMax = computed(() => {
     const a = this.availability();
     return this.hosted() ? (a?.hosted?.testMaxAmount ?? null) : (a?.testMaxAmount ?? null);
+  });
+  /** Montants rapides de la devise choisie, sans dépasser le plafond de recette. */
+  readonly presets = computed(() => {
+    const max = this.testMax();
+    const list = QUICK_AMOUNTS[this.currency()] ?? [];
+    return max ? list.filter((p) => Number(p) <= Number(max)) : list;
   });
   readonly step = signal<Step>('form');
   readonly busy = signal(false);
@@ -798,6 +1053,23 @@ export class SpaceMobileMoneyPage implements OnInit {
 
   methodLabel(m: PartnerMethod): string {
     return PARTNER_METHOD_LABELS[m];
+  }
+
+  setAmount(value: string): void {
+    this.form.controls.amount.setValue(value);
+    this.form.controls.amount.markAsTouched();
+  }
+
+  /** Étapes affichées pendant l'attente : la première est faite, la deuxième en cours. */
+  progress(op: MobileMoneyOperationDto): ProgressStep[] {
+    const labels =
+      this.direction === 'WITHDRAWAL'
+        ? ['Compte débité', 'Traitement par l’opérateur', 'Argent reçu']
+        : op.method === 'MOBILE_MONEY'
+          ? ['Demande envoyée', 'Validation sur le téléphone', 'Compte crédité']
+          : ['Opération créée', 'Paiement sur SasPay', 'Compte crédité'];
+    const states: ProgressState[] = ['done', 'current', 'todo'];
+    return labels.map((label, i) => ({ label, state: states[i]! }));
   }
 
   /** « Airtel Money · +243 99 … », « Carte bancaire », « Crypto ». */
