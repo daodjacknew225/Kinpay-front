@@ -5938,7 +5938,21 @@ export interface components {
       currency: string;
       /** @example +225 */
       dialCode: string;
-      networks: components['schemas']['PartnerNetwork'][];
+      networks: components['schemas']['MobileMoneyNetwork'][];
+    };
+    /** @description Réseau d'un pays et son ouverture chez le partenaire pour ce compte marchand (D47) */
+    MobileMoneyNetwork: {
+      /** @example orange_ci */
+      code: string;
+      /** @example Orange Money */
+      name: string;
+      /** @description Ouvert à l'ajout d'argent */
+      deposit: boolean;
+      /** @description Ouvert à l'envoi vers mobile money */
+      withdrawal: boolean;
+      /** @description Code de paiement à générer sur le téléphone avant de payer */
+      otpRequired: boolean;
+      otpInstructions: string | null;
     };
     MobileMoneyAvailability: {
       enabled: boolean;
@@ -5963,6 +5977,8 @@ export interface components {
       idempotencyKey: components['schemas']['IdempotencyKey'];
     };
     SpaceMobileMoneyDepositInput: {
+      /** @description Code de paiement pré-généré (réseaux qui l'exigent, ex. Orange Côte d'Ivoire) ; jamais enregistré */
+      otp?: string;
       /**
        * @description Pays du numéro (D47)
        * @default CD

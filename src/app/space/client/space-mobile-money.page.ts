@@ -14,6 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   HOME_COUNTRY,
+  HOME_NETWORK_OPERATORS,
   HOSTED_CURRENCY,
   MOBILE_MONEY_OPERATOR_LABELS,
   PARTNER_CURRENCY,
@@ -30,6 +31,7 @@ import {
 import type {
   MobileMoneyAvailabilityDto,
   MobileMoneyCountryDto,
+  MobileMoneyNetworkDto,
   MobileMoneyOperationDto,
   MobileMoneyQuoteDto,
   PartnerMethod,
@@ -539,6 +541,24 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                             notre partenaire SasPay, puis ramené sur KinPay Cash.
                           </p>
                         } @else {
+                          @if (request().otpRequired) {
+                            <div class="field mm__pin">
+                              <label for="mm-otp" class="field__label">Code de paiement</label>
+                              <input
+                                id="mm-otp"
+                                type="text"
+                                inputmode="numeric"
+                                class="input"
+                                formControlName="otp"
+                                autocomplete="one-time-code"
+                                [attr.aria-invalid]="!!pinError() || null"
+                              />
+                              <span class="field__hint">{{ otpHelp() }}</span>
+                              @if (pinError(); as e) {
+                                <span class="field__error">{{ e }}</span>
+                              }
+                            </div>
+                          }
                           <p class="mm__note">
                             Après « Payer », une demande de paiement arrive sur le
                             {{ phone(request().phone) }}. Gardez ce téléphone à portée de main.
@@ -1125,7 +1145,12 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly hosted = computed(() => this.method() !== 'MOBILE_MONEY');
   /** Pays du mobile money (D47) : RD Congo par défaut. */
   readonly country = signal<string>(HOME_COUNTRY);
-  readonly countries = computed(() => this.availability()?.countries ?? []);
+  /** Pays et réseaux ouverts chez le partenaire dans le sens de l'opération (D47). */
+  readonly countries = computed<MobileMoneyCountryDto[]>(() =>
+    (this.availability()?.countries ?? [])
+      .map((c) => ({ ...c, networks: c.networks.filter((n) => this.open(n)) }))
+      .filter((c) => c.code === HOME_COUNTRY || c.networks.length > 0),
+  );
   /** Plusieurs pays ouverts : le pays se choisit à la première étape (D47). */
   readonly hasCountries = computed(() => this.countries().length > 1);
   readonly countryTitle =
@@ -1264,6 +1289,9 @@ export class SpaceMobileMoneyPage implements OnInit {
     phone: string;
     operator: PartnerOperator;
     network: string;
+    /** Code de paiement à générer avant de payer (Orange Côte d'Ivoire…). */
+    otpRequired: boolean;
+    otpInstructions: string | null;
     /** Devise du montant saisi (pays) et devise du portefeuille. */
     localCurrency: string;
     currency: string;
@@ -1274,6 +1302,8 @@ export class SpaceMobileMoneyPage implements OnInit {
     phone: '',
     operator: 'MPESA',
     network: '',
+    otpRequired: false,
+    otpInstructions: null,
     localCurrency: PARTNER_CURRENCY,
     currency: PARTNER_CURRENCY,
     amount: '0',
@@ -1293,7 +1323,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     amount: ['', [(c: AbstractControl) => this.amountValidator(c)]],
     note: [''],
   });
-  readonly pinForm = this.fb.group({ pin: [''] });
+  readonly pinForm = this.fb.group({ pin: [''], otp: [''] });
 
   constructor() {
     this.destroyRef.onDestroy(() => this.stopPolling());
@@ -1412,11 +1442,37 @@ export class SpaceMobileMoneyPage implements OnInit {
   }
 
   /** Réseaux du pays choisi, ou opérateurs de RD Congo. */
-  readonly networkChoices = computed<NetworkChoice[]>(() =>
-    this.foreign()
-      ? (this.countryInfo()?.networks ?? []).map((n) => ({ value: n.code, name: n.name }))
-      : PARTNER_OPERATORS.map((o) => ({ value: o, name: this.operatorLabel(o) })),
-  );
+  readonly networkChoices = computed<NetworkChoice[]>(() => {
+    const info = this.countryInfo();
+    if (this.foreign()) return (info?.networks ?? []).map((n) => ({ value: n.code, name: n.name }));
+    // RD Congo : opérateurs dont le réseau est ouvert (tous si la liste n'est pas connue)
+    const operators = info
+      ? info.networks.map((n) => HOME_NETWORK_OPERATORS[n.code]).filter((o) => !!o)
+      : [...PARTNER_OPERATORS];
+    return operators.map((o) => ({ value: o!, name: this.operatorLabel(o!) }));
+  });
+
+  private open(n: MobileMoneyNetworkDto): boolean {
+    return this.direction === 'DEPOSIT' ? n.deposit : n.withdrawal;
+  }
+
+  /** Réseau choisi dans le formulaire (RD Congo : celui de l'opérateur). */
+  private chosenNetwork(): MobileMoneyNetworkDto | null {
+    const f = this.form.controls;
+    const code = this.foreign()
+      ? f.network.value
+      : Object.keys(HOME_NETWORK_OPERATORS).find(
+          (k) => HOME_NETWORK_OPERATORS[k] === f.operator.value,
+        );
+    return this.countryInfo()?.networks.find((n) => n.code === code) ?? null;
+  }
+
+  otpHelp(): string {
+    return (
+      this.request().otpInstructions ??
+      'Générez ce code sur votre téléphone, depuis le menu mobile money de votre opérateur.'
+    );
+  }
 
   /** Réseau (autre pays) ou opérateur (RD Congo) du formulaire. */
   networkControl() {
@@ -1533,7 +1589,7 @@ export class SpaceMobileMoneyPage implements OnInit {
   detectOperator(): void {
     if (this.foreign()) return;
     const guess = operatorFromPhone(normalizePhone(this.form.controls.phone.value));
-    if (guess && (PARTNER_OPERATORS as readonly string[]).includes(guess)) {
+    if (guess && this.networkChoices().some((n) => n.value === guess)) {
       this.form.controls.operator.setValue(guess);
     }
   }
@@ -1549,6 +1605,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     const v = this.form.getRawValue();
     const amount = normalizeAmount(v.amount);
     const country = this.hosted() ? HOME_COUNTRY : this.country();
+    const otp = this.hosted() ? null : this.chosenNetwork();
     this.busy.set(true);
     try {
       this.quote.set(
@@ -1565,13 +1622,15 @@ export class SpaceMobileMoneyPage implements OnInit {
         phone: this.hosted() ? '' : this.fullPhone(v.phone),
         operator: v.operator as PartnerOperator,
         network: v.network,
+        otpRequired: this.direction === 'DEPOSIT' && !this.hosted() && !!otp?.otpRequired,
+        otpInstructions: otp?.otpInstructions ?? null,
         localCurrency: this.localCurrency(),
         currency: this.currency(),
         amount,
         note: v.note.trim(),
       });
       this.operationKey = newOperationKey();
-      this.pinForm.reset({ pin: '' });
+      this.pinForm.reset({ pin: '', otp: '' });
       this.pinError.set(null);
       this.step.set('confirm');
     } catch (err) {
@@ -1597,6 +1656,14 @@ export class SpaceMobileMoneyPage implements OnInit {
       // Opérateur en RD Congo, réseau SasPay ailleurs (D47)
       ...(r.country === HOME_COUNTRY ? { operator: r.operator } : { network: r.network }),
     };
+    let otp = '';
+    if (this.direction === 'DEPOSIT' && r.otpRequired) {
+      otp = this.pinForm.getRawValue().otp.replace(/\s/g, '');
+      if (!/^[0-9A-Za-z]{3,12}$/.test(otp)) {
+        this.pinError.set('Saisissez le code de paiement généré sur votre téléphone.');
+        return;
+      }
+    }
     let pin = '';
     if (this.direction === 'WITHDRAWAL') {
       pin = this.pinForm.getRawValue().pin;
@@ -1610,7 +1677,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     try {
       const op =
         this.direction === 'DEPOSIT'
-          ? await this.api.mobileMoneyDeposit(base)
+          ? await this.api.mobileMoneyDeposit({ ...base, ...(otp ? { otp } : {}) })
           : await this.api.mobileMoneyWithdrawal({
               ...base,
               pin,
@@ -1620,7 +1687,9 @@ export class SpaceMobileMoneyPage implements OnInit {
       if (op.status === 'PENDING') this.startPolling(op.id);
     } catch (err) {
       const e = toApiError(err);
-      if (e.code === 'TRANSFER_PIN_INVALID' || e.code === 'TRANSFER_PIN_LOCKED') {
+      if (e.code === 'MOBILE_MONEY_OTP_REQUIRED') {
+        this.pinError.set(e.message);
+      } else if (e.code === 'TRANSFER_PIN_INVALID' || e.code === 'TRANSFER_PIN_LOCKED') {
         this.pinError.set(e.message);
         this.pinForm.controls.pin.setValue('');
       } else {

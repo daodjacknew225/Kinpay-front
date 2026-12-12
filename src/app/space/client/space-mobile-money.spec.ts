@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { ERROR_MESSAGES, partnerCountry } from '../../domain';
-import type { MobileMoneyOperationDto } from '../../domain';
+import type { MobileMoneyCountryDto, MobileMoneyOperationDto } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { makeSpaceMe, makeSpaceWallets } from '../../testing/space-fixtures';
@@ -51,8 +51,25 @@ const pressed = (el: HTMLElement) =>
     b.getAttribute('data-network'),
   );
 
-const HOME = partnerCountry('CD')!;
-const IVORY_COAST = partnerCountry('CI')!;
+/** Pays tel que l'API le renvoie : réseaux ouverts chez SasPay (my-rates). */
+function openCountry(code: string): MobileMoneyCountryDto {
+  const c = partnerCountry(code)!;
+  return {
+    ...c,
+    networks: c.networks.map((n) => ({
+      ...n,
+      // MTN Côte d'Ivoire : envois seulement ; Orange Côte d'Ivoire : code de paiement
+      deposit: n.code !== 'mtn_ci',
+      withdrawal: true,
+      otpRequired: n.code === 'orange_ci',
+      otpInstructions:
+        n.code === 'orange_ci' ? 'Composez #144*82# puis choisissez l’option 2.' : null,
+    })),
+  };
+}
+
+const HOME = openCountry('CD');
+const IVORY_COAST = openCountry('CI');
 
 async function setup(
   direction: 'DEPOSIT' | 'WITHDRAWAL',
@@ -368,7 +385,7 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(el.querySelector('[data-network="MPESA"]')).toBeNull();
     expect(
       [...el.querySelectorAll('[data-network]')].map((b) => b.getAttribute('data-network')),
-    ).toEqual(['moov_ci', 'mtn_ci', 'orange_ci', 'wave_ci']);
+    ).toEqual(['moov_ci', 'orange_ci', 'wave_ci']);
     expect(pressed(el)).toEqual([]);
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('');
     expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
@@ -407,6 +424,16 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(text).toContain('Frais KinPay200 XOF');
     expect(text).toContain('Taux KinPay1 $ = 644,44 XOF');
     expect(text).toContain('Crédité sur votre compte15,2 $');
+    // Orange Côte d'Ivoire : code de paiement généré sur le téléphone, exigé avant « Payer »
+    expect(norm(el.querySelector('label[for="mm-otp"]')?.parentElement?.textContent)).toContain(
+      'Composez #144*82# puis choisissez l’option 2.',
+    );
+    await submit();
+    expect(norm(el.textContent)).toContain(
+      'Saisissez le code de paiement généré sur votre téléphone.',
+    );
+    http.expectNone('/api/me/mobile-money/deposits');
+    type('#mm-otp', ' 4821 ');
 
     await submit();
     const req = http.expectOne('/api/me/mobile-money/deposits');
@@ -416,6 +443,7 @@ describe('Mobile money par SasPay (D45)', () => {
       currency: 'USD',
       amount: '10000',
       phone: '+2250707123456',
+      otp: '4821',
     });
     expect(req.request.body).not.toHaveProperty('operator');
     req.flush(
@@ -452,7 +480,8 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(norm(el.querySelector('.mm__chosen')?.textContent)).toContain('Côte d’Ivoire');
     const mm = el.querySelector<HTMLButtonElement>('[data-method="MOBILE_MONEY"]')!;
     expect(norm(mm.textContent)).toContain(
-      'Côte d’Ivoire · Moov Money, MTN MoMo, Orange Money, Wave',
+      // MTN MoMo fermé à l'encaissement chez le partenaire : absent
+      'Côte d’Ivoire · Moov Money, Orange Money, Wave',
     );
     expect(norm(mm.textContent)).toContain('XOF');
     mm.click();
@@ -475,7 +504,10 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(norm(el.querySelector('h2')?.textContent)).toBe('Vers quel pays envoyez-vous ?');
     el.querySelector<HTMLButtonElement>('[data-country="CI"]')!.click();
     await settle();
-    expect(el.querySelector('[data-network="wave_ci"]')).not.toBeNull();
+    // Envois : MTN MoMo ouvert dans ce sens
+    expect(
+      [...el.querySelectorAll('[data-network]')].map((b) => b.getAttribute('data-network')),
+    ).toEqual(['moov_ci', 'mtn_ci', 'orange_ci', 'wave_ci']);
     expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
   });
 });
