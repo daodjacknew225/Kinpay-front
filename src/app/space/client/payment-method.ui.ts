@@ -5,7 +5,13 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import type { IconName } from '../../shared/ui/icon.component';
 
 /** Présentation des moyens de paiement : icône, réseaux acceptés, devise. */
-export const METHOD_META: Record<PartnerMethod, { icon: IconName; hint: string; unit: string }> = {
+/** Description courte d'un moyen de paiement : opérateurs ou réseaux, devise. */
+export interface MethodInfo {
+  hint: string;
+  unit: string;
+}
+
+export const METHOD_META: Record<PartnerMethod, MethodInfo & { icon: IconName }> = {
   MOBILE_MONEY: { icon: 'phone', hint: 'M-Pesa, Orange Money, Airtel Money', unit: 'FC' },
   CARD: { icon: 'card', hint: 'Visa, Mastercard', unit: 'USD' },
   CRYPTO: { icon: 'bitcoin', hint: 'Stablecoins', unit: 'USD' },
@@ -70,9 +76,9 @@ export class PaymentMethodIconComponent {
           <kp-payment-method-icon [method]="m" [size]="18" />
           <span class="pm__text">
             <strong>{{ label(m) }}</strong>
-            <small>{{ meta[m].hint }}</small>
+            <small>{{ info(m).hint }}</small>
           </span>
-          <span class="pm__unit">{{ meta[m].unit }}</span>
+          <span class="pm__unit">{{ info(m).unit }}</span>
           <kp-icon class="pm__go" name="chevron-right" [size]="18" />
         </button>
       }
@@ -146,8 +152,13 @@ export class PaymentMethodPickerComponent {
   readonly selected = input.required<PartnerMethod>();
   /** Identifiant du libellé du groupe (accessibilité). */
   readonly labelledBy = input<string | null>(null);
+  /** Description d'un moyen remplacée (mobile money d'un autre pays — D47). */
+  readonly overrides = input<Partial<Record<PartnerMethod, MethodInfo>>>({});
   readonly selectedChange = output<PartnerMethod>();
-  readonly meta = METHOD_META;
+
+  info(m: PartnerMethod): MethodInfo {
+    return this.overrides()[m] ?? METHOD_META[m];
+  }
 
   label(m: PartnerMethod): string {
     return PARTNER_METHOD_LABELS[m];

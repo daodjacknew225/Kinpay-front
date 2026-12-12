@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { ERROR_MESSAGES } from '../../domain';
+import { ERROR_MESSAGES, partnerCountry } from '../../domain';
 import type { MobileMoneyOperationDto } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
@@ -21,10 +21,17 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
     direction: 'DEPOSIT',
     status: 'PENDING',
     method: 'MOBILE_MONEY',
+    country: 'CD',
+    network: 'vodacom_cd',
+    networkName: null,
     currency: 'CDF',
     amount: '10000',
     fee: '100',
     accountAmount: '9900',
+    localCurrency: 'CDF',
+    localAmount: '10000',
+    localFee: '100',
+    rate: '1',
     operator: 'MPESA',
     phone: '+243812345678',
     checkoutUrl: null,
@@ -38,10 +45,13 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
   };
 }
 
+const HOME = partnerCountry('CD')!;
+const IVORY_COAST = partnerCountry('CI')!;
+
 async function setup(
   direction: 'DEPOSIT' | 'WITHDRAWAL',
   enabled = true,
-  opts: { hosted?: boolean; query?: Record<string, string> } = {},
+  opts: { hosted?: boolean; query?: Record<string, string>; abroad?: boolean } = {},
 ) {
   const openPage = vi.fn();
   TestBed.configureTestingModule({
@@ -70,6 +80,9 @@ async function setup(
   http.expectOne('/api/me/mobile-money/availability').flush({
     enabled,
     currency: 'CDF',
+    // Pays ouverts (D47) : RD Congo, plus la Côte d'Ivoire si demandé
+    countries: [HOME, ...(opts.abroad ? [IVORY_COAST] : [])],
+    walletCurrencies: ['CDF', 'USD'],
     operators: [],
     testMaxAmount: enabled ? '5000' : null,
     hosted: {
@@ -85,11 +98,16 @@ async function setup(
     input.value = value;
     input.dispatchEvent(new Event('input'));
   };
+  const choose = (selector: string, value: string) => {
+    const select = el.querySelector<HTMLSelectElement>(selector)!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  };
   const submit = async () => {
     el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await settle();
   };
-  return { fixture, el, http, settle, type, submit, openPage };
+  return { fixture, el, http, settle, type, choose, submit, openPage };
 }
 
 describe('Mobile money par SasPay (D45)', () => {
@@ -102,7 +120,7 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('+243 81 234 5678');
     expect(el.querySelector<HTMLSelectElement>('#mm-operator')!.value).toBe('MPESA');
     expect(norm(el.textContent)).toContain(
-      'Recette : opérations réelles, 5 000 FC au plus, numéros de test seulement.',
+      'Recette : opérations réelles, 5 000 FC au plus par opération.',
     );
 
     type('#mm-amount', '10 000');
@@ -276,6 +294,9 @@ describe('Mobile money par SasPay (D45)', () => {
         amount: '12.5',
         fee: '0',
         accountAmount: '12.5',
+        localCurrency: 'USD',
+        localAmount: '12.5',
+        localFee: '0',
         operator: null,
         phone: null,
         checkoutUrl: 'https://pay.saspay.me/c/op1',
@@ -300,6 +321,9 @@ describe('Mobile money par SasPay (D45)', () => {
         amount: '10',
         fee: '0',
         accountAmount: '10',
+        localCurrency: 'USD',
+        localAmount: '10',
+        localFee: '0',
         operator: null,
         phone: null,
         transactionRef: 'KP-20261211-000009',
@@ -312,5 +336,105 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(text).toContain('Argent ajouté');
     expect(text).toContain('Crypto');
     expect(text).toContain('KP-20261211-000009');
+  });
+
+  it('autre pays (D47) : réseau, indicatif, portefeuille en dollars, montant converti', async () => {
+    const { el, http, type, choose, submit, settle } = await setup('DEPOSIT', true, {
+      abroad: true,
+    });
+    expect(norm(el.textContent)).toContain('en RD Congo ou dans un autre pays');
+    expect(el.querySelector('#mm-network')).toBeNull();
+    choose('#mm-country', 'CI');
+    await settle();
+    // Réseaux du pays à la place des opérateurs, numéro vidé, dollars par défaut
+    expect(el.querySelector('#mm-operator')).toBeNull();
+    expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('');
+    expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
+    expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant (XOF)');
+    expect(el.querySelectorAll('.mm__preset')).toHaveLength(0);
+
+    type('#mm-phone', '+243 81 234 5678');
+    type('#mm-amount', '10000');
+    await submit();
+    expect(norm(el.textContent)).toContain(
+      'Numéro invalide : indiquez le numéro sans l’indicatif +225.',
+    );
+    expect(norm(el.textContent)).toContain('Choisissez le réseau.');
+    http.expectNone((r) => r.url === '/api/me/mobile-money/quote');
+
+    type('#mm-phone', '07 07 12 34 56');
+    choose('#mm-network', 'orange_ci');
+    await submit();
+    const quote = http.expectOne((r) => r.url === '/api/me/mobile-money/quote');
+    expect(quote.request.params.get('country')).toBe('CI');
+    expect(quote.request.params.get('currency')).toBe('USD');
+    expect(quote.request.params.get('amount')).toBe('10000');
+    quote.flush({
+      fee: '0.31',
+      accountAmount: '15.2',
+      currency: 'USD',
+      localCurrency: 'XOF',
+      localFee: '200',
+      rate: '0.001551724138',
+    });
+    await settle();
+    const text = norm(el.textContent);
+    expect(text).toContain('Vous payez10 000 XOF');
+    expect(text).toContain('Orange Money');
+    expect(text).toContain('PaysCôte d’Ivoire');
+    expect(text).toContain('Frais KinPay200 XOF');
+    expect(text).toContain('Taux KinPay1 $ = 644,44 XOF');
+    expect(text).toContain('Crédité sur votre compte15,2 $');
+
+    await submit();
+    const req = http.expectOne('/api/me/mobile-money/deposits');
+    expect(req.request.body).toMatchObject({
+      country: 'CI',
+      network: 'orange_ci',
+      currency: 'USD',
+      amount: '10000',
+      phone: '+2250707123456',
+    });
+    expect(req.request.body).not.toHaveProperty('operator');
+    req.flush(
+      operation({
+        country: 'CI',
+        network: 'orange_ci',
+        networkName: 'Orange Money',
+        operator: null,
+        phone: '+2250707123456',
+        currency: 'USD',
+        amount: '15.51',
+        fee: '0.31',
+        accountAmount: '15.2',
+        localCurrency: 'XOF',
+        localAmount: '10000',
+        localFee: '200',
+        rate: '0.001551724138',
+      }),
+    );
+    await settle();
+    expect(norm(el.textContent)).toContain('10 000 XOF');
+    expect(norm(el.textContent)).toContain('Orange Money (Côte d’Ivoire) · +2250707123456');
+  });
+
+  it('plusieurs moyens et pays (D47) : le pays se choisit à l’étape 1', async () => {
+    const { el, choose, settle } = await setup('DEPOSIT', true, { hosted: true, abroad: true });
+    expect(norm(el.querySelector('.mm__stepper')?.textContent)).toBe(
+      'Pays et moyenMontantVérificationPaiement',
+    );
+    expect(el.querySelector<HTMLSelectElement>('#mm-country')!.value).toBe('CD');
+    choose('#mm-country', 'CI');
+    await settle();
+    const mm = el.querySelector<HTMLButtonElement>('[data-method="MOBILE_MONEY"]')!;
+    expect(norm(mm.textContent)).toContain(
+      'Côte d’Ivoire · Moov Money, MTN MoMo, Orange Money, Wave',
+    );
+    expect(norm(mm.textContent)).toContain('XOF');
+    mm.click();
+    await settle();
+    // Le pays n'est pas redemandé dans le formulaire
+    expect(el.querySelector('#mm-country')).toBeNull();
+    expect(el.querySelector('#mm-network')).not.toBeNull();
   });
 });

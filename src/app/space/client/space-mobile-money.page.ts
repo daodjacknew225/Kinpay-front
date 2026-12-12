@@ -7,25 +7,31 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import type { OnInit } from '@angular/core';
 import type { AbstractControl, ValidationErrors } from '@angular/forms';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  HOME_COUNTRY,
   HOSTED_CURRENCY,
   MOBILE_MONEY_OPERATOR_LABELS,
   PARTNER_CURRENCY,
   PARTNER_METHOD_LABELS,
   PARTNER_OPERATORS,
   PIN_LENGTH,
+  formatMoney,
+  formatNumber,
   formatPhone,
   normalizePhone,
   operatorFromPhone,
+  partnerCountry,
 } from '../../domain';
 import type {
-  FeeQuoteDto,
   MobileMoneyAvailabilityDto,
+  MobileMoneyCountryDto,
   MobileMoneyOperationDto,
+  MobileMoneyQuoteDto,
   PartnerMethod,
   PartnerOperator,
   WalletDto,
@@ -42,6 +48,7 @@ import {
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ProgressTrackComponent } from '../../shared/ui/progress-track.component';
 import type { ProgressState, ProgressStep } from '../../shared/ui/progress-track.component';
+import type { MethodInfo } from './payment-method.ui';
 import {
   METHOD_META,
   PaymentMethodIconComponent,
@@ -72,6 +79,17 @@ const HOSTED_TIPS = [
   'Les frais éventuels de KinPay sont retenus sur le montant crédité.',
   'Après le paiement, vous revenez automatiquement sur KinPay Cash.',
 ];
+
+/** Unité affichée d'une devise : « FC », « $ », sinon son code (XOF, KES…). */
+function unitOf(currency: string): string {
+  return currency === 'CDF' ? 'FC' : currency === 'USD' ? '$' : currency;
+}
+
+/** Portefeuilles proposés au client (D47). */
+const WALLET_NAMES: Record<string, string> = {
+  CDF: 'Francs congolais (FC)',
+  USD: 'Dollars américains ($)',
+};
 
 /** Montants proposés en un clic, par devise (bornés par le plafond de recette). */
 const QUICK_AMOUNTS: Record<string, string[]> = {
@@ -110,7 +128,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       'Vous payez exactement le montant saisi ; les frais KinPay sont retenus sur le montant crédité.',
       'Gardez votre téléphone à portée de main : la demande expire après quelques minutes.',
       'Vous pouvez quitter cette page : votre compte est crédité dès la confirmation.',
-      'Le mobile money se fait en francs congolais (FC).',
     ],
   },
   WITHDRAWAL: {
@@ -141,6 +158,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
 @Component({
   selector: 'kp-space-mobile-money-page',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
@@ -170,6 +188,23 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
               <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
             </section>
           } @else {
+            <ng-template #countryField>
+              <div class="field" [class.mm__country]="choosing()">
+                <label for="mm-country" class="field__label">Pays du mobile money</label>
+                <select id="mm-country" class="select" (change)="setCountry(selected($event))">
+                  @for (c of countries(); track c.code) {
+                    <option [value]="c.code" [selected]="c.code === country()">
+                      {{ c.name }} · {{ unit(c.currency) }}
+                    </option>
+                  }
+                </select>
+                @if (choosing()) {
+                  <span class="field__hint"
+                    >La carte bancaire et la crypto se paient en dollars.</span
+                  >
+                }
+              </div>
+            </ng-template>
             <section class="card mm__stepper">
               <kp-progress-track
                 label="Étapes"
@@ -183,9 +218,13 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                   <div class="card__head">
                     <h2 class="card__title" id="mm-method-label">Comment voulez-vous payer ?</h2>
                   </div>
+                  @if (countries().length > 1) {
+                    <ng-container [ngTemplateOutlet]="countryField" />
+                  }
                   <kp-payment-method-picker
                     [methods]="methods()"
                     [selected]="method()"
+                    [overrides]="methodOverrides()"
                     labelledBy="mm-method-label"
                     (selectedChange)="chooseMethod($event)"
                   />
@@ -220,6 +259,29 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     novalidate
                   >
                     @if (!hosted()) {
+                      @if (!choosing() && countries().length > 1) {
+                        <ng-container [ngTemplateOutlet]="countryField" />
+                      }
+                      @if (walletChoices().length > 1) {
+                        <div class="field">
+                          <label for="mm-wallet" class="field__label">{{
+                            direction === 'DEPOSIT'
+                              ? 'Portefeuille à créditer'
+                              : 'Portefeuille à débiter'
+                          }}</label>
+                          <select
+                            id="mm-wallet"
+                            class="select"
+                            (change)="setWallet(selected($event))"
+                          >
+                            @for (c of walletChoices(); track c) {
+                              <option [value]="c" [selected]="c === currency()">
+                                {{ walletName(c) }}
+                              </option>
+                            }
+                          </select>
+                        </div>
+                      }
                       <div class="field">
                         <label for="mm-phone" class="field__label">{{ copy.phoneLabel }}</label>
                         <input
@@ -229,7 +291,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                           class="input"
                           formControlName="phone"
                           autocomplete="off"
-                          placeholder="099 123 4567"
+                          [placeholder]="foreign() ? 'Numéro sans l’indicatif' : '099 123 4567'"
                           (input)="detectOperator()"
                           [attr.aria-invalid]="
                             form.controls.phone.invalid && form.controls.phone.touched
@@ -239,26 +301,50 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                           <span class="field__error">{{
                             e['phone'] ?? 'Indiquez le numéro.'
                           }}</span>
+                        } @else if (countryInfo(); as c) {
+                          @if (foreign()) {
+                            <span class="field__hint"
+                              >Indicatif {{ c.dialCode }} ajouté si absent.</span
+                            >
+                          }
                         }
                       </div>
 
-                      <div class="field">
-                        <label for="mm-operator" class="field__label">Opérateur</label>
-                        <select id="mm-operator" class="select" formControlName="operator">
-                          <option value="" disabled>Choisissez l’opérateur</option>
-                          @for (o of operators; track o) {
-                            <option [value]="o">{{ operatorLabel(o) }}</option>
-                          }
-                        </select>
-                        @if (form.controls.operator.touched && form.controls.operator.invalid) {
-                          <span class="field__error">Choisissez l’opérateur.</span>
+                      @if (countryInfo(); as c) {
+                        @if (foreign()) {
+                          <div class="field">
+                            <label for="mm-network" class="field__label">Réseau</label>
+                            <select id="mm-network" class="select" formControlName="network">
+                              <option value="" disabled>Choisissez le réseau</option>
+                              @for (n of c.networks; track n.code) {
+                                <option [value]="n.code">{{ n.name }}</option>
+                              }
+                            </select>
+                            @if (form.controls.network.touched && form.controls.network.invalid) {
+                              <span class="field__error">Choisissez le réseau.</span>
+                            }
+                          </div>
                         }
-                      </div>
+                      }
+                      @if (!foreign()) {
+                        <div class="field">
+                          <label for="mm-operator" class="field__label">Opérateur</label>
+                          <select id="mm-operator" class="select" formControlName="operator">
+                            <option value="" disabled>Choisissez l’opérateur</option>
+                            @for (o of operators; track o) {
+                              <option [value]="o">{{ operatorLabel(o) }}</option>
+                            }
+                          </select>
+                          @if (form.controls.operator.touched && form.controls.operator.invalid) {
+                            <span class="field__error">Choisissez l’opérateur.</span>
+                          }
+                        </div>
+                      }
                     }
 
                     <div class="field mm__wide">
                       <label for="mm-amount" class="field__label"
-                        >Montant ({{ hosted() ? '$' : 'FC' }})</label
+                        >Montant ({{ unit(localCurrency()) }})</label
                       >
                       <div class="mm__amount">
                         <input
@@ -274,7 +360,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                           "
                         />
                         <span class="mm__amount-unit" aria-hidden="true">{{
-                          hosted() ? 'USD' : 'FC'
+                          localCurrency() === 'CDF' ? 'FC' : localCurrency()
                         }}</span>
                       </div>
                       @if (presets().length) {
@@ -298,8 +384,11 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                         <span class="field__error">{{ m }}</span>
                       } @else if (wallet(); as w) {
                         <span class="field__hint"
-                          >Solde : {{ money(w.balance, w.currency, w.symbol) }}</span
-                        >
+                          >Solde : {{ money(w.balance, w.currency, w.symbol) }}
+                          @if (converted()) {
+                            · converti au cours KinPay
+                          }
+                        </span>
                       }
                     </div>
 
@@ -358,7 +447,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                               direction === 'DEPOSIT' ? 'Vous payez' : 'Vous envoyez'
                             }}</span>
                             <strong class="mm__hero-amount tabular">{{
-                              money(request().amount, currency())
+                              money(request().amount, request().localCurrency)
                             }}</strong>
                           </div>
                         </div>
@@ -373,25 +462,40 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                               <dt>Numéro</dt>
                               <dd>
                                 <strong>{{ phone(request().phone) }}</strong>
-                                <span>{{ operatorLabel(request().operator) }}</span>
+                                <span>{{ requestNetwork() }}</span>
                               </dd>
                             </div>
+                            @if (request().country !== homeCountry) {
+                              <div>
+                                <dt>Pays</dt>
+                                <dd>{{ countryName(request().country) }}</dd>
+                              </div>
+                            }
                           }
                           <div>
                             <dt>
                               {{ direction === 'DEPOSIT' ? 'Montant payé' : 'Montant envoyé' }}
                             </dt>
-                            <dd class="tabular">{{ money(request().amount, currency()) }}</dd>
+                            <dd class="tabular">
+                              {{ money(request().amount, request().localCurrency) }}
+                            </dd>
                           </div>
                           <div>
                             <dt>Frais KinPay</dt>
-                            <dd class="tabular">
-                              {{ q.fee === '0' ? 'Aucun frais' : money(q.fee, currency()) }}
-                            </dd>
+                            <dd class="tabular">{{ feeText(q) }}</dd>
                           </div>
+                          @if (
+                            rateText(q.rate, request().localCurrency, request().currency);
+                            as r
+                          ) {
+                            <div>
+                              <dt>Taux KinPay</dt>
+                              <dd class="tabular">{{ r }}</dd>
+                            </div>
+                          }
                           <div class="mm__total">
                             <dt>{{ copy.totalLabel }}</dt>
-                            <dd class="tabular">{{ money(q.accountAmount, currency()) }}</dd>
+                            <dd class="tabular">{{ total(q) }}</dd>
                           </div>
                           @if (request().note) {
                             <div>
@@ -445,7 +549,8 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                             @if (busy()) {
                               <kp-spinner />
                             }
-                            {{ copy.submit }} {{ money(request().amount, currency()) }}
+                            {{ copy.submit }}
+                            {{ money(request().amount, request().localCurrency) }}
                           </button>
                           <button
                             type="button"
@@ -469,7 +574,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       ><kp-spinner
                     /></span>
                     <h2 class="mm__state-title">En attente de confirmation</h2>
-                    <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
+                    <p class="mm__state-amount tabular">{{ paid(op) }}</p>
                     <p class="mm__state-to">{{ means(op) }}</p>
                     <p class="mm__state-text">{{ waitingText(op) }}</p>
                     @if (op.checkoutUrl) {
@@ -502,7 +607,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       /></span>
                       <h2 class="mm__state-title">{{ copy.failure }}</h2>
                     }
-                    <p class="mm__state-amount tabular">{{ money(op.amount, op.currency) }}</p>
+                    <p class="mm__state-amount tabular">{{ paid(op) }}</p>
                     <p class="mm__state-to">{{ means(op) }}</p>
                     @if (op.status === 'FAILED') {
                       <p class="mm__reason" role="status">
@@ -530,6 +635,12 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                           <dt>Frais</dt>
                           <dd class="tabular">{{ money(op.fee, op.currency) }}</dd>
                         </div>
+                        @if (rateText(op.rate, op.localCurrency, op.currency); as r) {
+                          <div>
+                            <dt>Taux KinPay</dt>
+                            <dd class="tabular">{{ r }}</dd>
+                          </div>
+                        }
                         <div>
                           <dt>{{ copy.totalLabel }}</dt>
                           <dd class="tabular">{{ money(op.accountAmount, op.currency) }}</dd>
@@ -552,7 +663,12 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
         <aside class="page-split__side" aria-label="Informations">
           @if (wallet(); as w) {
             <section class="mm__wallet" [class.mm__wallet--usd]="w.currency === 'USD'">
-              <h2 class="mm__wallet-title">Mon solde en {{ hosted() ? 'dollars' : 'francs' }}</h2>
+              <h2 class="mm__wallet-title">
+                Mon solde en
+                {{
+                  w.currency === 'USD' ? 'dollars' : w.currency === 'CDF' ? 'francs' : w.currency
+                }}
+              </h2>
               <p class="mm__wallet-balance tabular">
                 {{ money(w.balance, w.currency, w.symbol) }}
               </p>
@@ -573,8 +689,8 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
               <p class="mm__test">
                 <kp-icon name="alert" [size]="16" />
                 <span
-                  >Recette : opérations réelles, {{ money(max, currency()) }} au plus, numéros de
-                  test seulement.</span
+                  >Recette : opérations réelles, {{ money(max, currency()) }} au plus par
+                  opération.</span
                 >
               </p>
             }
@@ -721,6 +837,9 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
     .mm__side-title {
       margin-bottom: 12px;
     }
+    .mm__country {
+      margin-bottom: 16px;
+    }
     .mm__stepper {
       padding-top: 14px;
       padding-bottom: 14px;
@@ -782,9 +901,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
       border: 1px solid var(--border);
       border-radius: var(--radius-pill);
       cursor: pointer;
-      transition:
-        border-color 0.15s,
-        color 0.15s;
+      transition: 0.15s;
     }
     .mm__preset:hover {
       border-color: var(--primary);
@@ -996,13 +1113,42 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly pinLength = PIN_LENGTH;
   readonly money = spaceMoney;
   readonly operators = PARTNER_OPERATORS;
+  readonly homeCountry = HOME_COUNTRY;
+  readonly unit = unitOf;
 
   readonly availability = signal<MobileMoneyAvailabilityDto | null>(null);
   readonly wallets = signal<WalletDto[]>([]);
   /** Mobile money (CDF), carte bancaire ou crypto (USD, ajout d'argent seulement — D46). */
   readonly method = signal<PartnerMethod>('MOBILE_MONEY');
   readonly hosted = computed(() => this.method() !== 'MOBILE_MONEY');
-  readonly currency = computed(() => (this.hosted() ? HOSTED_CURRENCY : PARTNER_CURRENCY));
+  /** Pays du mobile money (D47) : RD Congo par défaut. */
+  readonly country = signal<string>(HOME_COUNTRY);
+  readonly countries = computed(() => this.availability()?.countries ?? []);
+  readonly countryInfo = computed<MobileMoneyCountryDto | null>(
+    () => this.countries().find((c) => c.code === this.country()) ?? null,
+  );
+  readonly foreign = computed(() => !this.hosted() && this.country() !== HOME_COUNTRY);
+  /** Devise du montant saisi : celle du pays (mobile money) ou le dollar (carte, crypto). */
+  readonly localCurrency = computed(() =>
+    this.hosted() ? HOSTED_CURRENCY : (this.countryInfo()?.currency ?? PARTNER_CURRENCY),
+  );
+  /** Portefeuille crédité ou débité, au choix du client pour le mobile money (D47). */
+  readonly walletChoice = signal<string>(PARTNER_CURRENCY);
+  readonly walletChoices = computed(() => this.availability()?.walletCurrencies ?? []);
+  readonly currency = computed(() => (this.hosted() ? HOSTED_CURRENCY : this.walletChoice()));
+  /** Montant converti au cours KinPay (devise du pays ≠ devise du portefeuille). */
+  readonly converted = computed(() => this.localCurrency() !== this.currency());
+  /** Mobile money d'un autre pays : ses réseaux et sa devise dans la liste des moyens. */
+  readonly methodOverrides = computed<Partial<Record<PartnerMethod, MethodInfo>>>(() => {
+    const c = this.countryInfo();
+    if (!c || c.code === HOME_COUNTRY) return {};
+    return {
+      MOBILE_MONEY: {
+        hint: `${c.name} · ${c.networks.map((n) => n.name).join(', ')}`,
+        unit: c.currency,
+      },
+    };
+  });
   readonly wallet = computed(
     () => this.wallets().find((w) => w.currency === this.currency()) ?? null,
   );
@@ -1011,18 +1157,46 @@ export class SpaceMobileMoneyPage implements OnInit {
     if (this.direction !== 'DEPOSIT' || !a?.enabled) return [];
     return ['MOBILE_MONEY', ...(a.hosted?.methods ?? [])];
   });
-  readonly subtitle = computed(() =>
-    this.direction === 'DEPOSIT' && this.methods().length > 1
-      ? 'Par mobile money (M-Pesa, Orange Money, Airtel Money), carte bancaire ou crypto.'
-      : this.copy.subtitle,
-  );
-  readonly tips = computed(() => (this.hosted() ? HOSTED_TIPS : this.copy.tips));
+  readonly subtitle = computed(() => {
+    const abroad = this.countries().length > 1;
+    if (this.direction === 'WITHDRAWAL') {
+      return abroad
+        ? 'Envoyez de l’argent vers un numéro mobile money, en RD Congo ou dans un autre pays.'
+        : this.copy.subtitle;
+    }
+    if (this.methods().length > 1) {
+      return abroad
+        ? 'Par mobile money (RD Congo et autres pays), carte bancaire ou crypto.'
+        : 'Par mobile money (M-Pesa, Orange Money, Airtel Money), carte bancaire ou crypto.';
+    }
+    return abroad
+      ? 'Depuis un compte mobile money, en RD Congo ou dans un autre pays.'
+      : this.copy.subtitle;
+  });
+  readonly tips = computed(() => {
+    if (this.hosted()) return HOSTED_TIPS;
+    const local = this.localCurrency();
+    let extra: string | null = null;
+    if (this.converted()) {
+      extra = `Le montant en ${unitOf(local)} est converti au cours KinPay vers votre portefeuille en ${unitOf(this.currency())}.`;
+    } else if (this.direction === 'DEPOSIT') {
+      extra =
+        local === PARTNER_CURRENCY
+          ? 'Le mobile money se fait en francs congolais (FC).'
+          : `Le mobile money se fait en ${local}.`;
+    }
+    return extra ? [...this.copy.tips, extra] : this.copy.tips;
+  });
+  /** Plafond de recette, appliqué au montant côté portefeuille (CDF ou USD). */
   readonly testMax = computed(() => {
     const a = this.availability();
-    return this.hosted() ? (a?.hosted?.testMaxAmount ?? null) : (a?.testMaxAmount ?? null);
+    const c = this.currency();
+    if (c === HOSTED_CURRENCY) return a?.hosted?.testMaxAmount ?? null;
+    return c === PARTNER_CURRENCY ? (a?.testMaxAmount ?? null) : null;
   });
   /** Montants rapides de la devise choisie, sans dépasser le plafond de recette. */
   readonly presets = computed(() => {
+    if (this.converted()) return [];
     const max = this.testMax();
     const list = QUICK_AMOUNTS[this.currency()] ?? [];
     return max ? list.filter((p) => Number(p) <= Number(max)) : list;
@@ -1035,7 +1209,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     return this.hosted() ? 'Montant à payer' : 'Numéro et montant';
   });
   readonly chosenHint = computed(() => {
-    const m = METHOD_META[this.method()];
+    const m = this.methodOverrides()[this.method()] ?? METHOD_META[this.method()];
     return `${m.hint} · ${m.unit}`;
   });
   /** Étapes du parcours, en tête de page. */
@@ -1044,7 +1218,12 @@ export class SpaceMobileMoneyPage implements OnInit {
       ? ['method', 'form', 'confirm', 'waiting']
       : ['form', 'confirm', 'waiting'];
     const labels = this.choosing()
-      ? ['Moyen', 'Montant', 'Vérification', 'Paiement']
+      ? [
+          this.countries().length > 1 ? 'Pays et moyen' : 'Moyen',
+          'Montant',
+          'Vérification',
+          'Paiement',
+        ]
       : this.direction === 'DEPOSIT'
         ? ['Montant', 'Vérification', 'Paiement']
         : ['Bénéficiaire', 'Vérification', 'Envoi'];
@@ -1059,13 +1238,27 @@ export class SpaceMobileMoneyPage implements OnInit {
     });
   });
   readonly busy = signal(false);
-  readonly quote = signal<FeeQuoteDto | null>(null);
+  readonly quote = signal<MobileMoneyQuoteDto | null>(null);
   readonly request = signal<{
+    country: string;
     phone: string;
     operator: PartnerOperator;
+    network: string;
+    /** Devise du montant saisi (pays) et devise du portefeuille. */
+    localCurrency: string;
+    currency: string;
     amount: string;
     note: string;
-  }>({ phone: '', operator: 'MPESA', amount: '0', note: '' });
+  }>({
+    country: HOME_COUNTRY,
+    phone: '',
+    operator: 'MPESA',
+    network: '',
+    localCurrency: PARTNER_CURRENCY,
+    currency: PARTNER_CURRENCY,
+    amount: '0',
+    note: '',
+  });
   readonly operation = signal<MobileMoneyOperationDto | null>(null);
   readonly pinError = signal<string | null>(null);
   /** Clé d'opération : une par vérification, pour qu'un double clic ne crée qu'une opération. */
@@ -1073,8 +1266,10 @@ export class SpaceMobileMoneyPage implements OnInit {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   readonly form = this.fb.group({
-    phone: ['', [Validators.required, congoPhone]],
-    operator: ['', Validators.required],
+    phone: ['', [Validators.required, (c: AbstractControl) => this.phoneValidator(c)]],
+    // Opérateur en RD Congo, réseau ailleurs (D47)
+    operator: ['', (c: AbstractControl) => (this.foreign() || c.value ? null : { required: true })],
+    network: ['', (c: AbstractControl) => (!this.foreign() || c.value ? null : { required: true })],
     amount: ['', [(c: AbstractControl) => this.amountValidator(c)]],
     note: [''],
   });
@@ -1101,6 +1296,9 @@ export class SpaceMobileMoneyPage implements OnInit {
       .mobileMoneyAvailability()
       .then((a) => {
         this.availability.set(a);
+        if (!a.walletCurrencies?.includes(this.walletChoice())) {
+          this.walletChoice.set(a.walletCurrencies?.[0] ?? PARTNER_CURRENCY);
+        }
         // Plusieurs moyens : on commence par le choix (sauf retour de la page de paiement)
         if (this.step() === 'form' && this.choosing()) this.step.set('method');
       })
@@ -1108,6 +1306,8 @@ export class SpaceMobileMoneyPage implements OnInit {
         this.availability.set({
           enabled: false,
           currency: 'CDF',
+          countries: [],
+          walletCurrencies: [],
           operators: [],
           testMaxAmount: null,
           hosted: { methods: [], currency: HOSTED_CURRENCY, testMaxAmount: null },
@@ -1129,6 +1329,10 @@ export class SpaceMobileMoneyPage implements OnInit {
     try {
       const op = await this.api.mobileMoneyOperation(id);
       this.method.set(op.method);
+      if (op.method === 'MOBILE_MONEY') {
+        this.country.set(op.country);
+        this.walletChoice.set(op.currency);
+      }
       this.show(op);
       if (op.status === 'PENDING') this.startPolling(op.id);
     } catch {
@@ -1136,8 +1340,29 @@ export class SpaceMobileMoneyPage implements OnInit {
     }
   }
 
+  /** Numéro congolais, ou numéro du pays choisi (indicatif ajouté s'il manque). */
+  private phoneValidator(control: AbstractControl): ValidationErrors | null {
+    if (!this.foreign()) return congoPhone(control);
+    const value = String(control.value ?? '').trim();
+    if (!value) return null;
+    const dial = this.countryInfo()?.dialCode ?? '+';
+    const full = this.fullPhone(value);
+    return /^\+\d{8,15}$/.test(full) && full.startsWith(dial)
+      ? null
+      : { phone: `Numéro invalide : indiquez le numéro sans l’indicatif ${dial}.` };
+  }
+
+  /** Numéro au format international : indicatif du pays ajouté s'il manque. */
+  private fullPhone(value: string): string {
+    if (!this.foreign()) return normalizePhone(value);
+    const compact = value.replace(/[\s.()-]/g, '');
+    if (compact.startsWith('+')) return compact;
+    if (compact.startsWith('00')) return `+${compact.slice(2)}`;
+    return `${this.countryInfo()?.dialCode ?? ''}${compact}`;
+  }
+
   private amountValidator(control: AbstractControl): ValidationErrors | null {
-    // Mobile money en francs entiers ; carte et crypto en dollars, au centime près
+    // Mobile money en unités entières ; carte et crypto en dollars, au centime près
     const problem = amountError(String(control.value ?? ''), this.hosted() ? 2 : 0);
     return problem ? { amount: problem } : null;
   }
@@ -1162,10 +1387,85 @@ export class SpaceMobileMoneyPage implements OnInit {
     this.step.set('form');
   }
 
-  /** « Airtel Money · +243 99 … », « Carte bancaire », « Crypto ». */
+  selected(event: Event): string {
+    return (event.target as HTMLSelectElement).value;
+  }
+
+  /** Changement de pays : numéro, réseau et montant repartent de zéro. */
+  setCountry(code: string): void {
+    if (code === this.country()) return;
+    this.country.set(code);
+    this.quote.set(null);
+    const f = this.form.controls;
+    f.phone.reset('');
+    f.operator.reset('');
+    f.network.reset('');
+    f.amount.reset('');
+    const me = this.store.me();
+    if (code === HOME_COUNTRY && this.direction === 'DEPOSIT' && me) {
+      f.phone.setValue(formatPhone(me.phone));
+      this.detectOperator();
+    }
+    // Portefeuille par défaut : francs en RD Congo, dollars ailleurs (s'il est proposé)
+    const usd = code !== HOME_COUNTRY && this.walletChoices().includes(HOSTED_CURRENCY);
+    this.setWallet(usd ? HOSTED_CURRENCY : PARTNER_CURRENCY);
+  }
+
+  setWallet(code: string): void {
+    this.walletChoice.set(code);
+    this.quote.set(null);
+    this.form.controls.amount.updateValueAndValidity();
+  }
+
+  walletName(code: string): string {
+    return WALLET_NAMES[code] ?? code;
+  }
+
+  countryName(code: string): string {
+    return partnerCountry(code)?.name ?? code;
+  }
+
+  /** Réseau ou opérateur de la demande en cours. */
+  requestNetwork(): string {
+    const r = this.request();
+    if (r.country === HOME_COUNTRY) return this.operatorLabel(r.operator);
+    return partnerCountry(r.country)?.networks.find((n) => n.code === r.network)?.name ?? r.network;
+  }
+
+  /** Crédité ou débité sur le portefeuille. */
+  total(q: MobileMoneyQuoteDto): string {
+    return this.money(q.accountAmount, this.request().currency);
+  }
+
+  /** Frais dans la devise payée (montant converti) ou dans celle du portefeuille. */
+  feeText(q: MobileMoneyQuoteDto): string {
+    const r = this.request();
+    const local = r.localCurrency !== r.currency;
+    const fee = local ? q.localFee : q.fee;
+    if (Number(fee) === 0) return 'Aucun frais';
+    return local ? this.money(fee, r.localCurrency) : this.money(fee, r.currency);
+  }
+
+  /** « 1 $ = 644,44 XOF », « 1 XOF = 4,5 FC » ; rien sans conversion. */
+  rateText(rate: string | undefined, local: string, wallet: string): string | null {
+    const r = Number(rate);
+    if (local === wallet || !r) return null;
+    return r >= 1
+      ? `1 ${unitOf(local)} = ${formatMoney(r, wallet, undefined, 4)}`
+      : `1 ${unitOf(wallet)} = ${formatNumber(1 / r, 2)} ${unitOf(local)}`;
+  }
+
+  /** Montant payé ou envoyé, dans la devise du pays. */
+  paid(op: MobileMoneyOperationDto): string {
+    return this.money(op.localAmount, op.localCurrency);
+  }
+
+  /** « Airtel Money · +243 99 … », « Orange Money (Côte d'Ivoire) · +225… », « Carte bancaire ». */
   means(op: MobileMoneyOperationDto): string {
     if (op.method !== 'MOBILE_MONEY') return PARTNER_METHOD_LABELS[op.method];
-    return `${this.operatorLabel(op.operator ?? '')} · ${op.phone ? formatPhone(op.phone) : ''}`;
+    const network = op.networkName ?? this.operatorLabel(op.operator ?? '');
+    const where = op.country !== HOME_COUNTRY ? ` (${this.countryName(op.country)})` : '';
+    return `${network}${where} · ${op.phone ? formatPhone(op.phone) : ''}`;
   }
 
   waitingText(op: MobileMoneyOperationDto): string {
@@ -1184,6 +1484,7 @@ export class SpaceMobileMoneyPage implements OnInit {
 
   /** Opérateur déduit du préfixe du numéro (le titulaire peut le corriger). */
   detectOperator(): void {
+    if (this.foreign()) return;
     const guess = operatorFromPhone(normalizePhone(this.form.controls.phone.value));
     if (guess && (PARTNER_OPERATORS as readonly string[]).includes(guess)) {
       this.form.controls.operator.setValue(guess);
@@ -1191,22 +1492,34 @@ export class SpaceMobileMoneyPage implements OnInit {
   }
 
   async continue(): Promise<void> {
-    this.form.controls.amount.updateValueAndValidity();
-    const invalid = this.hosted() ? this.form.controls.amount.invalid : this.form.invalid;
-    if (invalid) {
+    const f = this.form.controls;
+    const checked = this.hosted() ? [f.amount] : [f.phone, f.operator, f.network, f.amount];
+    checked.forEach((c) => c.updateValueAndValidity());
+    if (checked.some((c) => c.invalid)) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
     const amount = normalizeAmount(v.amount);
+    const country = this.hosted() ? HOME_COUNTRY : this.country();
     this.busy.set(true);
     try {
       this.quote.set(
-        await this.api.mobileMoneyQuote(this.direction, this.currency(), amount, this.method()),
+        await this.api.mobileMoneyQuote(
+          this.direction,
+          this.currency(),
+          amount,
+          this.method(),
+          country,
+        ),
       );
       this.request.set({
-        phone: normalizePhone(v.phone),
+        country,
+        phone: this.hosted() ? '' : this.fullPhone(v.phone),
         operator: v.operator as PartnerOperator,
+        network: v.network,
+        localCurrency: this.localCurrency(),
+        currency: this.currency(),
         amount,
         note: v.note.trim(),
       });
@@ -1229,11 +1542,13 @@ export class SpaceMobileMoneyPage implements OnInit {
     }
     const r = this.request();
     const base = {
-      currency: 'CDF',
+      country: r.country,
+      currency: r.currency,
       amount: r.amount,
-      operator: r.operator,
       phone: r.phone,
       idempotencyKey: this.operationKey,
+      // Opérateur en RD Congo, réseau SasPay ailleurs (D47)
+      ...(r.country === HOME_COUNTRY ? { operator: r.operator } : { network: r.network }),
     };
     let pin = '';
     if (this.direction === 'WITHDRAWAL') {
@@ -1327,6 +1642,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     if (this.direction === 'WITHDRAWAL') {
       this.form.controls.phone.reset('');
       this.form.controls.operator.reset('');
+      this.form.controls.network.reset('');
     }
     this.step.set(this.choosing() ? 'method' : 'form');
   }

@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { PermissionKey, SettingsResponse } from '../../domain';
+import { partnerCountry } from '../../domain';
+import type { PartnerCountryDto, PermissionKey, SettingsResponse } from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe } from '../../testing/fixtures';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
@@ -44,7 +45,44 @@ function settings(): SettingsResponse {
   };
 }
 
-async function setup(permissions: PermissionKey[] = ['CURRENCIES:VIEW', 'CURRENCIES:EDIT']) {
+/** Pays du mobile money (D47) : RD Congo, Côte d'Ivoire (cours saisi), Bénin (sans cours). */
+function country(code: string, over: Partial<PartnerCountryDto> = {}): PartnerCountryDto {
+  const c = partnerCountry(code)!;
+  return {
+    ...c,
+    networks: [...c.networks],
+    home: code === 'CD',
+    isActive: true,
+    rate: null,
+    fees: { DEPOSIT: null, WITHDRAWAL: null },
+    available: code === 'CD',
+    ...over,
+  };
+}
+
+function countries(): PartnerCountryDto[] {
+  return [
+    country('CD'),
+    country('CI', {
+      rate: { buy: '4.5', sell: '5', updatedAt: '2026-12-12T08:00:00.000Z' },
+      fees: {
+        DEPOSIT: {
+          tiers: [{ from: '0', type: 'PERCENT', value: '2' }],
+          updatedAt: '2026-12-12T08:00:00.000Z',
+          updatedBy: 'Admin',
+        },
+        WITHDRAWAL: null,
+      },
+      available: true,
+    }),
+    country('BJ'),
+  ];
+}
+
+async function setup(
+  permissions: PermissionKey[] = ['CURRENCIES:VIEW', 'CURRENCIES:EDIT'],
+  partnerCountries: PartnerCountryDto[] = [],
+) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
   });
@@ -57,6 +95,7 @@ async function setup(permissions: PermissionKey[] = ['CURRENCIES:VIEW', 'CURRENC
     await fixture.whenStable();
   };
   http.expectOne('/api/admin/settings').flush(settings());
+  http.expectOne('/api/admin/settings/partner-countries').flush(partnerCountries);
   await settle();
   return { el, http, settle };
 }
@@ -173,5 +212,85 @@ describe('CurrenciesPage', () => {
     await settle();
     expect(usd.checked).toBe(true);
     http.verify();
+  });
+
+  it('pays du mobile money (D47) : cours, frais, état ; activation immédiate', async () => {
+    const { el, http, settle } = await setup(
+      ['CURRENCIES:VIEW', 'CURRENCIES:EDIT', 'FEES:VIEW', 'FEES:EDIT'],
+      countries(),
+    );
+    const section = el.querySelector('[aria-labelledby="section-countries"]')!;
+    expect(section.textContent).toContain('3 pays · 2 proposés aux clients');
+    const rows = [...section.querySelectorAll('tbody tr')];
+    const text = (r: Element) => (r.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text(rows[0]!)).toContain('Grille « Mobile money » (CDF)');
+    expect(rows[0]!.querySelector('input[role="switch"]')).toBeNull();
+    expect(text(rows[1]!)).toContain('1 XOF = 4,5 / 5 FC');
+    expect(text(rows[1]!)).toContain('Proposé');
+    expect(text(rows[1]!)).toContain('2 %');
+    expect(text(rows[2]!)).toContain('À saisir');
+    expect(text(rows[2]!)).toContain('Cours à saisir');
+
+    rows[2]!.querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+    await settle();
+    const req = http.expectOne('/api/admin/settings/partner-countries/BJ');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ isActive: false });
+    req.flush(null);
+    await settle();
+    http.expectOne('/api/admin/settings/partner-countries').flush(countries());
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe('Bénin désactivé.');
+  });
+
+  it('pays du mobile money (D47) : cours et frais saisis, vérifiés puis enregistrés', async () => {
+    const { el, http, settle } = await setup(
+      ['CURRENCIES:VIEW', 'CURRENCIES:EDIT', 'FEES:VIEW', 'FEES:EDIT'],
+      countries(),
+    );
+    el.querySelector<HTMLButtonElement>('[aria-label="Cours et frais — Bénin"]')!.click();
+    await settle();
+    const dialog = document.querySelector('kp-partner-country-dialog')!;
+    expect(dialog.textContent).toContain('Cours commun avec : Côte d’Ivoire');
+    const type = (selector: string, value: string) => {
+      const input = dialog.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    const click = (label: string) =>
+      [...dialog.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!.click();
+
+    // Vente inférieure à l'achat : refusé
+    type('#pc-buy', '4,6');
+    type('#pc-sell', '4');
+    await settle();
+    expect(dialog.textContent).toContain('La vente doit être au moins égale à l’achat.');
+    type('#pc-sell', '5,1');
+    // Frais du retrait : 1,5 % dès 0
+    dialog.querySelectorAll<HTMLButtonElement>('.tiers__add')[1]!.click();
+    await settle();
+    type('#pc-tier-WITHDRAWAL-0-value', '1,5');
+    await settle();
+    click('Enregistrer');
+    await settle();
+    expect(dialog.textContent).toContain('Vérifiez les valeurs');
+    click('Enregistrer');
+    await settle();
+    const rate = http.expectOne('/api/admin/settings/partner-currencies/XOF/rate');
+    expect(rate.request.body).toEqual({ buy: '4.6', sell: '5.1' });
+    rate.flush(null);
+    await settle();
+    const fees = http.expectOne('/api/admin/settings/partner-countries/BJ/fees');
+    expect(fees.request.body).toEqual({
+      direction: 'WITHDRAWAL',
+      tiers: [{ from: '0', type: 'PERCENT', value: '1.5' }],
+    });
+    fees.flush({ changed: 1 });
+    await settle();
+    http.expectOne('/api/admin/settings/partner-countries').flush(countries());
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe(
+      'Bénin : modifications enregistrées.',
+    );
   });
 });

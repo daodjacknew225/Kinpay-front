@@ -168,5 +168,82 @@
         </p>
       </section>
     }
+
+    @if (countries().length) {
+      <section class="currencies__section" aria-labelledby="section-countries">
+        <div class="currencies__head">
+          <h2 class="currencies__title" id="section-countries">Pays du mobile money</h2>
+          <span class="currencies__summary" aria-live="polite">{{ countrySummary() }}</span>
+        </div>
+        <div class="table-frame">
+          <table class="table countries">
+            <thead>
+              <tr>
+                <th scope="col">Pays</th>
+                <th scope="col">Cours KinPay</th>
+                <th scope="col">Frais (ajout · envoi)</th>
+                <th scope="col">État</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of countries(); track c.code) {
+                @let state = countryState(c);
+                <tr [class.is-inactive]="!c.isActive">
+                  <td>
+                    <strong>{{ c.name }}</strong>
+                    <small class="countries__meta"
+                      >{{ c.currency }} · {{ c.dialCode }} · {{ networks(c) }}</small
+                    >
+                  </td>
+                  <td class="tabular">{{ countryRate(c) }}</td>
+                  <td>
+                    <small class="countries__meta countries__meta--fees"
+                      >{{ countryFees(c, 'DEPOSIT') }}<br />{{
+                        countryFees(c, 'WITHDRAWAL')
+                      }}</small
+                    >
+                  </td>
+                  <td>
+                    <kp-badge [variant]="state.variant">{{ state.label }}</kp-badge>
+                  </td>
+                  <td class="countries__actions">
+                    @if (!c.home) {
+                      <label class="switch switch--inline" [class.is-locked]="!canEdit()">
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          class="switch__input"
+                          [checked]="c.isActive"
+                          [disabled]="!canEdit() || countryToggling() === c.code"
+                          [attr.aria-label]="'Pays ' + c.name + ' actif'"
+                          (change)="toggleCountry(c, $event)"
+                        />
+                        <span class="switch__track" aria-hidden="true">
+                          <span class="switch__thumb"></span>
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        class="btn btn--secondary btn--sm"
+                        [attr.aria-label]="'Cours et frais — ' + c.name"
+                        (click)="editCountry(c)"
+                      >
+                        Cours &amp; frais
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="currencies__note">
+          Un pays est proposé aux clients s'il est actif et que le cours de sa devise est saisi. La
+          RD Congo est toujours proposée, avec la grille « Mobile money » en francs. Le cours est
+          commun aux pays d'une même devise.
+        </p>
+      </section>
+    }
   }
 </div>

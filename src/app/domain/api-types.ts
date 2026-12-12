@@ -115,3 +115,12 @@ export type SpaceMobileMoneyDepositInput = Schemas['SpaceMobileMoneyDepositInput
 export type SpaceHostedDepositInput = Schemas['SpaceHostedDepositInput'];
 export type SpaceMobileMoneyWithdrawalInput = Schemas['SpaceMobileMoneyWithdrawalInput'];
 export type AdminMobileMoneyInput = Schemas['AdminMobileMoneyInput'];
+
+// Mobile money dans les autres pays SasPay (D47)
+export type MobileMoneyCountryDto = Schemas['MobileMoneyCountry'];
+export type MobileMoneyQuoteDto = Schemas['MobileMoneyQuote'];
+export type PartnerCountryDto = Schemas['PartnerCountry'];
+export type PartnerCountryFeeDto = Schemas['PartnerCountryFee'];
+export type UpdatePartnerCountryInput = Schemas['UpdatePartnerCountryInput'];
+export type PartnerCountryFeesInput = Schemas['PartnerCountryFeesInput'];
+export type PartnerCurrencyRateInput = Schemas['PartnerCurrencyRateInput'];

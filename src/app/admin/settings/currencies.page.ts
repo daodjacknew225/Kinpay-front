@@ -1,8 +1,15 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CURRENCY_KINDS, CURRENCY_KIND_LABELS, CURRENCY_KIND_PLURAL_LABELS } from '../../domain';
-import type { CurrencyDto, CurrencyKind } from '../../domain';
+import {
+  CURRENCY_KINDS,
+  CURRENCY_KIND_LABELS,
+  CURRENCY_KIND_PLURAL_LABELS,
+  FOREIGN_AMOUNT_DECIMALS,
+  formatNumber,
+} from '../../domain';
+import type { CurrencyDto, CurrencyKind, PartnerCountryDto } from '../../domain';
+import type { BadgeVariant } from '../../shared/ui/badge.component';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -17,6 +24,9 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { CurrencyDialog } from './currency.dialog';
 import type { CurrencyDialogData } from './currency.dialog';
 import { LimitsDialog } from './limits.dialog';
+import { PartnerCountryDialog } from './partner-country.dialog';
+import type { PartnerCountryData } from './partner-country.dialog';
+import { describeTiers } from './settings-values';
 import type { LimitsData } from './limits.dialog';
 import { RatesFeesDialog } from './rates-fees.dialog';
 import type { RatesFeesData } from './rates-fees.dialog';
@@ -24,7 +34,8 @@ import type { RatesFeesData } from './rates-fees.dialog';
 /**
  * /admin/parametres — « Devises » : deux sections, Monnaies puis Cryptomonnaies (D31), une carte
  * par devise (D27, D28) avec son logo, l'interrupteur Activer / Désactiver et trois options :
- * Modifier, Taux & Frais, Plafonds KYC.
+ * Modifier, Taux & Frais, Plafonds KYC. Puis les pays du mobile money (D47) : activation, cours
+ * KinPay de leur devise et frais par pays.
  */
 @Component({
   selector: 'kp-currencies-page',
@@ -72,8 +83,87 @@ export class CurrenciesPage {
     }),
   );
 
+  /** Pays du mobile money (D47) ; vide si la liste n'a pas pu être chargée. */
+  readonly countries = signal<PartnerCountryDto[]>([]);
+  readonly countryToggling = signal<string | null>(null);
+  readonly countrySummary = computed(() => {
+    const list = this.countries();
+    const open = list.filter((c) => c.available).length;
+    return `${list.length} pays · ${open === 1 ? '1 proposé' : `${open} proposés`} aux clients`;
+  });
+
   constructor() {
     void this.load();
+    void this.loadCountries();
+  }
+
+  async loadCountries(): Promise<void> {
+    try {
+      this.countries.set(await this.api.partnerCountries());
+    } catch {
+      this.countries.set([]);
+    }
+  }
+
+  countryState(c: PartnerCountryDto): { label: string; variant: BadgeVariant } {
+    if (c.available) return { label: 'Proposé', variant: 'success' };
+    if (!c.isActive) return { label: 'Désactivé', variant: 'neutral' };
+    return { label: 'Cours à saisir', variant: 'warning' };
+  }
+
+  /** « 1 XOF = 4,5 FC » ; achat / vente s'ils diffèrent. */
+  countryRate(c: PartnerCountryDto): string {
+    if (c.home) return 'Devise de référence';
+    if (!c.rate) return 'À saisir';
+    const buy = formatNumber(Number(c.rate.buy), 8);
+    const sell = formatNumber(Number(c.rate.sell), 8);
+    return `1 ${c.currency} = ${buy === sell ? buy : `${buy} / ${sell}`} FC`;
+  }
+
+  countryFees(c: PartnerCountryDto, direction: 'DEPOSIT' | 'WITHDRAWAL'): string {
+    if (c.home) return 'Grille « Mobile money » (CDF)';
+    const tiers = c.fees[direction]?.tiers ?? [];
+    return tiers.length ? describeTiers(tiers, c.currency, FOREIGN_AMOUNT_DECIMALS) : 'Sans frais';
+  }
+
+  networks(c: PartnerCountryDto): string {
+    return c.networks.map((n) => n.name).join(', ');
+  }
+
+  async editCountry(c: PartnerCountryDto): Promise<void> {
+    const ref = this.dialog.open<string, PartnerCountryData>(PartnerCountryDialog as never, {
+      data: {
+        country: c,
+        sameCurrency: this.countries()
+          .filter((x) => x.currency === c.currency && x.code !== c.code)
+          .map((x) => x.name),
+        canEditRate: this.canEdit(),
+        canEditFees: this.canEditFees(),
+      },
+      panelClass: ['kp-dialog-panel', 'kp-dialog-panel--xl'],
+      ariaLabelledBy: 'partner-country-title',
+    });
+    const result = await firstValueFrom(ref.closed);
+    if (!result) return;
+    this.snackbar.success(result);
+    await this.loadCountries();
+  }
+
+  /** Activer / désactiver un pays : effet immédiat pour les clients (pas de confirmation). */
+  async toggleCountry(c: PartnerCountryDto, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const active = input.checked;
+    input.checked = c.isActive;
+    this.countryToggling.set(c.code);
+    try {
+      await this.api.updatePartnerCountry(c.code, { isActive: active });
+      this.snackbar.success(`${c.name} ${active ? 'activé' : 'désactivé'}.`);
+      await this.loadCountries();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.countryToggling.set(null);
+    }
   }
 
   async load(): Promise<void> {

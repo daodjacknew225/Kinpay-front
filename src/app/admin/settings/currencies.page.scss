@@ -366,3 +366,41 @@
     transition: none;
   }
 }
+
+// Pays du mobile money (D47)
+.countries {
+  td {
+    vertical-align: middle;
+  }
+
+  tr.is-inactive td {
+    color: var(--text-muted);
+  }
+
+  &__meta {
+    display: block;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  &__meta--fees {
+    line-height: 1.5;
+  }
+
+  &__actions {
+    white-space: nowrap;
+    text-align: right;
+
+    > * {
+      vertical-align: middle;
+    }
+  }
+}
+
+.switch--inline {
+  display: inline-flex;
+  margin-right: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+}

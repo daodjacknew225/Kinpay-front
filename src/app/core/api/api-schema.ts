@@ -1188,6 +1188,170 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings/partner-countries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pays du mobile money (D47) — RDC d'abord, avec taux, grilles de frais et disponibilité */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Les 18 pays du partenaire */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PartnerCountry'][];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/partner-countries/{code}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Active ou désactive un pays hors RDC pour les clients (D47) */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdatePartnerCountryInput'];
+        };
+      };
+      responses: {
+        /** @description Enregistré (ou inchangé) */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    trace?: never;
+  };
+  '/admin/settings/partner-countries/{code}/fees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Grille de frais d'un pays hors RDC, dépôt ou retrait (nouvelle version, D47) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PartnerCountryFeesInput'];
+        };
+      };
+      responses: {
+        /** @description 1 si la grille a changé, 0 sinon */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ChangedCount'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/partner-currencies/{code}/rate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Nouveau taux « 1 devise d'un pays → CDF » (XOF, XAF, GHS…), ajouté à l'historique (D47)
+     * @description Une devise partagée par plusieurs pays (XOF, XAF) n'a qu'un taux.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PartnerCurrencyRateInput'];
+        };
+      };
+      responses: {
+        /** @description Taux enregistré (ou inchangé) */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/limits': {
     parameters: {
       query?: never;
@@ -3823,6 +3987,9 @@ export interface paths {
           direction: components['schemas']['MobileMoneyDirection'];
           /** @description Moyen de paiement (mobile money par défaut) ; carte et crypto en USD (D46) */
           method?: components['schemas']['PartnerMethod'];
+          /** @description Pays du numéro (D47) ; le montant est dans la devise de ce pays */
+          country?: string;
+          /** @description Portefeuille crédité ou débité */
           currency: components['schemas']['CurrencyCode'];
           amount: components['schemas']['Decimal'];
         };
@@ -3832,13 +3999,13 @@ export interface paths {
       };
       requestBody?: never;
       responses: {
-        /** @description Frais et montant crédité ou débité */
+        /** @description Frais, conversion et montant crédité ou débité */
         200: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['FeeQuote'];
+            'application/json': components['schemas']['MobileMoneyQuote'];
           };
         };
         400: components['responses']['ValidationError'];
@@ -5449,6 +5616,56 @@ export interface components {
       /** @description Dépôt — montant crédité (montant − frais) ; retrait — montant débité (montant + frais) */
       accountAmount: components['schemas']['Decimal'];
     };
+    MobileMoneyQuote: components['schemas']['FeeQuote'] & {
+      /** @description Devise du portefeuille (frais et montant du compte) */
+      currency: components['schemas']['CurrencyCode'];
+      localCurrency: string;
+      /** @description Frais dans la devise du pays */
+      localFee: components['schemas']['Decimal'];
+      rate: components['schemas']['Decimal'];
+    };
+    PartnerCountryFee: {
+      tiers: components['schemas']['FeeTier'][];
+      /** Format: date-time */
+      updatedAt: string;
+      updatedBy: string | null;
+    };
+    /** @description Pays du partenaire, avec le taux de sa devise et ses grilles de frais (D47) */
+    PartnerCountry: {
+      code: string;
+      name: string;
+      currency: string;
+      dialCode: string;
+      networks: components['schemas']['PartnerNetwork'][];
+      /** @description RDC — toujours active, frais de la grille « Mobile money », pas de taux */
+      home: boolean;
+      isActive: boolean;
+      /** @description Taux « 1 devise du pays → CDF » (null — pas encore saisi) */
+      rate: {
+        buy: components['schemas']['Decimal'];
+        sell: components['schemas']['Decimal'];
+        /** Format: date-time */
+        updatedAt: string;
+      } | null;
+      fees: {
+        DEPOSIT: components['schemas']['PartnerCountryFee'] | null;
+        WITHDRAWAL: components['schemas']['PartnerCountryFee'] | null;
+      };
+      /** @description Proposé aux clients (actif et taux saisi) */
+      available: boolean;
+    };
+    UpdatePartnerCountryInput: {
+      isActive: boolean;
+    };
+    PartnerCountryFeesInput: {
+      direction: components['schemas']['MobileMoneyDirection'];
+      /** @description Montants dans la devise du pays (entiers) ; liste vide = aucun frais */
+      tiers: components['schemas']['FeeTier'][];
+    };
+    PartnerCurrencyRateInput: {
+      buy: components['schemas']['Decimal'];
+      sell: components['schemas']['Decimal'];
+    };
     AdjustmentInput: {
       /** Format: uuid */
       accountId: string;
@@ -5579,9 +5796,29 @@ export interface components {
     MobileMoneyStatus: 'PENDING' | 'SUCCESS' | 'FAILED';
     /** @enum {string} */
     PartnerOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY';
+    PartnerNetwork: {
+      /** @description Code exact du réseau chez le partenaire (ex. orange_ci) */
+      code: string;
+      name: string;
+    };
+    /** @description Pays proposé pour le mobile money (D47) */
+    MobileMoneyCountry: {
+      /** @example CI */
+      code: string;
+      name: string;
+      /** @description Devise du pays ; le montant payé ou envoyé est dans cette devise */
+      currency: string;
+      /** @example +225 */
+      dialCode: string;
+      networks: components['schemas']['PartnerNetwork'][];
+    };
     MobileMoneyAvailability: {
       enabled: boolean;
       currency: components['schemas']['CurrencyCode'];
+      /** @description Pays ouverts (RDC en premier, puis ceux qui sont actifs et dont la devise a un taux) */
+      countries: components['schemas']['MobileMoneyCountry'][];
+      /** @description Portefeuilles que le client peut créditer ou débiter (monnaies actives) */
+      walletCurrencies: components['schemas']['CurrencyCode'][];
       operators: components['schemas']['PartnerOperator'][];
       testMaxAmount: components['schemas']['NullableDecimal'];
       /** @description Dépôts par carte bancaire et en crypto, en USD (D46) ; liste vide = fermés */
@@ -5598,10 +5835,19 @@ export interface components {
       idempotencyKey: components['schemas']['IdempotencyKey'];
     };
     SpaceMobileMoneyDepositInput: {
+      /**
+       * @description Pays du numéro (D47)
+       * @default CD
+       */
+      country: string;
+      /** @description Réseau du partenaire (obligatoire hors RDC ; en RDC, l'opérateur suffit) */
+      network?: string;
+      operator?: components['schemas']['PartnerOperator'];
+      /** @description Portefeuille crédité ou débité */
       currency: components['schemas']['CurrencyCode'];
+      /** @description Montant dans la devise du pays (RDC — CDF ; ailleurs, montant entier) */
       amount: components['schemas']['Decimal'];
-      operator: components['schemas']['PartnerOperator'];
-      /** @description Numéro mobile money (E.164 ou format local) */
+      /** @description Numéro mobile money. RDC — E.164 ou format local ; autre pays — format international avec l'indicatif du pays (+225…) */
       phone: string;
       idempotencyKey: components['schemas']['IdempotencyKey'];
     };
@@ -5631,11 +5877,23 @@ export interface components {
       /** @description Dépôt — montant crédité ; retrait — montant débité */
       accountAmount: components['schemas']['Decimal'];
       /**
-       * @description Mobile money seulement
+       * @description Mobile money en RDC seulement
        * @enum {string|null}
        */
       operator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY' | null;
       phone: string | null;
+      /** @description Pays du numéro (D47) ; carte et crypto — CD */
+      country: string;
+      /** @description Réseau du partenaire (null — carte, crypto) */
+      network: string | null;
+      networkName: string | null;
+      /** @description Devise du pays (D47). `currency`, `amount`, `fee`, `accountAmount` restent dans la devise du portefeuille. */
+      localCurrency: string;
+      /** @description Montant payé (dépôt) ou reçu par le bénéficiaire (retrait), devise du pays */
+      localAmount: components['schemas']['Decimal'];
+      localFee: components['schemas']['Decimal'];
+      /** @description 1 unité de la devise du pays = `rate` unités de la devise du portefeuille */
+      rate: components['schemas']['Decimal'];
       /** @description Page de paiement à ouvrir (carte, crypto, ou opérateur qui ne pousse pas la demande) */
       checkoutUrl: string | null;
       failureReason: string | null;

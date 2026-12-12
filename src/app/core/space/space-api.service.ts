@@ -2,9 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   ChangePinInput,
-  FeeQuoteDto,
   MobileMoneyAvailabilityDto,
   MobileMoneyOperationDto,
+  MobileMoneyQuoteDto,
   PartnerMethod,
   SavedRecipientDto,
   SavedRecipientInput,
@@ -111,13 +111,18 @@ export class SpaceApiService {
     currency: string,
     amount: string,
     method: PartnerMethod = 'MOBILE_MONEY',
-  ): Promise<FeeQuoteDto> {
+    country = 'CD',
+  ): Promise<MobileMoneyQuoteDto> {
+    // Montant dans la devise du pays (D47), frais et total dans celle du portefeuille
     const params = new HttpParams()
       .set('direction', direction)
       .set('method', method)
+      .set('country', country)
       .set('currency', currency)
       .set('amount', amount);
-    return firstValueFrom(this.http.get<FeeQuoteDto>('/api/me/mobile-money/quote', { params }));
+    return firstValueFrom(
+      this.http.get<MobileMoneyQuoteDto>('/api/me/mobile-money/quote', { params }),
+    );
   }
 
   mobileMoneyDeposit(input: SpaceMobileMoneyDepositInput): Promise<MobileMoneyOperationDto> {

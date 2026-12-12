@@ -50,6 +50,10 @@ import type {
   UpdateAdminInput,
   UpdateCurrencyInput,
   UpdateFeesInput,
+  PartnerCountryDto,
+  PartnerCountryFeesInput,
+  PartnerCurrencyRateInput,
+  UpdatePartnerCountryInput,
   UpdateLimitsInput,
   AccountWalletsDto,
   AdjustmentInput,
@@ -316,6 +320,40 @@ export class AdminApi {
 
   updateLimits(input: UpdateLimitsInput) {
     return firstValueFrom(this.http.put<{ changed: number }>('/api/admin/settings/limits', input));
+  }
+
+  // ── Pays du mobile money (D47) ──
+  partnerCountries() {
+    return firstValueFrom(
+      this.http.get<PartnerCountryDto[]>('/api/admin/settings/partner-countries'),
+    );
+  }
+
+  updatePartnerCountry(code: string, input: UpdatePartnerCountryInput) {
+    return firstValueFrom(
+      this.http.patch<void>(
+        `/api/admin/settings/partner-countries/${encodeURIComponent(code)}`,
+        input,
+      ),
+    );
+  }
+
+  updatePartnerCountryFees(code: string, input: PartnerCountryFeesInput) {
+    return firstValueFrom(
+      this.http.put<{ changed: number }>(
+        `/api/admin/settings/partner-countries/${encodeURIComponent(code)}/fees`,
+        input,
+      ),
+    );
+  }
+
+  setPartnerCurrencyRate(code: string, input: PartnerCurrencyRateInput) {
+    return firstValueFrom(
+      this.http.post<void>(
+        `/api/admin/settings/partner-currencies/${encodeURIComponent(code)}/rate`,
+        input,
+      ),
+    );
   }
 
   setModuleEnabled(key: string, enabled: boolean) {
