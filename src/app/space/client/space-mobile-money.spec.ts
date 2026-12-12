@@ -105,7 +105,7 @@ async function setup(
     currency: 'CDF',
     // Pays ouverts (D47) : RD Congo, plus la Côte d'Ivoire si demandé
     countries: [HOME, ...(opts.abroad ? [IVORY_COAST] : [])],
-    walletCurrencies: ['CDF', 'USD'],
+    walletCurrencies: ['CDF', 'EUR', 'USD'],
     operators: [],
     testMaxAmount: enabled ? '5000' : null,
     hosted: {
@@ -410,7 +410,15 @@ describe('Mobile money par SasPay (D45)', () => {
     ).toEqual(['moov_ci', 'orange_ci', 'wave_ci']);
     expect(pressed(el)).toEqual([]);
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('');
-    expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
+    expect(
+      el.querySelector('[data-wallet][aria-pressed="true"]')?.getAttribute('data-wallet'),
+    ).toBe('USD');
+    // Tous les portefeuilles, avec leur solde ; l'euro sera ouvert au premier ajout
+    expect([...el.querySelectorAll('[data-wallet]')].map((w) => norm(w.textContent))).toEqual([
+      'FCFranc congolaisSolde : 19 800 FC',
+      '€EuroNouveau portefeuille',
+      '$Dollar américainSolde : 0 $',
+    ]);
     expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant (XOF)');
     expect(el.querySelectorAll('.mm__preset')).toHaveLength(0);
 
@@ -531,6 +539,12 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(
       [...el.querySelectorAll('[data-network]')].map((b) => b.getAttribute('data-network')),
     ).toEqual(['moov_ci', 'mtn_ci', 'orange_ci', 'wave_ci']);
-    expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
+    // Envoi : seulement les portefeuilles que le client possède
+    expect(
+      [...el.querySelectorAll('[data-wallet]')].map((w) => w.getAttribute('data-wallet')),
+    ).toEqual(['CDF', 'USD']);
+    expect(
+      el.querySelector('[data-wallet][aria-pressed="true"]')?.getAttribute('data-wallet'),
+    ).toBe('USD');
   });
 });

@@ -52,6 +52,8 @@ import { ProgressTrackComponent } from '../../shared/ui/progress-track.component
 import type { ProgressState, ProgressStep } from '../../shared/ui/progress-track.component';
 import type { MethodInfo } from './payment-method.ui';
 import { NetworkPickerComponent } from './network.ui';
+import { WalletPickerComponent } from './wallet.ui';
+import type { WalletChoice } from './wallet.ui';
 import type { NetworkChoice } from './network.ui';
 import {
   CountryBadgeComponent,
@@ -99,9 +101,13 @@ function localPhone(e164: string): string {
 }
 
 const WALLET_NAMES: Record<string, string> = {
-  CDF: 'Francs congolais (FC)',
-  USD: 'Dollars américains ($)',
+  CDF: 'Franc congolais',
+  USD: 'Dollar américain',
+  EUR: 'Euro',
 };
+
+/** Symbole d'une devise dont le client n'a pas encore de portefeuille. */
+const WALLET_SYMBOLS: Record<string, string> = { CDF: 'FC', USD: '$', EUR: '€' };
 
 /** Montants proposés en un clic, par devise (bornés par le plafond de recette). */
 const QUICK_AMOUNTS: Record<string, string[]> = {
@@ -174,6 +180,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
     CountryBadgeComponent,
     CountrySelectComponent,
     NetworkPickerComponent,
+    WalletPickerComponent,
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
@@ -297,24 +304,19 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     novalidate
                   >
                     @if (!hosted()) {
-                      @if (walletChoices().length > 1) {
-                        <div class="field">
-                          <label for="mm-wallet" class="field__label">{{
+                      @if (walletOptions().length > 0) {
+                        <div class="field mm__wide">
+                          <span class="field__label" id="mm-wallet-label">{{
                             direction === 'DEPOSIT'
                               ? 'Portefeuille à créditer'
                               : 'Portefeuille à débiter'
-                          }}</label>
-                          <select
-                            id="mm-wallet"
-                            class="select"
-                            (change)="setWallet(selected($event))"
-                          >
-                            @for (c of walletChoices(); track c) {
-                              <option [value]="c" [selected]="c === currency()">
-                                {{ walletName(c) }}
-                              </option>
-                            }
-                          </select>
+                          }}</span>
+                          <kp-wallet-picker
+                            [options]="walletOptions()"
+                            [selected]="currency()"
+                            labelledBy="mm-wallet-label"
+                            (selectedChange)="setWallet($event)"
+                          />
                         </div>
                       }
                       <div class="field">
@@ -1190,7 +1192,30 @@ export class SpaceMobileMoneyPage implements OnInit {
   );
   /** Portefeuille crédité ou débité, au choix du client pour le mobile money (D47). */
   readonly walletChoice = signal<string>(PARTNER_CURRENCY);
-  readonly walletChoices = computed(() => this.availability()?.walletCurrencies ?? []);
+  /**
+   * Portefeuilles proposés : toutes les monnaies convertibles pour un ajout (le portefeuille est
+   * ouvert au besoin) ; pour un envoi, ceux que le client possède déjà.
+   */
+  readonly walletChoices = computed(() => {
+    const all = (this.availability()?.walletCurrencies ?? []).filter((c) => {
+      const w = this.wallets().find((x) => x.currency === c);
+      return !w || w.currencyActive;
+    });
+    if (this.direction === 'DEPOSIT') return all;
+    const held = all.filter((c) => this.wallets().some((w) => w.currency === c));
+    return held.length ? held : all;
+  });
+  readonly walletOptions = computed<WalletChoice[]>(() =>
+    this.walletChoices().map((code) => {
+      const w = this.wallets().find((x) => x.currency === code);
+      return {
+        code,
+        name: this.walletName(code),
+        symbol: w?.symbol ?? WALLET_SYMBOLS[code] ?? code,
+        balance: w ? this.money(w.balance, w.currency, w.symbol) : null,
+      };
+    }),
+  );
   readonly currency = computed(() => (this.hosted() ? HOSTED_CURRENCY : this.walletChoice()));
   /** Montant converti au cours KinPay (devise du pays ≠ devise du portefeuille). */
   readonly converted = computed(() => this.localCurrency() !== this.currency());
@@ -1453,10 +1478,6 @@ export class SpaceMobileMoneyPage implements OnInit {
   chooseMethod(m: PartnerMethod): void {
     this.setMethod(m);
     this.step.set('form');
-  }
-
-  selected(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
   }
 
   /** Réseaux du pays choisi, ou opérateurs de RD Congo. */
