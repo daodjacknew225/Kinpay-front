@@ -1188,6 +1188,110 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings/rate-automation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cours automatiques (D48) — marché ± marge, dernière mise à jour */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Réglages et état */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['RateAutomation'];
+          };
+        };
+      };
+    };
+    /** Active ou désactive les cours automatiques, change la marge ; activés, mise à jour immédiate */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['RateAutomationInput'];
+        };
+      };
+      responses: {
+        /** @description Réglages enregistrés et état */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['RateAutomation'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/settings/rate-automation/run': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Met à jour les cours depuis le marché maintenant (D48) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Cours mis à jour */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['RateAutomation'];
+          };
+        };
+        /** @description Fournisseur de taux injoignable (MARKET_RATE_UNAVAILABLE) */
+        502: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/partner-countries': {
     parameters: {
       query?: never;
@@ -5623,6 +5727,30 @@ export interface components {
       /** @description Frais dans la devise du pays */
       localFee: components['schemas']['Decimal'];
       rate: components['schemas']['Decimal'];
+    };
+    /** @description Cours automatiques (D48) — chaque jour, cours du marché moins la marge à l'achat, plus la marge à la vente */
+    RateAutomation: {
+      enabled: boolean;
+      /**
+       * @description Marge en %
+       * @example 2
+       */
+      margin: string;
+      /** @description Devises mises à jour (dollar et devises des pays du mobile money) */
+      currencies: string[];
+      /** Format: date-time */
+      lastRunAt: string | null;
+      lastError: string | null;
+      /** @description Activés mais sans mise à jour réussie depuis plus de 3 jours */
+      stale: boolean;
+    };
+    RateAutomationInput: {
+      enabled: boolean;
+      /**
+       * @description Entre 0 et 20 %, 2 décimales au plus
+       * @example 2
+       */
+      margin: string;
     };
     PartnerCountryFee: {
       tiers: components['schemas']['FeeTier'][];

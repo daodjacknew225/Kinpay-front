@@ -54,6 +54,8 @@ import type {
   PartnerCountryFeesInput,
   PartnerCurrencyRateInput,
   UpdatePartnerCountryInput,
+  RateAutomationDto,
+  RateAutomationInput,
   UpdateLimitsInput,
   AccountWalletsDto,
   AdjustmentInput,
@@ -320,6 +322,23 @@ export class AdminApi {
 
   updateLimits(input: UpdateLimitsInput) {
     return firstValueFrom(this.http.put<{ changed: number }>('/api/admin/settings/limits', input));
+  }
+
+  // ── Cours automatiques (D48) ──
+  rateAutomation() {
+    return firstValueFrom(this.http.get<RateAutomationDto>('/api/admin/settings/rate-automation'));
+  }
+
+  updateRateAutomation(input: RateAutomationInput) {
+    return firstValueFrom(
+      this.http.put<RateAutomationDto>('/api/admin/settings/rate-automation', input),
+    );
+  }
+
+  runRateAutomation() {
+    return firstValueFrom(
+      this.http.post<RateAutomationDto>('/api/admin/settings/rate-automation/run', {}),
+    );
   }
 
   // ── Pays du mobile money (D47) ──

@@ -3,7 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { partnerCountry } from '../../domain';
-import type { PartnerCountryDto, PermissionKey, SettingsResponse } from '../../domain';
+import type {
+  PartnerCountryDto,
+  PermissionKey,
+  RateAutomationDto,
+  SettingsResponse,
+} from '../../domain';
 import { AuthStore } from '../../core/auth/auth.store';
 import { makeMe } from '../../testing/fixtures';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
@@ -79,9 +84,23 @@ function countries(): PartnerCountryDto[] {
   ];
 }
 
+/** Cours automatiques (D48) : désactivés par défaut dans ces tests. */
+function automation(over: Partial<RateAutomationDto> = {}): RateAutomationDto {
+  return {
+    enabled: false,
+    margin: '2',
+    currencies: ['USD', 'XOF'],
+    lastRunAt: null,
+    lastError: null,
+    stale: false,
+    ...over,
+  };
+}
+
 async function setup(
   permissions: PermissionKey[] = ['CURRENCIES:VIEW', 'CURRENCIES:EDIT'],
   partnerCountries: PartnerCountryDto[] = [],
+  auto: RateAutomationDto = automation(),
 ) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -96,6 +115,7 @@ async function setup(
   };
   http.expectOne('/api/admin/settings').flush(settings());
   http.expectOne('/api/admin/settings/partner-countries').flush(partnerCountries);
+  http.expectOne('/api/admin/settings/rate-automation').flush(auto);
   await settle();
   return { el, http, settle };
 }
@@ -292,5 +312,66 @@ describe('CurrenciesPage', () => {
     expect(TestBed.inject(SnackbarService).current()?.text).toBe(
       'Bénin : modifications enregistrées.',
     );
+  });
+
+  it('cours automatiques (D48) : état, mise à jour immédiate, nouvelle marge', async () => {
+    const { el, http, settle } = await setup(
+      ['CURRENCIES:VIEW', 'CURRENCIES:EDIT'],
+      [],
+      automation({ enabled: true, lastRunAt: '2026-12-12T06:00:00.000Z' }),
+    );
+    const panel = el.querySelector('.auto')!;
+    const text = () => (panel.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text()).toContain('Activés');
+    expect(text()).toContain('cours du marché − 2 % à l’achat, + 2 % à la vente');
+    expect(text()).toContain('USD, XOF');
+    const button = (label: string) =>
+      [...panel.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+
+    button('Mettre à jour maintenant').click();
+    await settle();
+    http
+      .expectOne((r) => r.url === '/api/admin/settings/rate-automation/run' && r.method === 'POST')
+      .flush(automation({ enabled: true, lastError: 'Cours absent chez le fournisseur : MWK.' }));
+    await settle();
+    http.expectOne('/api/admin/settings/partner-countries').flush([]);
+    await settle();
+    expect(text()).toContain('Cours absent chez le fournisseur : MWK.');
+
+    button('Modifier').click();
+    await settle();
+    const margin = panel.querySelector<HTMLInputElement>('#auto-margin')!;
+    expect(margin.value).toBe('2');
+    margin.value = '30';
+    margin.dispatchEvent(new Event('input'));
+    await settle();
+    expect(text()).toContain('20 % au plus.');
+    margin.value = '1,5';
+    margin.dispatchEvent(new Event('input'));
+    await settle();
+    button('Enregistrer').click();
+    await settle();
+    const req = http.expectOne(
+      (r) => r.url === '/api/admin/settings/rate-automation' && r.method === 'PUT',
+    );
+    expect(req.request.body).toEqual({ enabled: true, margin: '1.5' });
+    req.flush(automation({ enabled: true, margin: '1.5' }));
+    await settle();
+    http.expectOne('/api/admin/settings/partner-countries').flush([]);
+    await settle();
+    expect(text()).toContain('− 1,5 % à l’achat');
+  });
+
+  it('cours automatiques (D48) : le cours d’un pays se lit, il ne se saisit pas', async () => {
+    const { el, settle } = await setup(
+      ['CURRENCIES:VIEW', 'CURRENCIES:EDIT', 'FEES:VIEW', 'FEES:EDIT'],
+      countries(),
+      automation({ enabled: true }),
+    );
+    el.querySelector<HTMLButtonElement>('[aria-label="Cours et frais — Bénin"]')!.click();
+    await settle();
+    const dialog = document.querySelector('kp-partner-country-dialog')!;
+    expect(dialog.querySelector<HTMLInputElement>('#pc-buy')!.disabled).toBe(true);
+    expect(dialog.textContent).toContain('cours du marché ± 2 %');
   });
 });

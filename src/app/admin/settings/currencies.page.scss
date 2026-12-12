@@ -404,3 +404,42 @@
   border: 0;
   background: none;
 }
+
+// Cours automatiques (D48)
+.auto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &__head,
+  &__actions,
+  &__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  &__head {
+    justify-content: space-between;
+  }
+
+  &__form {
+    align-items: flex-end;
+  }
+
+  &__title,
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__check {
+    font-size: 14px;
+    min-height: 44px;
+  }
+
+  &__margin {
+    width: 110px;
+  }
+}

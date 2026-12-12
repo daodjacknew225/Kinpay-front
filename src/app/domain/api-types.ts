@@ -124,3 +124,7 @@ export type PartnerCountryFeeDto = Schemas['PartnerCountryFee'];
 export type UpdatePartnerCountryInput = Schemas['UpdatePartnerCountryInput'];
 export type PartnerCountryFeesInput = Schemas['PartnerCountryFeesInput'];
 export type PartnerCurrencyRateInput = Schemas['PartnerCurrencyRateInput'];
+
+// Cours automatiques (D48)
+export type RateAutomationDto = Schemas['RateAutomation'];
+export type RateAutomationInput = Schemas['RateAutomationInput'];

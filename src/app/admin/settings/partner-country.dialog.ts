@@ -43,6 +43,8 @@ export interface PartnerCountryData {
   sameCurrency: string[];
   /** « Devises et taux : modifier ». */
   canEditRate: boolean;
+  /** Marge des cours automatiques (D48) ; null : cours saisis à la main. */
+  autoMargin: string | null;
   /** « Frais et limites : modifier ». */
   canEditFees: boolean;
 }
@@ -84,7 +86,7 @@ export interface PartnerCountryData {
                     autocomplete="off"
                     [id]="'pc-' + k.key"
                     [value]="k.key === 'buy' ? buy() : sell()"
-                    [disabled]="!data.canEditRate"
+                    [disabled]="!rateEditable"
                     [attr.aria-invalid]="errors()['pc-' + k.key] ? true : null"
                     (input)="setRate(k.key, $any($event.target).value)"
                   />
@@ -96,6 +98,12 @@ export interface PartnerCountryData {
               </div>
             }
           </div>
+          @if (data.autoMargin !== null) {
+            <p class="alert alert--info">
+              Cours automatique : chaque jour, cours du marché ± {{ data.autoMargin }} %. Pour le
+              saisir à la main, désactivez les cours automatiques.
+            </p>
+          }
           <p class="field__hint">
             @if (country.rate; as r) {
               Cours enregistré le {{ date(r.updatedAt) }}.
@@ -275,7 +283,9 @@ export class PartnerCountryDialog {
 
   readonly country = this.data.country;
   readonly reference = DEFAULT_CURRENCY;
-  readonly editable = this.data.canEditRate || this.data.canEditFees;
+  /** Cours automatiques : le cours se lit, il ne se saisit pas. */
+  readonly rateEditable = this.data.canEditRate && this.data.autoMargin === null;
+  readonly editable = this.rateEditable || this.data.canEditFees;
   readonly maxTiers = MAX_FEE_TIERS;
   readonly directions = DIRECTIONS;
   readonly rateKinds = [

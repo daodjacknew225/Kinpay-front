@@ -71,6 +71,8 @@ export interface RatesFeesData {
   canEditRate: boolean;
   /** « Frais et limites : modifier ». */
   canEditFees: boolean;
+  /** Marge des cours automatiques (D48), s'ils sont activés. */
+  autoMargin?: string | null;
 }
 
 /**
@@ -109,6 +111,12 @@ export interface RatesFeesData {
               exprimés en {{ currency.code }}.
             </p>
           } @else {
+            @if (data.autoMargin) {
+              <p class="alert alert--info">
+                Cours automatique : chaque jour, cours du marché ± {{ data.autoMargin }} %. Un taux
+                enregistré ici sera remplacé à la prochaine mise à jour.
+              </p>
+            }
             <div class="market" aria-live="polite">
               <div class="market__main">
                 <span class="market__label">Taux du marché</span>

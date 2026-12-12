@@ -17,6 +17,97 @@
   @if (loading() && currencies().length === 0) {
     <p class="loading loading--block"><kp-spinner [size]="24" /> Chargement des devises…</p>
   } @else {
+    @if (automation(); as a) {
+      <section class="card auto" aria-labelledby="auto-title">
+        <div class="auto__head">
+          <div>
+            <h2 class="currencies__title auto__title" id="auto-title">
+              Cours automatiques
+              <kp-badge [variant]="a.enabled ? 'success' : 'neutral'">{{
+                a.enabled ? 'Activés' : 'Désactivés'
+              }}</kp-badge>
+            </h2>
+            <p class="currencies__summary">{{ autoSummary(a) }}</p>
+            <p class="currencies__note">
+              {{ lastRun(a) }} · {{ a.currencies.join(', ') }} · source ExchangeRate-API
+            </p>
+          </div>
+          @if (canEdit() && !autoEditing()) {
+            <div class="auto__actions">
+              @if (a.enabled) {
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  [disabled]="autoBusy()"
+                  (click)="runAutomation()"
+                >
+                  @if (autoBusy()) {
+                    <kp-spinner [size]="14" />
+                  }
+                  Mettre à jour maintenant
+                </button>
+              }
+              <button type="button" class="btn btn--secondary btn--sm" (click)="editAutomation()">
+                Modifier
+              </button>
+            </div>
+          }
+        </div>
+        @if (a.lastError || (a.stale && a.lastRunAt)) {
+          <p class="alert alert--error" role="status">
+            {{ a.lastError }}
+            @if (a.stale && a.lastRunAt) {
+              Aucune mise à jour réussie depuis plus de 3 jours : les derniers cours restent en
+              vigueur.
+            }
+          </p>
+        }
+        @if (autoEditing()) {
+          <div class="auto__form">
+            <label class="auto__check">
+              <input
+                type="checkbox"
+                [checked]="autoEnabledDraft()"
+                (change)="autoEnabledDraft.set($any($event.target).checked)"
+              />
+              Mettre à jour les cours chaque jour
+            </label>
+            <div class="field">
+              <label for="auto-margin" class="field__label">Marge (%)</label>
+              <input
+                id="auto-margin"
+                class="input auto__margin"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="autoMarginDraft()"
+                [attr.aria-invalid]="autoMarginError() ? true : null"
+                (input)="autoMarginDraft.set($any($event.target).value)"
+              />
+              @if (autoMarginError(); as e) {
+                <span class="field__error">{{ e }}</span>
+              }
+            </div>
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="autoBusy() || !!autoMarginError()"
+              (click)="saveAutomation()"
+            >
+              Enregistrer
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              [disabled]="autoBusy()"
+              (click)="autoEditing.set(false)"
+            >
+              Annuler
+            </button>
+          </div>
+        }
+      </section>
+    }
+
     @for (section of sections(); track section.kind) {
       <section class="currencies__section" [attr.aria-labelledby]="'section-' + section.kind">
         <div class="currencies__head">

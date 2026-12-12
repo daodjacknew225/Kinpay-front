@@ -6,9 +6,10 @@ import {
   CURRENCY_KIND_LABELS,
   CURRENCY_KIND_PLURAL_LABELS,
   FOREIGN_AMOUNT_DECIMALS,
+  formatDateTime,
   formatNumber,
 } from '../../domain';
-import type { CurrencyDto, CurrencyKind, PartnerCountryDto } from '../../domain';
+import type { CurrencyDto, CurrencyKind, PartnerCountryDto, RateAutomationDto } from '../../domain';
 import type { BadgeVariant } from '../../shared/ui/badge.component';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
@@ -26,7 +27,10 @@ import type { CurrencyDialogData } from './currency.dialog';
 import { LimitsDialog } from './limits.dialog';
 import { PartnerCountryDialog } from './partner-country.dialog';
 import type { PartnerCountryData } from './partner-country.dialog';
-import { describeTiers } from './settings-values';
+import { decimalError, describeTiers, fromInput, toInput } from './settings-values';
+
+/** Marge des cours automatiques : 20 % au plus (D48). */
+const MAX_MARGIN = 20;
 import type { LimitsData } from './limits.dialog';
 import { RatesFeesDialog } from './rates-fees.dialog';
 import type { RatesFeesData } from './rates-fees.dialog';
@@ -35,7 +39,7 @@ import type { RatesFeesData } from './rates-fees.dialog';
  * /admin/parametres — « Devises » : deux sections, Monnaies puis Cryptomonnaies (D31), une carte
  * par devise (D27, D28) avec son logo, l'interrupteur Activer / Désactiver et trois options :
  * Modifier, Taux & Frais, Plafonds KYC. Puis les pays du mobile money (D47) : activation, cours
- * KinPay de leur devise et frais par pays.
+ * KinPay de leur devise et frais par pays. En tête, les cours automatiques (D48) : marché ± marge.
  */
 @Component({
   selector: 'kp-currencies-page',
@@ -92,9 +96,95 @@ export class CurrenciesPage {
     return `${list.length} pays · ${open === 1 ? '1 proposé' : `${open} proposés`} aux clients`;
   });
 
+  /** Cours automatiques (D48) ; null tant qu'ils ne sont pas chargés. */
+  readonly automation = signal<RateAutomationDto | null>(null);
+  readonly autoEditing = signal(false);
+  readonly autoBusy = signal(false);
+  readonly autoEnabledDraft = signal(true);
+  readonly autoMarginDraft = signal('');
+  readonly autoMarginError = computed(() => {
+    const e = decimalError(this.autoMarginDraft(), 'percent', true);
+    if (e) return e;
+    return Number(fromInput(this.autoMarginDraft())) > MAX_MARGIN
+      ? `${MAX_MARGIN} % au plus.`
+      : null;
+  });
+  /** Marge en vigueur si les cours sont automatiques (fenêtres de saisie des cours). */
+  readonly autoMargin = computed(() => {
+    const a = this.automation();
+    return a?.enabled ? a.margin : null;
+  });
+
   constructor() {
     void this.load();
     void this.loadCountries();
+    void this.loadAutomation();
+  }
+
+  async loadAutomation(): Promise<void> {
+    try {
+      this.automation.set(await this.api.rateAutomation());
+    } catch {
+      this.automation.set(null);
+    }
+  }
+
+  autoSummary(a: RateAutomationDto): string {
+    return a.enabled
+      ? `Chaque jour : cours du marché − ${this.percent(a.margin)} à l’achat, + ${this.percent(a.margin)} à la vente`
+      : 'Désactivés : les cours se saisissent à la main';
+  }
+
+  lastRun(a: RateAutomationDto): string {
+    return a.lastRunAt
+      ? `Dernière mise à jour le ${formatDateTime(a.lastRunAt)}`
+      : 'Pas encore de mise à jour';
+  }
+
+  editAutomation(): void {
+    const a = this.automation();
+    if (!a) return;
+    this.autoEnabledDraft.set(a.enabled);
+    this.autoMarginDraft.set(toInput(a.margin));
+    this.autoEditing.set(true);
+  }
+
+  async saveAutomation(): Promise<void> {
+    if (this.autoMarginError()) return;
+    this.autoBusy.set(true);
+    try {
+      this.automation.set(
+        await this.api.updateRateAutomation({
+          enabled: this.autoEnabledDraft(),
+          margin: fromInput(this.autoMarginDraft())!,
+        }),
+      );
+      this.autoEditing.set(false);
+      this.snackbar.success('Cours automatiques enregistrés.');
+      await this.loadCountries();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.autoBusy.set(false);
+    }
+  }
+
+  async runAutomation(): Promise<void> {
+    this.autoBusy.set(true);
+    try {
+      this.automation.set(await this.api.runRateAutomation());
+      this.snackbar.success('Cours mis à jour depuis le marché.');
+      await this.loadCountries();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+      await this.loadAutomation();
+    } finally {
+      this.autoBusy.set(false);
+    }
+  }
+
+  private percent(value: string): string {
+    return `${formatNumber(Number(value))} %`;
   }
 
   async loadCountries(): Promise<void> {
@@ -139,6 +229,7 @@ export class CurrenciesPage {
           .map((x) => x.name),
         canEditRate: this.canEdit(),
         canEditFees: this.canEditFees(),
+        autoMargin: this.autoMargin(),
       },
       panelClass: ['kp-dialog-panel', 'kp-dialog-panel--xl'],
       ariaLabelledBy: 'partner-country-title',
@@ -202,7 +293,12 @@ export class CurrenciesPage {
   ratesAndFees(currency: CurrencyDto): Promise<void> {
     return this.open<RatesFeesData>(
       RatesFeesDialog,
-      { currency, canEditRate: this.canEdit(), canEditFees: this.canEditFees() },
+      {
+        currency,
+        canEditRate: this.canEdit(),
+        canEditFees: this.canEditFees(),
+        autoMargin: this.autoMargin(),
+      },
       'rates-fees-title',
       'kp-dialog-panel--xl',
     );
