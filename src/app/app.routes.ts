@@ -32,10 +32,39 @@ function clientRoutes(label: string): Route[] {
       loadComponent: () =>
         import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
     },
+    // Rubriques « Mobile money » et « Crypto money » : ajouter ou envoyer de l'argent
     {
       path: 'mobile-money',
-      title: `KinPay Cash · ${label} · Vers mobile money`,
+      title: `KinPay Cash · ${label} · Mobile money`,
+      data: { hub: 'MOBILE_MONEY' },
+      loadComponent: () =>
+        import('./space/client/space-money-hub.page').then((m) => m.SpaceMoneyHubPage),
+    },
+    {
+      path: 'mobile-money/ajouter',
+      title: `KinPay Cash · ${label} · Mobile money · Ajouter de l’argent`,
+      data: { direction: 'DEPOSIT', method: 'MOBILE_MONEY' },
+      loadComponent: () =>
+        import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
+    },
+    {
+      path: 'mobile-money/envoyer',
+      title: `KinPay Cash · ${label} · Mobile money · Envoyer de l’argent`,
       data: { direction: 'WITHDRAWAL' },
+      loadComponent: () =>
+        import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
+    },
+    {
+      path: 'crypto',
+      title: `KinPay Cash · ${label} · Crypto money`,
+      data: { hub: 'CRYPTO' },
+      loadComponent: () =>
+        import('./space/client/space-money-hub.page').then((m) => m.SpaceMoneyHubPage),
+    },
+    {
+      path: 'crypto/ajouter',
+      title: `KinPay Cash · ${label} · Crypto money · Ajouter de l’argent`,
+      data: { direction: 'DEPOSIT', method: 'CRYPTO' },
       loadComponent: () =>
         import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
     },

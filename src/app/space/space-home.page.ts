@@ -31,9 +31,9 @@ const QUICK_ACTIONS: { label: string; icon: IconName; path?: string }[] = [
   { label: 'Ajouter', icon: 'plus', path: '/ajouter' },
   { label: 'Envoyer', icon: 'send', path: '/envoyer' },
   { label: 'Recevoir', icon: 'qr', path: '/recevoir' },
-  { label: 'Mobile money', icon: 'arrow-up', path: '/mobile-money' },
+  { label: 'Mobile money', icon: 'phone', path: '/mobile-money' },
+  { label: 'Crypto money', icon: 'bitcoin', path: '/crypto' },
   { label: 'Changer', icon: 'swap' },
-  { label: 'Payer', icon: 'store' },
 ];
 
 interface MonthRow {

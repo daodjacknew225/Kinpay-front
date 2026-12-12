@@ -150,7 +150,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
   },
   WITHDRAWAL: {
     icon: 'arrow-up',
-    title: 'Vers mobile money',
+    title: 'Envoyer vers mobile money',
     subtitle: 'Envoyez de l’argent vers un numéro M-Pesa, Orange Money ou Airtel Money.',
     phoneLabel: 'Numéro mobile money du bénéficiaire',
     confirmTitle: 'Vérifiez avant d’envoyer',
@@ -193,20 +193,23 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <kp-page-header [icon]="copy.icon" [title]="copy.title" [subtitle]="subtitle()" />
+    <kp-page-header [icon]="copy.icon" [title]="title" [subtitle]="subtitle()" />
 
     <div class="page-body">
       <div class="page-split">
         <div class="page-split__main">
           @if (!availability()) {
             <section class="card mm__loading"><kp-spinner /></section>
-          } @else if (!availability()!.enabled) {
+          } @else if (unavailable()) {
             <section class="card mm__off">
               <span class="mm__off-icon" aria-hidden="true"
                 ><kp-icon name="clock" [size]="26"
               /></span>
               <h2 class="card__title">Service momentanément indisponible</h2>
-              <p>Le mobile money n’est pas disponible pour le moment. Réessayez plus tard.</p>
+              <p>
+                {{ fixedMethod === 'CRYPTO' ? 'Le dépôt en crypto' : 'Le mobile money' }}
+                n’est pas disponible pour le moment. Réessayez plus tard.
+              </p>
               <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
             </section>
           } @else {
@@ -1151,6 +1154,14 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly direction: MobileMoneyDirection =
     this.routeData('direction') === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT';
   readonly copy = COPY[this.direction];
+  /** Moyen imposé par la rubrique (Mobile money, Crypto money) ; null = au choix (« Ajouter »). */
+  readonly fixedMethod = (this.routeData('method') as PartnerMethod | undefined) ?? null;
+  readonly title =
+    this.fixedMethod === 'CRYPTO'
+      ? 'Ajouter de l’argent en crypto'
+      : this.fixedMethod === 'MOBILE_MONEY'
+        ? 'Ajouter de l’argent par mobile money'
+        : this.copy.title;
   readonly home = this.store.home;
   readonly pinLength = PIN_LENGTH;
   readonly money = spaceMoney;
@@ -1161,7 +1172,7 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly availability = signal<MobileMoneyAvailabilityDto | null>(null);
   readonly wallets = signal<WalletDto[]>([]);
   /** Mobile money (CDF), carte bancaire ou crypto (USD, ajout d'argent seulement — D46). */
-  readonly method = signal<PartnerMethod>('MOBILE_MONEY');
+  readonly method = signal<PartnerMethod>(this.fixedMethod ?? 'MOBILE_MONEY');
   readonly hosted = computed(() => this.method() !== 'MOBILE_MONEY');
   /** Pays du mobile money (D47) : RD Congo par défaut. */
   readonly country = signal<string>(HOME_COUNTRY);
@@ -1172,7 +1183,16 @@ export class SpaceMobileMoneyPage implements OnInit {
       .filter((c) => c.code === HOME_COUNTRY || c.networks.length > 0),
   );
   /** Plusieurs pays ouverts : le pays se choisit à la première étape (D47). */
-  readonly hasCountries = computed(() => this.countries().length > 1);
+  readonly hasCountries = computed(
+    () => (this.fixedMethod ?? 'MOBILE_MONEY') === 'MOBILE_MONEY' && this.countries().length > 1,
+  );
+  /** Service fermé, ou moyen de la rubrique non activé chez le partenaire. */
+  readonly unavailable = computed(() => {
+    const a = this.availability();
+    if (!a?.enabled) return true;
+    const m = this.fixedMethod;
+    return !!m && m !== 'MOBILE_MONEY' && !(a.hosted?.methods ?? []).includes(m);
+  });
   readonly countryTitle =
     this.direction === 'DEPOSIT'
       ? 'Dans quel pays est votre compte mobile money ?'
@@ -1236,9 +1256,13 @@ export class SpaceMobileMoneyPage implements OnInit {
   readonly methods = computed<PartnerMethod[]>(() => {
     const a = this.availability();
     if (this.direction !== 'DEPOSIT' || !a?.enabled) return [];
+    if (this.fixedMethod) return this.unavailable() ? [] : [this.fixedMethod];
     return ['MOBILE_MONEY', ...(a.hosted?.methods ?? [])];
   });
   readonly subtitle = computed(() => {
+    if (this.fixedMethod === 'CRYPTO') {
+      return 'Payez en cryptomonnaie ; votre portefeuille en dollars est crédité.';
+    }
     const abroad = this.countries().length > 1;
     if (this.direction === 'WITHDRAWAL') {
       return abroad

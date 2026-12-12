@@ -74,7 +74,13 @@ const IVORY_COAST = openCountry('CI');
 async function setup(
   direction: 'DEPOSIT' | 'WITHDRAWAL',
   enabled = true,
-  opts: { hosted?: boolean; query?: Record<string, string>; abroad?: boolean } = {},
+  opts: {
+    hosted?: boolean;
+    query?: Record<string, string>;
+    abroad?: boolean;
+    /** Moyen imposé par la rubrique (Mobile money, Crypto money). */
+    method?: 'MOBILE_MONEY' | 'CRYPTO';
+  } = {},
 ) {
   const openPage = vi.fn();
   TestBed.configureTestingModule({
@@ -86,7 +92,10 @@ async function setup(
       {
         provide: ActivatedRoute,
         useValue: {
-          snapshot: { data: { direction }, queryParamMap: convertToParamMap(opts.query ?? {}) },
+          snapshot: {
+            data: { direction, ...(opts.method ? { method: opts.method } : {}) },
+            queryParamMap: convertToParamMap(opts.query ?? {}),
+          },
         },
       },
     ],
@@ -207,7 +216,7 @@ describe('Mobile money par SasPay (D45)', () => {
 
   it('vers mobile money : code PIN exigé, refus du PIN, échec remboursé', async () => {
     const { el, http, type, submit, settle } = await setup('WITHDRAWAL');
-    expect(el.querySelector('h1')?.textContent).toBe('Vers mobile money');
+    expect(el.querySelector('h1')?.textContent).toBe('Envoyer vers mobile money');
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('');
     type('#mm-phone', '099 123 4567');
     await settle();
@@ -546,5 +555,38 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(
       el.querySelector('[data-wallet][aria-pressed="true"]')?.getAttribute('data-wallet'),
     ).toBe('USD');
+  });
+
+  it('rubrique Crypto money : montant en dollars directement, sans pays ni moyen', async () => {
+    const { el } = await setup('DEPOSIT', true, { hosted: true, abroad: true, method: 'CRYPTO' });
+    expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en crypto');
+    expect(norm(el.querySelector('.mm__stepper')?.textContent)).toBe('MontantVérificationPaiement');
+    expect(el.querySelector('[data-method]')).toBeNull();
+    expect(el.querySelector('.cs__trigger')).toBeNull();
+    expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant ($)');
+    expect(el.querySelector('#mm-phone')).toBeNull();
+  });
+
+  it('rubrique Crypto money : crypto non activée chez le partenaire, service indisponible', async () => {
+    const { el } = await setup('DEPOSIT', true, { method: 'CRYPTO' });
+    expect(norm(el.textContent)).toContain(
+      'Le dépôt en crypto n’est pas disponible pour le moment.',
+    );
+    expect(el.querySelector('#mm-amount')).toBeNull();
+  });
+
+  it('rubrique Mobile money : pays puis numéro, sans carte ni crypto', async () => {
+    const { el, pickCountry } = await setup('DEPOSIT', true, {
+      hosted: true,
+      abroad: true,
+      method: 'MOBILE_MONEY',
+    });
+    expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent par mobile money');
+    expect(norm(el.querySelector('.mm__stepper')?.textContent)).toBe(
+      'PaysMontantVérificationPaiement',
+    );
+    await pickCountry('CI');
+    expect(el.querySelector('[data-method]')).toBeNull();
+    expect(el.querySelector('#mm-phone')).not.toBeNull();
   });
 });

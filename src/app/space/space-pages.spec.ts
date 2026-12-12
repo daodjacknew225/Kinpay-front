@@ -160,11 +160,11 @@ describe('Accueil de l’espace (D43)', () => {
       'Envoyer',
       'Recevoir',
       'Mobile money',
+      'Crypto money',
     ]);
     const soon = [...el.querySelectorAll('.sh__action.is-soon')];
     expect(soon.map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       'Changer Bientôt',
-      'Payer Bientôt',
     ]);
     expect(text).toContain('19 800 FC');
     expect(text).toContain('Solde disponible');
