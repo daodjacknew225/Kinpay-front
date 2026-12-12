@@ -55,7 +55,7 @@ import { NetworkPickerComponent } from './network.ui';
 import type { NetworkChoice } from './network.ui';
 import {
   CountryBadgeComponent,
-  CountryPickerComponent,
+  CountrySelectComponent,
   METHOD_META,
   PaymentMethodIconComponent,
   PaymentMethodPickerComponent,
@@ -92,6 +92,12 @@ function unitOf(currency: string): string {
 }
 
 /** Portefeuilles proposés au client (D47). */
+/** « +243814452010 » → « 81 445 2010 » : l'indicatif est affiché devant le champ. */
+function localPhone(e164: string): string {
+  const m = /^\+243(\d{2})(\d{3})(\d{4})$/.exec(e164);
+  return m ? `${m[1]} ${m[2]} ${m[3]}` : e164;
+}
+
 const WALLET_NAMES: Record<string, string> = {
   CDF: 'Francs congolais (FC)',
   USD: 'Dollars américains ($)',
@@ -166,7 +172,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
   imports: [
     NgTemplateOutlet,
     CountryBadgeComponent,
-    CountryPickerComponent,
+    CountrySelectComponent,
     NetworkPickerComponent,
     ReactiveFormsModule,
     RouterLink,
@@ -224,14 +230,22 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
               @case ('country') {
                 <section class="card">
                   <div class="card__head">
-                    <h2 class="card__title" id="mm-country-label">{{ countryTitle }}</h2>
+                    <h2 class="card__title">{{ countryTitle }}</h2>
                   </div>
-                  <kp-country-picker
-                    [countries]="countries()"
-                    [selected]="country()"
-                    labelledBy="mm-country-label"
-                    (selectedChange)="chooseCountry($event)"
-                  />
+                  <div class="field">
+                    <span class="field__label" id="mm-country-label">Pays</span>
+                    <kp-country-select
+                      [countries]="countries()"
+                      [selected]="country()"
+                      labelledBy="mm-country-label"
+                      (selectedChange)="setCountry($event)"
+                    />
+                  </div>
+                  <div class="mm__actions">
+                    <button type="button" class="btn btn--primary" (click)="chooseCountry()">
+                      Continuer
+                    </button>
+                  </div>
                 </section>
               }
 
@@ -305,29 +319,33 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                       }
                       <div class="field">
                         <label for="mm-phone" class="field__label">{{ copy.phoneLabel }}</label>
-                        <input
-                          id="mm-phone"
-                          type="tel"
-                          inputmode="tel"
-                          class="input"
-                          formControlName="phone"
-                          autocomplete="off"
-                          [placeholder]="foreign() ? 'Numéro sans l’indicatif' : '099 123 4567'"
-                          (input)="detectOperator()"
-                          [attr.aria-invalid]="
-                            form.controls.phone.invalid && form.controls.phone.touched
-                          "
-                        />
+                        <div class="phone-field">
+                          <span class="phone-field__dial" aria-hidden="true">
+                            <kp-country-badge [code]="country()" [size]="22" />
+                            {{ dialCode() }}
+                          </span>
+                          <input
+                            id="mm-phone"
+                            type="tel"
+                            inputmode="tel"
+                            class="input"
+                            formControlName="phone"
+                            autocomplete="off"
+                            aria-describedby="mm-phone-dial"
+                            [placeholder]="foreign() ? 'Numéro sans l’indicatif' : '81 234 5678'"
+                            (input)="detectOperator()"
+                            [attr.aria-invalid]="
+                              form.controls.phone.invalid && form.controls.phone.touched
+                            "
+                          />
+                        </div>
+                        <span id="mm-phone-dial" class="visually-hidden"
+                          >Indicatif {{ dialCode() }}</span
+                        >
                         @if (form.controls.phone.touched && form.controls.phone.errors; as e) {
                           <span class="field__error">{{
                             e['phone'] ?? 'Indiquez le numéro.'
                           }}</span>
-                        } @else if (countryInfo(); as c) {
-                          @if (foreign()) {
-                            <span class="field__hint"
-                              >Indicatif {{ c.dialCode }} ajouté si absent.</span
-                            >
-                          }
                         }
                       </div>
 
@@ -1339,7 +1357,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     if (returning) void this.resume(returning);
     const me = this.store.me();
     if (this.direction === 'DEPOSIT' && me) {
-      this.form.controls.phone.setValue(formatPhone(me.phone));
+      this.form.controls.phone.setValue(localPhone(me.phone));
       this.detectOperator();
     }
     void this.api
@@ -1489,8 +1507,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     control.markAsTouched();
   }
 
-  chooseCountry(code: string): void {
-    this.setCountry(code);
+  chooseCountry(): void {
     this.step.set(this.choosing() ? 'method' : 'form');
   }
 
@@ -1506,7 +1523,7 @@ export class SpaceMobileMoneyPage implements OnInit {
     f.amount.reset('');
     const me = this.store.me();
     if (code === HOME_COUNTRY && this.direction === 'DEPOSIT' && me) {
-      f.phone.setValue(formatPhone(me.phone));
+      f.phone.setValue(localPhone(me.phone));
       this.detectOperator();
     }
     // Portefeuille par défaut : francs en RD Congo, dollars ailleurs (s'il est proposé)
@@ -1583,6 +1600,11 @@ export class SpaceMobileMoneyPage implements OnInit {
 
   phone(value: string): string {
     return formatPhone(value);
+  }
+
+  /** Indicatif affiché devant le numéro. */
+  dialCode(): string {
+    return this.countryInfo()?.dialCode ?? partnerCountry(HOME_COUNTRY)?.dialCode ?? '+243';
   }
 
   /** Opérateur déduit du préfixe du numéro (le titulaire peut le corriger). */

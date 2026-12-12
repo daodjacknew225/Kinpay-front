@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { PARTNER_METHOD_LABELS } from '../../domain';
 import type { PartnerMethod } from '../../domain';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -194,159 +204,207 @@ export class CountryBadgeComponent {
   readonly size = input(36);
 }
 
-/** Pays proposé au choix : nom, devise, réseaux mobile money (D47). */
+/** Pays proposé au choix : nom, devise, indicatif, réseaux mobile money (D47). */
 export interface CountryChoice {
   code: string;
   name: string;
   currency: string;
+  dialCode: string;
   networks: readonly { name: string }[];
 }
 
-/** Au-delà, une recherche s'affiche au-dessus des pays. */
+/** Au-delà, une recherche s'affiche en tête de la liste. */
 const SEARCH_FROM = 7;
 
 /** Sans accents ni majuscules : « cote d'ivoire » trouve « Côte d’Ivoire ». */
 function plain(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").toLowerCase();
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’']/g, "'")
+    .toLowerCase();
 }
 
-/** Pays du mobile money : une carte par pays (drapeau, réseaux, devise), un clic = choisi (D47). */
+/**
+ * Liste déroulante des pays du mobile money : drapeau, nom, indicatif (D47). Clavier : flèches,
+ * Entrée, Échap ; recherche par nom, devise ou réseau à partir de 7 pays.
+ */
 @Component({
-  selector: 'kp-country-picker',
+  selector: 'kp-country-select',
   imports: [IconComponent, CountryBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'outside($event)', '(keydown)': 'key($event)' },
   template: `
-    @if (countries().length >= searchFrom) {
-      <div class="cp-search">
-        <kp-icon name="search" [size]="16" />
-        <input
-          type="search"
-          class="input"
-          placeholder="Rechercher un pays ou un réseau"
-          aria-label="Rechercher un pays ou un réseau"
-          [value]="query()"
-          (input)="query.set($any($event.target).value)"
-        />
+    <button
+      #trigger
+      type="button"
+      class="cs__trigger"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="open()"
+      [attr.aria-labelledby]="labelledBy()"
+      (click)="toggle()"
+    >
+      @if (current(); as c) {
+        <kp-country-badge [code]="c.code" [size]="26" />
+        <span class="cs__name">{{ c.name }}</span>
+        <span class="cs__dial">{{ c.dialCode }}</span>
+      }
+      <kp-icon name="chevron-down" [size]="18" />
+    </button>
+    @if (open()) {
+      <div class="cs__panel">
+        @if (countries().length >= searchFrom) {
+          <input
+            #search
+            type="search"
+            class="input"
+            placeholder="Rechercher un pays ou un réseau"
+            aria-label="Rechercher un pays ou un réseau"
+            [value]="query()"
+            (input)="filter($any($event.target).value)"
+          />
+        }
+        <ul class="cs__list" role="listbox" [attr.aria-labelledby]="labelledBy()">
+          @for (c of shown(); track c.code; let i = $index) {
+            <li
+              role="option"
+              class="cs__option"
+              [class.is-active]="i === active()"
+              [attr.data-country]="c.code"
+              [attr.aria-selected]="c.code === selected()"
+              tabindex="-1"
+              (click)="pick(c.code)"
+              (keydown.enter)="pick(c.code)"
+              (mouseenter)="active.set(i)"
+            >
+              <kp-country-badge [code]="c.code" [size]="28" />
+              <span class="cs__text">
+                <strong>{{ c.name }}</strong>
+                <small>{{ networks(c) }}</small>
+              </span>
+              <span class="cs__dial">{{ c.dialCode }}</span>
+            </li>
+          } @empty {
+            <li class="cs__empty">Aucun pays ne correspond à « {{ query() }} ».</li>
+          }
+        </ul>
       </div>
     }
-    <div class="cp-grid" role="group" [attr.aria-labelledby]="labelledBy()">
-      @for (c of shown(); track c.code) {
-        <button
-          type="button"
-          class="cp"
-          [class.is-selected]="selected() === c.code"
-          [attr.data-country]="c.code"
-          [attr.aria-pressed]="selected() === c.code"
-          (click)="selectedChange.emit(c.code)"
-        >
-          <kp-country-badge [code]="c.code" [size]="40" />
-          <span class="cp__text">
-            <strong>{{ c.name }}</strong>
-            <small>{{ networks(c) }}</small>
-          </span>
-          <span class="cp__unit">{{ c.currency === 'CDF' ? 'FC' : c.currency }}</span>
-        </button>
-      } @empty {
-        <p class="cp-empty">Aucun pays ne correspond à « {{ query() }} ».</p>
-      }
-    </div>
   `,
   styles: `
     :host {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .cp-search {
       position: relative;
+      display: block;
+      max-width: 460px;
+    }
+    .cs__trigger {
       display: flex;
       align-items: center;
+      gap: 10px;
+      width: 100%;
+      height: 48px;
+      padding: 0 12px;
+      font: inherit;
+      color: var(--text);
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--input-border);
+      border-radius: 12px;
+      cursor: pointer;
     }
-    .cp-search kp-icon {
-      position: absolute;
-      left: 12px;
+    .cs__trigger:hover,
+    .cs__trigger[aria-expanded='true'] {
+      border-color: var(--primary);
+    }
+    .cs__trigger kp-icon {
       display: inline-flex;
       color: var(--text-muted);
     }
-    .cp-search .input {
-      padding-left: 36px;
+    .cs__name {
+      flex: 1;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .cp-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 10px;
+    .cs__dial {
+      flex: none;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
     }
-    .cp {
+    .cs__panel {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(11, 31, 68, 0.16);
+    }
+    .cs__list {
+      max-height: 300px;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      list-style: none;
+    }
+    .cs__option {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      text-align: left;
-      font: inherit;
-      color: var(--text);
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
       cursor: pointer;
-      transition:
-        border-color 0.15s,
-        background 0.15s;
     }
-    .cp:hover {
-      border-color: var(--primary);
+    .cs__option.is-active {
       background: var(--primary-soft);
     }
-    .cp:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
+    .cs__option[aria-selected='true'] strong {
+      color: var(--primary);
     }
-    .cp.is-selected {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: 0 0 0 1px var(--primary);
-    }
-    .cp__text {
+    .cs__text {
       flex: 1;
       display: flex;
       flex-direction: column;
       min-width: 0;
       line-height: 1.3;
     }
-    .cp__text strong {
-      font-size: 14.5px;
-    }
-    .cp__text small {
+    .cs__text small {
       font-size: 12px;
       color: var(--text-muted);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .cp__unit {
-      flex: none;
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-    .cp-empty {
-      grid-column: 1 / -1;
+    .cs__empty {
+      padding: 8px 10px;
       font-size: 14px;
       color: var(--text-muted);
     }
   `,
 })
-export class CountryPickerComponent {
+export class CountrySelectComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
   readonly countries = input.required<readonly CountryChoice[]>();
   readonly selected = input.required<string>();
-  /** Identifiant du libellé du groupe (accessibilité). */
+  /** Identifiant du libellé du champ (accessibilité). */
   readonly labelledBy = input<string | null>(null);
   readonly selectedChange = output<string>();
   readonly searchFrom = SEARCH_FROM;
+  readonly open = signal(false);
   readonly query = signal('');
+  /** Option mise en évidence (souris ou flèches). */
+  readonly active = signal(0);
+  readonly current = computed(() => this.countries().find((c) => c.code === this.selected()));
   /** Pays filtrés par nom, devise ou réseau. */
   readonly shown = computed(() => {
     const q = plain(this.query().trim());
@@ -358,5 +416,70 @@ export class CountryPickerComponent {
 
   networks(c: CountryChoice): string {
     return c.networks.map((n) => n.name).join(', ');
+  }
+
+  toggle(): void {
+    if (this.open()) {
+      this.close();
+      return;
+    }
+    this.query.set('');
+    this.active.set(
+      Math.max(
+        0,
+        this.shown().findIndex((c) => c.code === this.selected()),
+      ),
+    );
+    this.open.set(true);
+    setTimeout(() => this.search()?.nativeElement.focus());
+  }
+
+  filter(value: string): void {
+    this.query.set(value);
+    this.active.set(0);
+  }
+
+  pick(code: string): void {
+    this.selectedChange.emit(code);
+    this.close();
+    this.trigger().nativeElement.focus();
+  }
+
+  close(): void {
+    this.open.set(false);
+  }
+
+  outside(event: Event): void {
+    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.close();
+  }
+
+  key(event: KeyboardEvent): void {
+    if (!this.open()) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.toggle();
+      }
+      return;
+    }
+    const last = this.shown().length - 1;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const next = Math.min(last, Math.max(0, this.active() + step));
+      this.active.set(next);
+      this.host.nativeElement
+        .querySelectorAll('.cs__option')
+        [next]?.scrollIntoView?.({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      const c = this.shown()[this.active()];
+      if (c) {
+        event.preventDefault();
+        this.pick(c.code);
+      }
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      this.trigger().nativeElement.focus();
+    }
   }
 }

@@ -130,7 +130,17 @@ async function setup(
     el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await settle();
   };
-  return { fixture, el, http, settle, type, choose, submit, openPage };
+  /** Étape 1 : ouvre la liste des pays, choisit le pays, puis « Continuer ». */
+  const pickCountry = async (code: string) => {
+    el.querySelector<HTMLButtonElement>('.cs__trigger')!.click();
+    await settle();
+    el.querySelector<HTMLElement>(`[data-country="${code}"]`)!.click();
+    await settle();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
+    [...el.querySelectorAll('button')].find((b) => norm(b.textContent) === 'Continuer')!.click();
+    await settle();
+  };
+  return { fixture, el, http, settle, type, choose, submit, openPage, pickCountry };
 }
 
 describe('Mobile money par SasPay (D45)', () => {
@@ -140,7 +150,9 @@ describe('Mobile money par SasPay (D45)', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const { el, http, type, submit, settle } = await setup('DEPOSIT');
     expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent');
-    expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('+243 81 234 5678');
+    // Indicatif devant le champ, numéro du client sans l'indicatif
+    expect(norm(el.querySelector('.phone-field__dial')?.textContent)).toBe('+243');
+    expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('81 234 5678');
     // Opérateur déduit du numéro : son cadre est sélectionné
     expect(pressed(el)).toEqual(['MPESA']);
     expect(norm(el.querySelector('[data-network="ORANGE_MONEY"]')?.textContent)).toBe(
@@ -366,7 +378,7 @@ describe('Mobile money par SasPay (D45)', () => {
   });
 
   it('autre pays (D47) : réseau, indicatif, portefeuille en dollars, montant converti', async () => {
-    const { el, http, type, submit, settle } = await setup('DEPOSIT', true, {
+    const { el, http, type, submit, settle, pickCountry } = await setup('DEPOSIT', true, {
       abroad: true,
     });
     expect(norm(el.textContent)).toContain('en RD Congo ou dans un autre pays');
@@ -375,12 +387,22 @@ describe('Mobile money par SasPay (D45)', () => {
       'PaysMontantVérificationPaiement',
     );
     expect(el.querySelector('#mm-amount')).toBeNull();
-    expect(norm(el.querySelector('[data-country="CD"]')?.textContent)).toContain(
-      'RD Congo' + 'M-Pesa (Vodacom), Orange Money, Airtel Money',
-    );
-    el.querySelector<HTMLButtonElement>('[data-country="CI"]')!.click();
+    // Liste déroulante : RD Congo par défaut, drapeau, nom et indicatif
+    const trigger = el.querySelector<HTMLButtonElement>('.cs__trigger')!;
+    expect(norm(trigger.textContent)).toBe('RD Congo+243');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
     await settle();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(norm(el.querySelector('[data-country="CD"]')?.textContent)).toBe(
+      'RD Congo' + 'M-Pesa (Vodacom), Orange Money, Airtel Money' + '+243',
+    );
+    expect(el.querySelector('[data-country="CD"]')!.getAttribute('aria-selected')).toBe('true');
+    trigger.click();
+    await settle();
+    await pickCountry('CI');
     expect(norm(el.querySelector('.mm__chosen')?.textContent)).toContain('Côte d’Ivoire');
+    expect(norm(el.querySelector('.phone-field__dial')?.textContent)).toBe('+225');
     // Réseaux du pays à la place des opérateurs, numéro vidé, dollars par défaut
     expect(el.querySelector('[data-network="MPESA"]')).toBeNull();
     expect(
@@ -469,13 +491,15 @@ describe('Mobile money par SasPay (D45)', () => {
   });
 
   it('plusieurs moyens et pays (D47) : pays à l’étape 1, moyen à l’étape 2', async () => {
-    const { el, settle } = await setup('DEPOSIT', true, { hosted: true, abroad: true });
+    const { el, settle, pickCountry } = await setup('DEPOSIT', true, {
+      hosted: true,
+      abroad: true,
+    });
     expect(norm(el.querySelector('.mm__stepper')?.textContent)).toBe(
       'PaysMoyenMontantVérificationPaiement',
     );
     expect(el.querySelector('[data-method]')).toBeNull();
-    el.querySelector<HTMLButtonElement>('[data-country="CI"]')!.click();
-    await settle();
+    await pickCountry('CI');
     // Étape 2 : le moyen, avec le pays choisi et « Changer »
     expect(norm(el.querySelector('.mm__chosen')?.textContent)).toContain('Côte d’Ivoire');
     const mm = el.querySelector<HTMLButtonElement>('[data-method="MOBILE_MONEY"]')!;
@@ -493,17 +517,16 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(el.querySelector('[data-method="CARD"]')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('.mm__chosen button')!.click();
     await settle();
-    expect(el.querySelector('[data-country="CI"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(norm(el.querySelector('.cs__trigger')?.textContent)).toBe('Côte d’Ivoire+225');
   });
 
   it('vers mobile money dans un autre pays (D47) : pays d’abord, puis bénéficiaire', async () => {
-    const { el, settle } = await setup('WITHDRAWAL', true, { abroad: true });
+    const { el, pickCountry } = await setup('WITHDRAWAL', true, { abroad: true });
     expect(norm(el.querySelector('.mm__stepper')?.textContent)).toBe(
       'PaysBénéficiaireVérificationEnvoi',
     );
     expect(norm(el.querySelector('h2')?.textContent)).toBe('Vers quel pays envoyez-vous ?');
-    el.querySelector<HTMLButtonElement>('[data-country="CI"]')!.click();
-    await settle();
+    await pickCountry('CI');
     // Envois : MTN MoMo ouvert dans ce sens
     expect(
       [...el.querySelectorAll('[data-network]')].map((b) => b.getAttribute('data-network')),

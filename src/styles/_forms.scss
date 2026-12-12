@@ -147,3 +147,26 @@
     color: var(--text-muted);
   }
 }
+
+// Numéro de téléphone avec l'indicatif du pays (drapeau + « +243 ») devant le champ
+.phone-field {
+  position: relative;
+
+  &__dial {
+    position: absolute;
+    inset: 1px auto 1px 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px 0 12px;
+    border-right: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .input {
+    padding-left: 92px;
+  }
+}
