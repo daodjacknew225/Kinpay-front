@@ -50,6 +50,8 @@ import { ProgressTrackComponent } from '../../shared/ui/progress-track.component
 import type { ProgressState, ProgressStep } from '../../shared/ui/progress-track.component';
 import type { MethodInfo } from './payment-method.ui';
 import {
+  CountryBadgeComponent,
+  CountryPickerComponent,
   METHOD_META,
   PaymentMethodIconComponent,
   PaymentMethodPickerComponent,
@@ -61,7 +63,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { spaceMoney } from '../space-display';
 
 export type MobileMoneyDirection = 'DEPOSIT' | 'WITHDRAWAL';
-type Step = 'method' | 'form' | 'confirm' | 'waiting' | 'done';
+type Step = 'country' | 'method' | 'form' | 'confirm' | 'waiting' | 'done';
 
 /** Intervalle de suivi d'une opération en attente. */
 export const MOBILE_MONEY_POLL_MS = 4000;
@@ -159,6 +161,8 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
   selector: 'kp-space-mobile-money-page',
   imports: [
     NgTemplateOutlet,
+    CountryBadgeComponent,
+    CountryPickerComponent,
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
@@ -188,23 +192,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
               <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
             </section>
           } @else {
-            <ng-template #countryField>
-              <div class="field" [class.mm__country]="choosing()">
-                <label for="mm-country" class="field__label">Pays du mobile money</label>
-                <select id="mm-country" class="select" (change)="setCountry(selected($event))">
-                  @for (c of countries(); track c.code) {
-                    <option [value]="c.code" [selected]="c.code === country()">
-                      {{ c.name }} · {{ unit(c.currency) }}
-                    </option>
-                  }
-                </select>
-                @if (choosing()) {
-                  <span class="field__hint"
-                    >La carte bancaire et la crypto se paient en dollars.</span
-                  >
-                }
-              </div>
-            </ng-template>
             <section class="card mm__stepper">
               <kp-progress-track
                 label="Étapes"
@@ -212,14 +199,44 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                 [pulse]="step() === 'waiting'"
               />
             </section>
+            <ng-template #countryChosen>
+              <div class="mm__chosen">
+                <kp-country-badge [code]="country()" />
+                <span class="mm__chosen-text">
+                  <strong>{{ countryInfo()?.name }}</strong>
+                  <small>{{ countryHint() }}</small>
+                </span>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  (click)="step.set('country')"
+                >
+                  Changer
+                </button>
+              </div>
+            </ng-template>
             @switch (step()) {
+              @case ('country') {
+                <section class="card">
+                  <div class="card__head">
+                    <h2 class="card__title" id="mm-country-label">{{ countryTitle }}</h2>
+                  </div>
+                  <kp-country-picker
+                    [countries]="countries()"
+                    [selected]="country()"
+                    labelledBy="mm-country-label"
+                    (selectedChange)="chooseCountry($event)"
+                  />
+                </section>
+              }
+
               @case ('method') {
                 <section class="card">
                   <div class="card__head">
                     <h2 class="card__title" id="mm-method-label">Comment voulez-vous payer ?</h2>
                   </div>
-                  @if (countries().length > 1) {
-                    <ng-container [ngTemplateOutlet]="countryField" />
+                  @if (hasCountries()) {
+                    <ng-container [ngTemplateOutlet]="countryChosen" />
                   }
                   <kp-payment-method-picker
                     [methods]="methods()"
@@ -251,6 +268,8 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                         Changer
                       </button>
                     </div>
+                  } @else if (hasCountries()) {
+                    <ng-container [ngTemplateOutlet]="countryChosen" />
                   }
                   <form
                     class="mm__form mm__grid"
@@ -259,9 +278,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                     novalidate
                   >
                     @if (!hosted()) {
-                      @if (!choosing() && countries().length > 1) {
-                        <ng-container [ngTemplateOutlet]="countryField" />
-                      }
                       @if (walletChoices().length > 1) {
                         <div class="field">
                           <label for="mm-wallet" class="field__label">{{
@@ -418,11 +434,11 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                         }
                         Continuer
                       </button>
-                      @if (choosing()) {
+                      @if (previousStep(); as previous) {
                         <button
                           type="button"
                           class="btn btn--secondary"
-                          (click)="step.set('method')"
+                          (click)="step.set(previous)"
                         >
                           Retour
                         </button>
@@ -837,9 +853,6 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
     .mm__side-title {
       margin-bottom: 12px;
     }
-    .mm__country {
-      margin-bottom: 16px;
-    }
     .mm__stepper {
       padding-top: 14px;
       padding-bottom: 14px;
@@ -1124,6 +1137,17 @@ export class SpaceMobileMoneyPage implements OnInit {
   /** Pays du mobile money (D47) : RD Congo par défaut. */
   readonly country = signal<string>(HOME_COUNTRY);
   readonly countries = computed(() => this.availability()?.countries ?? []);
+  /** Plusieurs pays ouverts : le pays se choisit à la première étape (D47). */
+  readonly hasCountries = computed(() => this.countries().length > 1);
+  readonly countryTitle =
+    this.direction === 'DEPOSIT'
+      ? 'Dans quel pays est votre compte mobile money ?'
+      : 'Vers quel pays envoyez-vous ?';
+  /** « FC · M-Pesa (Vodacom), Orange Money, Airtel Money ». */
+  readonly countryHint = computed(() => {
+    const c = this.countryInfo();
+    return c ? `${unitOf(c.currency)} · ${c.networks.map((n) => n.name).join(', ')}` : '';
+  });
   readonly countryInfo = computed<MobileMoneyCountryDto | null>(
     () => this.countries().find((c) => c.code === this.country()) ?? null,
   );
@@ -1213,20 +1237,27 @@ export class SpaceMobileMoneyPage implements OnInit {
     return `${m.hint} · ${m.unit}`;
   });
   /** Étapes du parcours, en tête de page. */
+  /** Parcours : pays (plusieurs pays ouverts), moyen (plusieurs moyens), saisie, vérification, suivi. */
+  readonly flow = computed<{ step: Step; label: string }[]>(() => {
+    const deposit = this.direction === 'DEPOSIT';
+    return [
+      ...(this.hasCountries() ? [{ step: 'country' as const, label: 'Pays' }] : []),
+      ...(this.choosing() ? [{ step: 'method' as const, label: 'Moyen' }] : []),
+      { step: 'form', label: deposit ? 'Montant' : 'Bénéficiaire' },
+      { step: 'confirm', label: 'Vérification' },
+      { step: 'waiting', label: deposit ? 'Paiement' : 'Envoi' },
+    ];
+  });
+  readonly firstStep = computed(() => this.flow()[0]!.step);
+  /** Étape précédant la saisie (bouton « Retour »), s'il y en a une. */
+  readonly previousStep = computed<Step | null>(() => {
+    const flow = this.flow();
+    const i = flow.findIndex((f) => f.step === 'form');
+    return i > 0 ? flow[i - 1]!.step : null;
+  });
   readonly stepper = computed<ProgressStep[]>(() => {
-    const order: Step[] = this.choosing()
-      ? ['method', 'form', 'confirm', 'waiting']
-      : ['form', 'confirm', 'waiting'];
-    const labels = this.choosing()
-      ? [
-          this.countries().length > 1 ? 'Pays et moyen' : 'Moyen',
-          'Montant',
-          'Vérification',
-          'Paiement',
-        ]
-      : this.direction === 'DEPOSIT'
-        ? ['Montant', 'Vérification', 'Paiement']
-        : ['Bénéficiaire', 'Vérification', 'Envoi'];
+    const order = this.flow().map((f) => f.step);
+    const labels = this.flow().map((f) => f.label);
     const step = this.step();
     const current = step === 'done' ? order.length - 1 : order.indexOf(step);
     const outcome = step === 'done' ? this.operation()?.status : null;
@@ -1299,8 +1330,8 @@ export class SpaceMobileMoneyPage implements OnInit {
         if (!a.walletCurrencies?.includes(this.walletChoice())) {
           this.walletChoice.set(a.walletCurrencies?.[0] ?? PARTNER_CURRENCY);
         }
-        // Plusieurs moyens : on commence par le choix (sauf retour de la page de paiement)
-        if (this.step() === 'form' && this.choosing()) this.step.set('method');
+        // Pays ou moyens à choisir : on commence par là (sauf retour de la page de paiement)
+        if (this.step() === 'form') this.step.set(this.firstStep());
       })
       .catch(() =>
         this.availability.set({
@@ -1389,6 +1420,11 @@ export class SpaceMobileMoneyPage implements OnInit {
 
   selected(event: Event): string {
     return (event.target as HTMLSelectElement).value;
+  }
+
+  chooseCountry(code: string): void {
+    this.setCountry(code);
+    this.step.set(this.choosing() ? 'method' : 'form');
   }
 
   /** Changement de pays : numéro, réseau et montant repartent de zéro. */
@@ -1644,6 +1680,6 @@ export class SpaceMobileMoneyPage implements OnInit {
       this.form.controls.operator.reset('');
       this.form.controls.network.reset('');
     }
-    this.step.set(this.choosing() ? 'method' : 'form');
+    this.step.set(this.firstStep());
   }
 }

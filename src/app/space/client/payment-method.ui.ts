@@ -164,3 +164,143 @@ export class PaymentMethodPickerComponent {
     return PARTNER_METHOD_LABELS[m];
   }
 }
+
+/** Pastille d'un pays : son code (CD, CI…), les drapeaux emoji ne s'affichant pas partout. */
+@Component({
+  selector: 'kp-country-badge',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'aria-hidden': 'true', '[class.is-home]': 'code() === "CD"' },
+  template: `{{ code() }}`,
+  styles: `
+    :host {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    :host(.is-home) {
+      color: #ffffff;
+      background: linear-gradient(135deg, #2f6df0 0%, #1a4fc4 60%, #102f86 100%);
+    }
+  `,
+})
+export class CountryBadgeComponent {
+  readonly code = input.required<string>();
+}
+
+/** Pays proposé au choix : nom, devise, réseaux mobile money (D47). */
+export interface CountryChoice {
+  code: string;
+  name: string;
+  currency: string;
+  networks: readonly { name: string }[];
+}
+
+/** Liste des pays du mobile money : un pays par ligne, un clic = choisi (D47). */
+@Component({
+  selector: 'kp-country-picker',
+  imports: [IconComponent, CountryBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="cp-list" role="group" [attr.aria-labelledby]="labelledBy()">
+      @for (c of countries(); track c.code) {
+        <button
+          type="button"
+          class="cp"
+          [class.is-selected]="selected() === c.code"
+          [attr.data-country]="c.code"
+          [attr.aria-pressed]="selected() === c.code"
+          (click)="selectedChange.emit(c.code)"
+        >
+          <kp-country-badge [code]="c.code" />
+          <span class="cp__text">
+            <strong>{{ c.name }}</strong>
+            <small>{{ networks(c) }}</small>
+          </span>
+          <span class="cp__unit">{{ c.currency === 'CDF' ? 'FC' : c.currency }}</span>
+          <kp-icon class="cp__go" name="chevron-right" [size]="18" />
+        </button>
+      }
+    </div>
+  `,
+  styles: `
+    .cp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cp {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      text-align: left;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition:
+        border-color 0.15s,
+        background 0.15s;
+    }
+    .cp:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .cp:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .cp.is-selected {
+      border-color: var(--primary);
+    }
+    .cp__text {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.3;
+    }
+    .cp__text strong {
+      font-size: 14.5px;
+    }
+    .cp__text small {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .cp__unit {
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .cp__go {
+      display: inline-flex;
+      color: var(--text-muted);
+    }
+  `,
+})
+export class CountryPickerComponent {
+  readonly countries = input.required<readonly CountryChoice[]>();
+  readonly selected = input.required<string>();
+  /** Identifiant du libellé du groupe (accessibilité). */
+  readonly labelledBy = input<string | null>(null);
+  readonly selectedChange = output<string>();
+
+  networks(c: CountryChoice): string {
+    return c.networks.map((n) => n.name).join(', ');
+  }
+}
