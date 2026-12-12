@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { PARTNER_METHOD_LABELS } from '../../domain';
 import type { PartnerMethod } from '../../domain';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -165,35 +165,33 @@ export class PaymentMethodPickerComponent {
   }
 }
 
-/** Pastille d'un pays : son code (CD, CI…), les drapeaux emoji ne s'affichant pas partout. */
+/** Drapeau d'un pays (flag-icons, MIT : public/flags), décoratif. */
 @Component({
   selector: 'kp-country-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true', '[class.is-home]': 'code() === "CD"' },
-  template: `{{ code() }}`,
+  host: { 'aria-hidden': 'true', '[style.width.px]': 'size()' },
+  template: `<img [src]="'/flags/' + code().toLowerCase() + '.svg'" alt="" />`,
   styles: `
     :host {
       flex: none;
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: var(--primary);
-      background: var(--primary-soft);
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: 6px;
+      box-shadow:
+        0 0 0 1px rgba(11, 31, 68, 0.1),
+        0 2px 6px rgba(11, 31, 68, 0.1);
     }
-    :host(.is-home) {
-      color: #ffffff;
-      background: linear-gradient(135deg, #2f6df0 0%, #1a4fc4 60%, #102f86 100%);
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
   `,
 })
 export class CountryBadgeComponent {
   readonly code = input.required<string>();
+  readonly size = input(36);
 }
 
 /** Pays proposé au choix : nom, devise, réseaux mobile money (D47). */
@@ -204,14 +202,35 @@ export interface CountryChoice {
   networks: readonly { name: string }[];
 }
 
-/** Liste des pays du mobile money : un pays par ligne, un clic = choisi (D47). */
+/** Au-delà, une recherche s'affiche au-dessus des pays. */
+const SEARCH_FROM = 7;
+
+/** Sans accents ni majuscules : « cote d'ivoire » trouve « Côte d’Ivoire ». */
+function plain(value: string): string {
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").toLowerCase();
+}
+
+/** Pays du mobile money : une carte par pays (drapeau, réseaux, devise), un clic = choisi (D47). */
 @Component({
   selector: 'kp-country-picker',
   imports: [IconComponent, CountryBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="cp-list" role="group" [attr.aria-labelledby]="labelledBy()">
-      @for (c of countries(); track c.code) {
+    @if (countries().length >= searchFrom) {
+      <div class="cp-search">
+        <kp-icon name="search" [size]="16" />
+        <input
+          type="search"
+          class="input"
+          placeholder="Rechercher un pays ou un réseau"
+          aria-label="Rechercher un pays ou un réseau"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </div>
+    }
+    <div class="cp-grid" role="group" [attr.aria-labelledby]="labelledBy()">
+      @for (c of shown(); track c.code) {
         <button
           type="button"
           class="cp"
@@ -220,34 +239,54 @@ export interface CountryChoice {
           [attr.aria-pressed]="selected() === c.code"
           (click)="selectedChange.emit(c.code)"
         >
-          <kp-country-badge [code]="c.code" />
+          <kp-country-badge [code]="c.code" [size]="40" />
           <span class="cp__text">
             <strong>{{ c.name }}</strong>
             <small>{{ networks(c) }}</small>
           </span>
           <span class="cp__unit">{{ c.currency === 'CDF' ? 'FC' : c.currency }}</span>
-          <kp-icon class="cp__go" name="chevron-right" [size]="18" />
         </button>
+      } @empty {
+        <p class="cp-empty">Aucun pays ne correspond à « {{ query() }} ».</p>
       }
     </div>
   `,
   styles: `
-    .cp-list {
+    :host {
       display: flex;
       flex-direction: column;
+      gap: 12px;
+    }
+    .cp-search {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .cp-search kp-icon {
+      position: absolute;
+      left: 12px;
+      display: inline-flex;
+      color: var(--text-muted);
+    }
+    .cp-search .input {
+      padding-left: 36px;
+    }
+    .cp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       gap: 10px;
     }
     .cp {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 14px;
+      padding: 12px 14px;
       text-align: left;
       font: inherit;
       color: var(--text);
       background: var(--surface);
       border: 1.5px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       cursor: pointer;
       transition:
         border-color 0.15s,
@@ -263,6 +302,8 @@ export interface CountryChoice {
     }
     .cp.is-selected {
       border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
     }
     .cp__text {
       flex: 1;
@@ -275,10 +316,14 @@ export interface CountryChoice {
       font-size: 14.5px;
     }
     .cp__text small {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .cp__unit {
+      flex: none;
       padding: 2px 8px;
       border-radius: var(--radius-pill);
       background: var(--bg);
@@ -287,8 +332,9 @@ export interface CountryChoice {
       font-weight: 700;
       color: var(--text-muted);
     }
-    .cp__go {
-      display: inline-flex;
+    .cp-empty {
+      grid-column: 1 / -1;
+      font-size: 14px;
       color: var(--text-muted);
     }
   `,
@@ -299,6 +345,16 @@ export class CountryPickerComponent {
   /** Identifiant du libellé du groupe (accessibilité). */
   readonly labelledBy = input<string | null>(null);
   readonly selectedChange = output<string>();
+  readonly searchFrom = SEARCH_FROM;
+  readonly query = signal('');
+  /** Pays filtrés par nom, devise ou réseau. */
+  readonly shown = computed(() => {
+    const q = plain(this.query().trim());
+    if (!q) return this.countries();
+    return this.countries().filter((c) =>
+      plain(`${c.name} ${c.currency} ${this.networks(c)}`).includes(q),
+    );
+  });
 
   networks(c: CountryChoice): string {
     return c.networks.map((n) => n.name).join(', ');

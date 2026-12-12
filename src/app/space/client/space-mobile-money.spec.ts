@@ -45,6 +45,12 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
   };
 }
 
+/** Réseaux ou opérateurs dont le cadre est sélectionné. */
+const pressed = (el: HTMLElement) =>
+  [...el.querySelectorAll('[data-network][aria-pressed="true"]')].map((b) =>
+    b.getAttribute('data-network'),
+  );
+
 const HOME = partnerCountry('CD')!;
 const IVORY_COAST = partnerCountry('CI')!;
 
@@ -118,7 +124,11 @@ describe('Mobile money par SasPay (D45)', () => {
     const { el, http, type, submit, settle } = await setup('DEPOSIT');
     expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent');
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('+243 81 234 5678');
-    expect(el.querySelector<HTMLSelectElement>('#mm-operator')!.value).toBe('MPESA');
+    // Opérateur déduit du numéro : son cadre est sélectionné
+    expect(pressed(el)).toEqual(['MPESA']);
+    expect(norm(el.querySelector('[data-network="ORANGE_MONEY"]')?.textContent)).toBe(
+      'orange Orange Money',
+    );
     expect(norm(el.textContent)).toContain(
       'Recette : opérations réelles, 5 000 FC au plus par opération.',
     );
@@ -172,7 +182,7 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('');
     type('#mm-phone', '099 123 4567');
     await settle();
-    expect(el.querySelector<HTMLSelectElement>('#mm-operator')!.value).toBe('AIRTEL_MONEY');
+    expect(pressed(el)).toEqual(['AIRTEL_MONEY']);
     type('#mm-amount', '10000');
     await submit();
     http
@@ -339,7 +349,7 @@ describe('Mobile money par SasPay (D45)', () => {
   });
 
   it('autre pays (D47) : réseau, indicatif, portefeuille en dollars, montant converti', async () => {
-    const { el, http, type, choose, submit, settle } = await setup('DEPOSIT', true, {
+    const { el, http, type, submit, settle } = await setup('DEPOSIT', true, {
       abroad: true,
     });
     expect(norm(el.textContent)).toContain('en RD Congo ou dans un autre pays');
@@ -355,7 +365,11 @@ describe('Mobile money par SasPay (D45)', () => {
     await settle();
     expect(norm(el.querySelector('.mm__chosen')?.textContent)).toContain('Côte d’Ivoire');
     // Réseaux du pays à la place des opérateurs, numéro vidé, dollars par défaut
-    expect(el.querySelector('#mm-operator')).toBeNull();
+    expect(el.querySelector('[data-network="MPESA"]')).toBeNull();
+    expect(
+      [...el.querySelectorAll('[data-network]')].map((b) => b.getAttribute('data-network')),
+    ).toEqual(['moov_ci', 'mtn_ci', 'orange_ci', 'wave_ci']);
+    expect(pressed(el)).toEqual([]);
     expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).toBe('');
     expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
     expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant (XOF)');
@@ -371,7 +385,7 @@ describe('Mobile money par SasPay (D45)', () => {
     http.expectNone((r) => r.url === '/api/me/mobile-money/quote');
 
     type('#mm-phone', '07 07 12 34 56');
-    choose('#mm-network', 'orange_ci');
+    el.querySelector<HTMLButtonElement>('[data-network="orange_ci"]')!.click();
     await submit();
     const quote = http.expectOne((r) => r.url === '/api/me/mobile-money/quote');
     expect(quote.request.params.get('country')).toBe('CI');
@@ -443,7 +457,7 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(norm(mm.textContent)).toContain('XOF');
     mm.click();
     await settle();
-    expect(el.querySelector('#mm-network')).not.toBeNull();
+    expect(el.querySelector('[data-network="wave_ci"]')).not.toBeNull();
     // « Retour » ramène au moyen, « Changer » du pays ramène à l'étape 1
     [...el.querySelectorAll('button')].find((b) => norm(b.textContent) === 'Retour')!.click();
     await settle();
@@ -461,7 +475,7 @@ describe('Mobile money par SasPay (D45)', () => {
     expect(norm(el.querySelector('h2')?.textContent)).toBe('Vers quel pays envoyez-vous ?');
     el.querySelector<HTMLButtonElement>('[data-country="CI"]')!.click();
     await settle();
-    expect(el.querySelector('#mm-network')).not.toBeNull();
+    expect(el.querySelector('[data-network="wave_ci"]')).not.toBeNull();
     expect(el.querySelector<HTMLSelectElement>('#mm-wallet')!.value).toBe('USD');
   });
 });

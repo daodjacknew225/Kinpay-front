@@ -49,6 +49,8 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ProgressTrackComponent } from '../../shared/ui/progress-track.component';
 import type { ProgressState, ProgressStep } from '../../shared/ui/progress-track.component';
 import type { MethodInfo } from './payment-method.ui';
+import { NetworkPickerComponent } from './network.ui';
+import type { NetworkChoice } from './network.ui';
 import {
   CountryBadgeComponent,
   CountryPickerComponent,
@@ -163,6 +165,7 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
     NgTemplateOutlet,
     CountryBadgeComponent,
     CountryPickerComponent,
+    NetworkPickerComponent,
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
@@ -326,36 +329,22 @@ const COPY: Record<MobileMoneyDirection, Copy> = {
                         }
                       </div>
 
-                      @if (countryInfo(); as c) {
-                        @if (foreign()) {
-                          <div class="field">
-                            <label for="mm-network" class="field__label">Réseau</label>
-                            <select id="mm-network" class="select" formControlName="network">
-                              <option value="" disabled>Choisissez le réseau</option>
-                              @for (n of c.networks; track n.code) {
-                                <option [value]="n.code">{{ n.name }}</option>
-                              }
-                            </select>
-                            @if (form.controls.network.touched && form.controls.network.invalid) {
-                              <span class="field__error">Choisissez le réseau.</span>
-                            }
-                          </div>
+                      <div class="field mm__wide">
+                        <span class="field__label" id="mm-network-label">{{
+                          foreign() ? 'Réseau' : 'Opérateur'
+                        }}</span>
+                        <kp-network-picker
+                          [options]="networkChoices()"
+                          [selected]="networkValue()"
+                          labelledBy="mm-network-label"
+                          (selectedChange)="chooseNetwork($event)"
+                        />
+                        @if (networkControl().touched && networkControl().invalid) {
+                          <span class="field__error">{{
+                            foreign() ? 'Choisissez le réseau.' : 'Choisissez l’opérateur.'
+                          }}</span>
                         }
-                      }
-                      @if (!foreign()) {
-                        <div class="field">
-                          <label for="mm-operator" class="field__label">Opérateur</label>
-                          <select id="mm-operator" class="select" formControlName="operator">
-                            <option value="" disabled>Choisissez l’opérateur</option>
-                            @for (o of operators; track o) {
-                              <option [value]="o">{{ operatorLabel(o) }}</option>
-                            }
-                          </select>
-                          @if (form.controls.operator.touched && form.controls.operator.invalid) {
-                            <span class="field__error">Choisissez l’opérateur.</span>
-                          }
-                        </div>
-                      }
+                      </div>
                     }
 
                     <div class="field mm__wide">
@@ -1420,6 +1409,28 @@ export class SpaceMobileMoneyPage implements OnInit {
 
   selected(event: Event): string {
     return (event.target as HTMLSelectElement).value;
+  }
+
+  /** Réseaux du pays choisi, ou opérateurs de RD Congo. */
+  readonly networkChoices = computed<NetworkChoice[]>(() =>
+    this.foreign()
+      ? (this.countryInfo()?.networks ?? []).map((n) => ({ value: n.code, name: n.name }))
+      : PARTNER_OPERATORS.map((o) => ({ value: o, name: this.operatorLabel(o) })),
+  );
+
+  /** Réseau (autre pays) ou opérateur (RD Congo) du formulaire. */
+  networkControl() {
+    return this.foreign() ? this.form.controls.network : this.form.controls.operator;
+  }
+
+  networkValue(): string {
+    return this.networkControl().value;
+  }
+
+  chooseNetwork(value: string): void {
+    const control = this.networkControl();
+    control.setValue(value);
+    control.markAsTouched();
   }
 
   chooseCountry(code: string): void {

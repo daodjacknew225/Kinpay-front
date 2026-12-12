@@ -45,7 +45,8 @@ export type IconName =
   | 'eye'
   | 'eye-off'
   | 'arrow-down'
-  | 'arrow-up';
+  | 'arrow-up'
+  | 'search';
 
 /**
  * Icônes au trait (24 × 24), couleur du texte courant. Décoratives : le libellé voisin porte le sens.
@@ -191,6 +192,10 @@ export type IconName =
           @case ('card') {
             <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
             <path d="M2.5 10h19M6.5 15h4" />
+          }
+          @case ('search') {
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
           }
           @case ('phone') {
             <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
