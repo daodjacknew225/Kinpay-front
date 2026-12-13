@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { partnerCountry } from '../../domain';
 import type {
+  CryptoOffersSettingsDto,
   PartnerCountryDto,
   PermissionKey,
   RateAutomationDto,
@@ -101,6 +102,7 @@ async function setup(
   permissions: PermissionKey[] = ['CURRENCIES:VIEW', 'CURRENCIES:EDIT'],
   partnerCountries: PartnerCountryDto[] = [],
   auto: RateAutomationDto = automation(),
+  cryptoOffers: CryptoOffersSettingsDto | null = null,
 ) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -116,6 +118,9 @@ async function setup(
   http.expectOne('/api/admin/settings').flush(settings());
   http.expectOne('/api/admin/settings/partner-countries').flush(partnerCountries);
   http.expectOne('/api/admin/settings/rate-automation').flush(auto);
+  const offers = http.expectOne('/api/admin/settings/crypto-offers');
+  if (cryptoOffers) offers.flush(cryptoOffers);
+  else offers.flush(null, { status: 404, statusText: 'Not Found' });
   await settle();
   return { el, http, settle };
 }
@@ -373,5 +378,44 @@ describe('CurrenciesPage', () => {
     const dialog = document.querySelector('kp-partner-country-dialog')!;
     expect(dialog.querySelector<HTMLInputElement>('#pc-buy')!.disabled).toBe(true);
     expect(dialog.textContent).toContain('cours du marché ± 2 %');
+  });
+
+  it('crypto money (D50) : paires proposées, interrupteur par paire', async () => {
+    const offer = (code: string, assetName: string, networkName: string) => ({
+      code: code as CryptoOffersSettingsDto['offers'][number],
+      asset: code.split(':')[0]!,
+      assetName,
+      network: code.split(':')[1]!,
+      networkName,
+      addressHint: '',
+    });
+    const { el, http, settle } = await setup(undefined, [], automation(), {
+      offers: ['USDT:TRC20'],
+      catalogue: [
+        offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'),
+        offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'),
+      ],
+    });
+    const section = el.querySelector('[aria-labelledby="section-crypto-offers"]')!;
+    expect(section.textContent).toContain('1 proposée aux clients');
+    const bep = section.querySelector<HTMLInputElement>('[data-crypto-offer="USDT:BEP20"]')!;
+    expect(bep.checked).toBe(false);
+    bep.click();
+    await settle();
+    const req = http.expectOne('/api/admin/settings/crypto-offers');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ offers: ['USDT:TRC20', 'USDT:BEP20'] });
+    req.flush({
+      offers: ['USDT:TRC20', 'USDT:BEP20'],
+      catalogue: [
+        offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'),
+        offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'),
+      ],
+    });
+    await settle();
+    expect(section.textContent).toContain('2 proposées aux clients');
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe(
+      'USDT BNB Smart Chain (BEP20) proposé.',
+    );
   });
 });

@@ -1,0 +1,232 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import type { CryptoAvailabilityDto, MobileMoneyOperationDto } from '../../domain';
+import { SpaceStore } from '../../core/space/space.store';
+import { makeSpaceMe, makeSpaceWallets } from '../../testing/space-fixtures';
+import { CRYPTO_POLL_MS, SpaceCryptoPage } from './space-crypto.page';
+
+const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const TRON = 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE';
+const BSC = '0x52908400098527886E0F7030069857D2E4169EE7';
+
+const AVAILABLE: CryptoAvailabilityDto = {
+  enabled: true,
+  currency: 'USD',
+  sandbox: true,
+  testMaxAmount: null,
+  offers: [
+    {
+      code: 'USDT:TRC20',
+      asset: 'USDT',
+      assetName: 'Tether (USDT)',
+      network: 'TRC20',
+      networkName: 'Tron (TRC20)',
+      addressHint: 'commence par T',
+    },
+    {
+      code: 'USDT:BEP20',
+      asset: 'USDT',
+      assetName: 'Tether (USDT)',
+      network: 'BEP20',
+      networkName: 'BNB Smart Chain (BEP20)',
+      addressHint: 'commence par 0x',
+    },
+  ],
+};
+
+function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOperationDto {
+  return {
+    id: 'op1',
+    direction: 'DEPOSIT',
+    status: 'PENDING',
+    method: 'CRYPTO',
+    country: 'CD',
+    network: 'TRC20',
+    networkName: null,
+    currency: 'USD',
+    amount: '10',
+    fee: '0',
+    accountAmount: '10',
+    localCurrency: 'USD',
+    localAmount: '10',
+    localFee: '0',
+    rate: '1',
+    operator: null,
+    phone: null,
+    checkoutUrl: 'https://pay.fondeka.test/FDK-1',
+    failureReason: null,
+    note: null,
+    transactionId: null,
+    transactionRef: null,
+    crypto: {
+      asset: 'USDT',
+      assetName: 'Tether (USDT)',
+      network: 'TRC20',
+      networkName: 'Tron (TRC20)',
+      address: 'TFakeInvoiceAddress000000000000001',
+      amount: '10.512345',
+      expiresAt: '2030-01-01T00:30:00.000Z',
+      invoiceUrl: 'https://pay.fondeka.test/FDK-1',
+    },
+    createdAt: '2026-12-13T10:00:00.000Z',
+    completedAt: null,
+    ...over,
+  };
+}
+
+async function setup(direction: 'DEPOSIT' | 'WITHDRAWAL', availability = AVAILABLE) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: ActivatedRoute, useValue: { snapshot: { data: { direction } } } },
+    ],
+  });
+  TestBed.inject(SpaceStore).setMe(makeSpaceMe());
+  const fixture = TestBed.createComponent(SpaceCryptoPage);
+  await fixture.whenStable();
+  const el = fixture.nativeElement as HTMLElement;
+  const http = TestBed.inject(HttpTestingController);
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+  };
+  http.expectOne('/api/me/crypto/availability').flush(availability);
+  http.expectOne('/api/me/wallets').flush(makeSpaceWallets());
+  await settle();
+  const type = (selector: string, value: string) => {
+    const input = el.querySelector<HTMLInputElement>(selector)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const submit = async () => {
+    el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await settle();
+  };
+  return { el, http, settle, type, submit };
+}
+
+describe('Crypto money par Fondeka (D50)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('ajouter : crypto et réseau, devis, facture avec adresse et QR code, suivi jusqu’au crédit', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const { el, http, type, submit, settle } = await setup('DEPOSIT');
+    expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en crypto');
+    expect(
+      [...el.querySelectorAll('[data-offer]')].map((i) => i.getAttribute('data-offer')),
+    ).toEqual(['USDT:TRC20', 'USDT:BEP20']);
+    expect(el.querySelector<HTMLInputElement>('[data-offer="USDT:TRC20"]')!.checked).toBe(true);
+    expect(el.querySelector('#cr-address')).toBeNull();
+
+    await submit();
+    expect(norm(el.textContent)).toContain('Indiquez le montant.');
+
+    type('#cr-amount', '10');
+    await submit();
+    const quote = http.expectOne((r) => r.url === '/api/me/crypto/quote');
+    expect(quote.request.params.get('direction')).toBe('DEPOSIT');
+    expect(quote.request.params.get('network')).toBe('TRC20');
+    quote.flush({
+      currency: 'USD',
+      amount: '10',
+      providerFee: '0.5',
+      fee: '0.2',
+      accountAmount: '9.8',
+      payAmount: '10.5',
+    });
+    await settle();
+    const text = norm(el.textContent);
+    expect(text).toContain('Frais du partenaire');
+    expect(text).toContain('Crédité sur votre compte');
+    expect(text).toContain('9,8 $');
+
+    await submit();
+    const req = http.expectOne('/api/me/crypto/deposits');
+    expect(req.request.body).toMatchObject({ asset: 'USDT', network: 'TRC20', amount: '10' });
+    req.flush(operation());
+    await settle();
+    expect(norm(el.querySelector('[data-crypto-amount]')?.textContent)).toBe('10.512345 USDT');
+    expect(el.querySelector('[data-address]')?.textContent).toBe(
+      'TFakeInvoiceAddress000000000000001',
+    );
+    expect(el.querySelector('svg.cr__qr path')?.getAttribute('d')).toBeTruthy();
+
+    vi.advanceTimersByTime(CRYPTO_POLL_MS);
+    http
+      .expectOne('/api/me/mobile-money/operations/op1')
+      .flush(operation({ status: 'SUCCESS', fee: '0.2', accountAmount: '9.8' }));
+    await settle();
+    http.expectOne('/api/me/wallets').flush(makeSpaceWallets());
+    await settle();
+    expect(norm(el.textContent)).toContain('Argent ajouté');
+  });
+
+  it('envoyer : adresse vérifiée selon le réseau, PIN, compte débité', async () => {
+    const { el, http, type, submit, settle } = await setup('WITHDRAWAL');
+    expect(el.querySelector('h1')?.textContent).toBe('Envoyer de la crypto');
+    el.querySelector<HTMLInputElement>('[data-offer="USDT:BEP20"]')!.click();
+    await settle();
+    type('#cr-amount', '10');
+    type('#cr-address', TRON);
+    await submit();
+    expect(norm(el.textContent)).toContain(
+      'Adresse invalide pour le réseau BNB Smart Chain (BEP20).',
+    );
+    http.expectNone((r) => r.url === '/api/me/crypto/quote');
+
+    type('#cr-address', BSC);
+    await submit();
+    http
+      .expectOne((r) => r.url === '/api/me/crypto/quote')
+      .flush({
+        currency: 'USD',
+        amount: '10',
+        providerFee: '0.5',
+        fee: '0',
+        accountAmount: '10.5',
+        payAmount: '10',
+      });
+    await settle();
+    expect(norm(el.textContent)).toContain(BSC);
+    expect(norm(el.textContent)).toContain('Total débité');
+
+    await submit();
+    expect(norm(el.textContent)).toContain('Saisissez votre code PIN');
+    type('#cr-pin', '481516');
+    await submit();
+    const req = http.expectOne('/api/me/crypto/withdrawals');
+    expect(req.request.body).toMatchObject({
+      asset: 'USDT',
+      network: 'BEP20',
+      address: BSC,
+      amount: '10',
+      pin: '481516',
+    });
+    req.flush(
+      operation({
+        direction: 'WITHDRAWAL',
+        status: 'FAILED',
+        network: 'BEP20',
+        transactionId: 't1',
+        failureReason: 'Envoi refusé par le partenaire.',
+        crypto: { ...operation().crypto!, network: 'BEP20', address: BSC, amount: null },
+      }),
+    );
+    await settle();
+    http.expectOne('/api/me/wallets').flush(makeSpaceWallets());
+    await settle();
+    const text = norm(el.textContent);
+    expect(text).toContain('Envoi non abouti');
+    expect(text).toContain('Votre compte a été remboursé.');
+  });
+
+  it('crypto money fermée : message, pas de formulaire', async () => {
+    const { el } = await setup('DEPOSIT', { ...AVAILABLE, enabled: false, offers: [] });
+    expect(el.querySelector('[data-off]')).not.toBeNull();
+    expect(el.querySelector('#cr-amount')).toBeNull();
+  });
+});

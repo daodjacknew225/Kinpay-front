@@ -9,7 +9,14 @@ import {
   formatDateTime,
   formatNumber,
 } from '../../domain';
-import type { CurrencyDto, CurrencyKind, PartnerCountryDto, RateAutomationDto } from '../../domain';
+import type {
+  CryptoOfferCode,
+  CryptoOffersSettingsDto,
+  CurrencyDto,
+  CurrencyKind,
+  PartnerCountryDto,
+  RateAutomationDto,
+} from '../../domain';
 import type { BadgeVariant } from '../../shared/ui/badge.component';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
@@ -119,6 +126,44 @@ export class CurrenciesPage {
     void this.load();
     void this.loadCountries();
     void this.loadAutomation();
+    void this.loadCryptoOffers();
+  }
+
+  /** Crypto money (D50) : paires crypto / réseau proposées ; null si non chargées. */
+  readonly cryptoOffers = signal<CryptoOffersSettingsDto | null>(null);
+  readonly cryptoSaving = signal<string | null>(null);
+  readonly cryptoSummary = computed(() => {
+    const n = this.cryptoOffers()?.offers.length ?? 0;
+    return n === 0 ? 'Aucune proposée aux clients' : `${n} proposée${n > 1 ? 's' : ''} aux clients`;
+  });
+
+  async loadCryptoOffers(): Promise<void> {
+    try {
+      this.cryptoOffers.set(await this.api.cryptoOffers());
+    } catch {
+      this.cryptoOffers.set(null);
+    }
+  }
+
+  cryptoOpen(code: string): boolean {
+    return (this.cryptoOffers()?.offers ?? []).includes(code as CryptoOfferCode);
+  }
+
+  async toggleCryptoOffer(code: string, label: string, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const open = input.checked;
+    input.checked = this.cryptoOpen(code);
+    const current = this.cryptoOffers()?.offers ?? [];
+    const offers = open ? [...current, code as CryptoOfferCode] : current.filter((c) => c !== code);
+    this.cryptoSaving.set(code);
+    try {
+      this.cryptoOffers.set(await this.api.updateCryptoOffers({ offers }));
+      this.snackbar.success(`${label} ${open ? 'proposé' : 'retiré'}.`);
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.cryptoSaving.set(null);
+    }
   }
 
   async loadAutomation(): Promise<void> {

@@ -64,9 +64,16 @@ function clientRoutes(label: string): Route[] {
     {
       path: 'crypto/ajouter',
       title: `KinPay Cash · ${label} · Crypto money · Ajouter de l’argent`,
-      data: { direction: 'DEPOSIT', method: 'CRYPTO' },
+      data: { direction: 'DEPOSIT' },
       loadComponent: () =>
-        import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
+        import('./space/client/space-crypto.page').then((m) => m.SpaceCryptoPage),
+    },
+    {
+      path: 'crypto/envoyer',
+      title: `KinPay Cash · ${label} · Crypto money · Envoyer de l’argent`,
+      data: { direction: 'WITHDRAWAL' },
+      loadComponent: () =>
+        import('./space/client/space-crypto.page').then((m) => m.SpaceCryptoPage),
     },
   ];
 }

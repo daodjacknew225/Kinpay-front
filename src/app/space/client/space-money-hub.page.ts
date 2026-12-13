@@ -55,9 +55,10 @@ const HUBS: Record<MoneyHubKind, Hub> = {
         text: 'Rechargez votre portefeuille KinPay Cash en payant en cryptomonnaie.',
       },
       {
+        path: '/crypto/envoyer',
         icon: 'arrow-up',
         title: 'Envoyer de l’argent',
-        text: 'Transférez des cryptomonnaies vers une adresse externe.',
+        text: 'Envoyez des dollars de votre portefeuille en cryptomonnaie vers une adresse.',
       },
     ],
   },

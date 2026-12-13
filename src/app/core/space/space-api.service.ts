@@ -2,6 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   ChangePinInput,
+  CryptoAvailabilityDto,
+  CryptoQuoteDto,
+  SpaceCryptoDepositInput,
+  SpaceCryptoWithdrawalInput,
   MobileMoneyAvailabilityDto,
   MobileMoneyOperationDto,
   MobileMoneyQuoteDto,
@@ -149,6 +153,37 @@ export class SpaceApiService {
       this.http.get<MobileMoneyOperationDto>(
         `/api/me/mobile-money/operations/${encodeURIComponent(id)}`,
       ),
+    );
+  }
+
+  // ── Crypto money par Fondeka (D50) ──
+
+  cryptoAvailability(): Promise<CryptoAvailabilityDto> {
+    return firstValueFrom(this.http.get<CryptoAvailabilityDto>('/api/me/crypto/availability'));
+  }
+
+  cryptoQuote(q: {
+    direction: 'DEPOSIT' | 'WITHDRAWAL';
+    asset: string;
+    network: string;
+    amount: string;
+  }): Promise<CryptoQuoteDto> {
+    return firstValueFrom(
+      this.http.get<CryptoQuoteDto>('/api/me/crypto/quote', {
+        params: new HttpParams({ fromObject: q }),
+      }),
+    );
+  }
+
+  cryptoDeposit(input: SpaceCryptoDepositInput): Promise<MobileMoneyOperationDto> {
+    return firstValueFrom(
+      this.http.post<MobileMoneyOperationDto>('/api/me/crypto/deposits', input),
+    );
+  }
+
+  cryptoWithdrawal(input: SpaceCryptoWithdrawalInput): Promise<MobileMoneyOperationDto> {
+    return firstValueFrom(
+      this.http.post<MobileMoneyOperationDto>('/api/me/crypto/withdrawals', input),
     );
   }
 }

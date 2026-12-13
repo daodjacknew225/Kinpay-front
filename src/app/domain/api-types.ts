@@ -129,3 +129,13 @@ export type PartnerCurrencyRateInput = Schemas['PartnerCurrencyRateInput'];
 // Cours automatiques (D48)
 export type RateAutomationDto = Schemas['RateAutomation'];
 export type RateAutomationInput = Schemas['RateAutomationInput'];
+
+// Crypto money par Fondeka (D50)
+export type CryptoOfferDto = Schemas['CryptoOffer'];
+export type CryptoAvailabilityDto = Schemas['CryptoAvailability'];
+export type CryptoQuoteDto = Schemas['CryptoQuote'];
+export type CryptoDetailsDto = Schemas['CryptoDetails'];
+export type CryptoOffersSettingsDto = Schemas['CryptoOffersSettings'];
+export type CryptoOffersInput = Schemas['CryptoOffersInput'];
+export type SpaceCryptoDepositInput = Schemas['SpaceCryptoDepositInput'];
+export type SpaceCryptoWithdrawalInput = Schemas['SpaceCryptoWithdrawalInput'];

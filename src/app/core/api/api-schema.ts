@@ -1292,6 +1292,67 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings/crypto-offers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Crypto money (D50) — paires crypto / réseau proposées aux clients, et catalogue */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Paires ouvertes et catalogue */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoOffersSettings'];
+          };
+        };
+      };
+    };
+    /** Choisit les paires crypto / réseau proposées (D50), à ouvrir aussi chez Fondeka */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CryptoOffersInput'];
+        };
+      };
+      responses: {
+        /** @description Enregistré */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoOffersSettings'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/partner-countries': {
     parameters: {
       query?: never;
@@ -3039,6 +3100,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/webhooks/fondeka': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Adresse du webhook Fondeka en ligne (test d'accessibilité) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description En ligne */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Notification du partenaire crypto Fondeka (D50)
+     * @description Corps brut signé (X-Fondeka-Signature = `v1=` + HMAC-SHA256 hexadécimal de « X-Fondeka-Timestamp.corps » avec FONDEKA_WEBHOOK_SECRET, horodatage à moins de 5 minutes). Répond toujours 200 ; une notification signée d'une opération connue est revérifiée auprès de Fondeka avant toute écriture. Événements : business_api.collection.completed|failed, business_api.payout.completed|failed.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            id?: string;
+            type?: string;
+            environment?: string;
+            data?: Record<string, never>;
+          };
+        };
+      };
+      responses: {
+        /** @description Reçue */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/webhooks/saspay': {
     parameters: {
       query?: never;
@@ -4263,6 +4388,244 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/crypto/availability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — crypto money ouverte et paires crypto / réseau proposées (D50) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Disponibilité (enabled = Fondeka configuré et au moins une paire ouverte) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoAvailability'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/crypto/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Espace client — frais d'une opération crypto avant confirmation (D50)
+     * @description Frais Fondeka (payés par le client en plus, devis du partenaire) et frais KinPay (grilles « Dépôt en crypto » / « Envoi de crypto »), en dollars.
+     */
+    get: {
+      parameters: {
+        query: {
+          direction: components['schemas']['MobileMoneyDirection'];
+          asset: string;
+          network: string;
+          amount: components['schemas']['Decimal'];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Devis */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoQuote'];
+          };
+        };
+        /** @description Paire fermée (CRYPTO_OFFER_UNAVAILABLE) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Crypto money indisponible (CRYPTO_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/crypto/deposits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — ajouter de l'argent en crypto par Fondeka, en USD (D50)
+     * @description Crée une facture crypto chez Fondeka : `crypto` donne l'adresse, la quantité de jetons et l'expiration ; `checkoutUrl` la page de la facture. Le portefeuille USD est crédité du montant réellement reçu moins les frais KinPay quand Fondeka confirme (notification signée ou vérification périodique). Suivi par GET /me/mobile-money/operations/{id}.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceCryptoDepositInput'];
+        };
+      };
+      responses: {
+        /** @description Facture créée */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperation'];
+          };
+        };
+        /** @description Paire fermée (CRYPTO_OFFER_UNAVAILABLE) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Plafonds KYC, plafond de recette (MOBILE_MONEY_TEST_RESTRICTED), clé réutilisée */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Crypto money indisponible (CRYPTO_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/crypto/withdrawals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — envoyer des dollars en crypto vers une adresse, confirmé par le PIN (D50)
+     * @description Adresse vérifiée selon le réseau. Le portefeuille USD est débité tout de suite du montant plus les frais (Fondeka + KinPay) ; Fondeka paie l'adresse (prix plafonné au devis). En cas d'échec, l'écriture est contre-passée et le client remboursé.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceCryptoWithdrawalInput'];
+        };
+      };
+      responses: {
+        /** @description Envoi enregistré (PENDING, ou FAILED si Fondeka l'a refusé — argent rendu) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MobileMoneyOperation'];
+          };
+        };
+        /** @description Adresse invalide pour le réseau (CRYPTO_ADDRESS_INVALID), paire fermée, PIN erroné (TRANSFER_PIN_INVALID) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Solde insuffisant, plafonds KYC, prix changé (CRYPTO_PRICE_CHANGED) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Crypto money indisponible (CRYPTO_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/mobile-money/withdrawals': {
     parameters: {
       query?: never;
@@ -4887,6 +5250,7 @@ export interface components {
       | 'MOBILE_MONEY_WITHDRAWAL'
       | 'CARD_DEPOSIT'
       | 'CRYPTO_DEPOSIT'
+      | 'CRYPTO_WITHDRAWAL'
       | 'AGENT_DEPOSIT'
       | 'AGENT_WITHDRAWAL'
       | 'CURRENCY_EXCHANGE'
@@ -6009,6 +6373,87 @@ export interface components {
       reason?: string;
       idempotencyKey: components['schemas']['IdempotencyKey'];
     };
+    /** @enum {string} */
+    CryptoOfferCode:
+      | 'USDT:TRC20'
+      | 'USDT:BEP20'
+      | 'USDT:ERC20'
+      | 'USDT:POLYGON'
+      | 'USDT:SOLANA'
+      | 'USDC:ERC20'
+      | 'USDC:BEP20'
+      | 'USDC:POLYGON'
+      | 'USDC:SOLANA'
+      | 'USDC:BASE'
+      | 'BTC:BTC'
+      | 'ETH:ERC20';
+    CryptoOffer: {
+      code: components['schemas']['CryptoOfferCode'];
+      asset: string;
+      assetName: string;
+      network: string;
+      networkName: string;
+      addressHint: string;
+    };
+    CryptoAvailability: {
+      enabled: boolean;
+      /** @description Devise des montants et du portefeuille crédité ou débité (USD) */
+      currency: string;
+      offers: components['schemas']['CryptoOffer'][];
+      /** @description Plafond par opération hors production avec une clé réelle */
+      testMaxAmount: string | null;
+      sandbox: boolean;
+    };
+    CryptoQuote: {
+      currency: string;
+      amount: components['schemas']['Decimal'];
+      /** @description Frais Fondeka, payés par le client en plus */
+      providerFee: components['schemas']['Decimal'];
+      /** @description Frais KinPay */
+      fee: components['schemas']['Decimal'];
+      /** @description Dépôt — montant crédité ; envoi — montant débité */
+      accountAmount: components['schemas']['Decimal'];
+      /** @description Dépôt — à payer en crypto (contre-valeur) ; envoi — reçu par l'adresse */
+      payAmount: components['schemas']['Decimal'];
+    };
+    CryptoDetails: {
+      asset: string;
+      assetName: string;
+      network: string;
+      networkName: string;
+      /** @description Dépôt — adresse où payer ; envoi — adresse du destinataire */
+      address: string | null;
+      /** @description Quantité de jetons à payer (facture) */
+      amount: string | null;
+      /** Format: date-time */
+      expiresAt: string | null;
+      /** @description Page de la facture Fondeka (tant qu'elle est en attente) */
+      invoiceUrl: string | null;
+    };
+    CryptoOffersSettings: {
+      offers: components['schemas']['CryptoOfferCode'][];
+      catalogue: components['schemas']['CryptoOffer'][];
+    };
+    CryptoOffersInput: {
+      offers: components['schemas']['CryptoOfferCode'][];
+    };
+    SpaceCryptoDepositInput: {
+      asset: string;
+      network: string;
+      /** @description En dollars, montant à créditer avant frais KinPay */
+      amount: components['schemas']['Decimal'];
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    SpaceCryptoWithdrawalInput: {
+      asset: string;
+      network: string;
+      address: string;
+      /** @description En dollars, montant reçu par l'adresse (frais en plus) */
+      amount: components['schemas']['Decimal'];
+      pin: string;
+      note?: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
     MobileMoneyOperation: {
       /** Format: uuid */
       id: string;
@@ -6044,6 +6489,8 @@ export interface components {
       note: string | null;
       transactionId: string | null;
       transactionRef: string | null;
+      /** @description Opération crypto (D50) — crypto, réseau, adresse, facture ; null sinon */
+      crypto: components['schemas']['CryptoDetails'] | null;
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */

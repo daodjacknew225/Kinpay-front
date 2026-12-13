@@ -39,6 +39,7 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
     note: null,
     transactionId: null,
     transactionRef: null,
+    crypto: null,
     createdAt: '2026-12-11T10:00:00.000Z',
     completedAt: null,
     ...over,

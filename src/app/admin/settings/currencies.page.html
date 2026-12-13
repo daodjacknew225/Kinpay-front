@@ -336,5 +336,57 @@
         </p>
       </section>
     }
+
+    @if (cryptoOffers(); as crypto) {
+      <section class="currencies__section" aria-labelledby="section-crypto-offers">
+        <div class="currencies__head">
+          <h2 class="currencies__title" id="section-crypto-offers">Crypto money (Fondeka)</h2>
+          <span class="currencies__summary" aria-live="polite">{{ cryptoSummary() }}</span>
+        </div>
+        <div class="table-frame">
+          <table class="table countries">
+            <thead>
+              <tr>
+                <th scope="col">Crypto</th>
+                <th scope="col">Réseau</th>
+                <th scope="col"><span class="visually-hidden">Proposée</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of crypto.catalogue; track o.code) {
+                <tr [class.is-inactive]="!cryptoOpen(o.code)">
+                  <td>
+                    <strong>{{ o.assetName }}</strong>
+                  </td>
+                  <td>{{ o.networkName }}</td>
+                  <td class="countries__actions">
+                    <label class="switch switch--inline" [class.is-locked]="!canEdit()">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        class="switch__input"
+                        [attr.data-crypto-offer]="o.code"
+                        [checked]="cryptoOpen(o.code)"
+                        [disabled]="!canEdit() || cryptoSaving() === o.code"
+                        [attr.aria-label]="o.assetName + ' sur ' + o.networkName + ' proposé'"
+                        (change)="toggleCryptoOffer(o.code, o.asset + ' ' + o.networkName, $event)"
+                      />
+                      <span class="switch__track" aria-hidden="true">
+                        <span class="switch__thumb"></span>
+                      </span>
+                    </label>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="currencies__note">
+          Ajout et envoi de crypto en dollars, portefeuille USD. Chaque paire proposée doit aussi
+          être ouverte sur le compte Fondeka Business. Frais : grilles « Dépôt en crypto » et «
+          Envoi de crypto » (dollars), en plus des frais Fondeka payés par le client.
+        </p>
+      </section>
+    }
   }
 </div>

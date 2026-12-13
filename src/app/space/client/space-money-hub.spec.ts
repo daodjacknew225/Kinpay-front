@@ -33,14 +33,14 @@ describe('Rubriques Mobile money et Crypto money', () => {
     expect(el.querySelector('.is-soon')).toBeNull();
   });
 
-  it('Crypto money : ajouter de l’argent, envoi vers une adresse externe bientôt', async () => {
+  it('Crypto money : ajouter de l’argent et envoyer vers une adresse (D50)', async () => {
     const el = await render('CRYPTO');
     expect(el.querySelector('h1')?.textContent).toBe('Crypto money');
     const links = [...el.querySelectorAll<HTMLAnchorElement>('a.hub__option')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/client/crypto/ajouter']);
-    const soon = el.querySelector('.is-soon')!;
-    expect(soon.getAttribute('aria-disabled')).toBe('true');
-    expect(norm(soon.textContent)).toContain('Envoyer de l’argent');
-    expect(norm(soon.textContent)).toContain('Bientôt');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/client/crypto/ajouter',
+      '/client/crypto/envoyer',
+    ]);
+    expect(el.querySelector('.is-soon')).toBeNull();
   });
 });

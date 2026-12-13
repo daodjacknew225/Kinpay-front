@@ -11,7 +11,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { OnInit } from '@angular/core';
 import type { AbstractControl, ValidationErrors } from '@angular/forms';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   HOME_COUNTRY,
   HOME_NETWORK_OPERATORS,
@@ -1150,6 +1150,7 @@ export class SpaceMobileMoneyPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly openPage = inject(OPEN_PAYMENT_PAGE);
+  private readonly router = inject(Router);
 
   readonly direction: MobileMoneyDirection =
     this.routeData('direction') === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT';
@@ -1500,6 +1501,11 @@ export class SpaceMobileMoneyPage implements OnInit {
   }
 
   chooseMethod(m: PartnerMethod): void {
+    // Crypto par Fondeka (D50) : sa propre page (crypto, réseau, facture)
+    if (m === 'CRYPTO' && !this.fixedMethod) {
+      void this.router.navigateByUrl(`${this.home()}/crypto/ajouter`);
+      return;
+    }
     this.setMethod(m);
     this.step.set('form');
   }
