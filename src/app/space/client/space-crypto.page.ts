@@ -124,7 +124,9 @@ const COPY = {
                             [value]="o.code"
                             [attr.data-offer]="o.code"
                           />
-                          <span class="cr__coin" aria-hidden="true">{{ o.asset }}</span>
+                          <span class="cr__coin" [attr.data-coin]="o.asset" aria-hidden="true">{{
+                            o.asset
+                          }}</span>
                           <span class="cr__offer-text">
                             <strong>{{ o.assetName }}</strong>
                             <span>Réseau {{ o.networkName }}</span>
@@ -476,6 +478,19 @@ const COPY = {
       font-weight: 800;
       color: #fff;
       background: #26a17b;
+    }
+    .cr__coin[data-coin='USDC'] {
+      background: #2775ca;
+    }
+    .cr__coin[data-coin='BTC'] {
+      background: #f7931a;
+    }
+    .cr__coin[data-coin='ETH'] {
+      background: #627eea;
+    }
+    .cr__coin[data-coin='BNB'] {
+      color: #3a2a00;
+      background: #f3ba2f;
     }
     .cr__offer-text {
       display: flex;

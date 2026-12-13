@@ -6378,15 +6378,12 @@ export interface components {
       | 'USDT:TRC20'
       | 'USDT:BEP20'
       | 'USDT:ERC20'
-      | 'USDT:POLYGON'
-      | 'USDT:SOLANA'
-      | 'USDC:ERC20'
+      | 'USDC:TRC20'
       | 'USDC:BEP20'
-      | 'USDC:POLYGON'
-      | 'USDC:SOLANA'
-      | 'USDC:BASE'
+      | 'USDC:ERC20'
       | 'BTC:BTC'
-      | 'ETH:ERC20';
+      | 'ETH:ERC20'
+      | 'BNB:BEP20';
     CryptoOffer: {
       code: components['schemas']['CryptoOfferCode'];
       asset: string;
