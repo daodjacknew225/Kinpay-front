@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import type { CryptoAvailabilityDto, MobileMoneyOperationDto } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
 import { makeSpaceMe, makeSpaceWallets } from '../../testing/space-fixtures';
@@ -76,13 +76,22 @@ function operation(over: Partial<MobileMoneyOperationDto> = {}): MobileMoneyOper
   };
 }
 
-async function setup(direction: 'DEPOSIT' | 'WITHDRAWAL', availability = AVAILABLE) {
+async function setup(
+  direction: 'DEPOSIT' | 'WITHDRAWAL',
+  availability = AVAILABLE,
+  asset: string | null = null,
+) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { snapshot: { data: { direction } } } },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: { data: { direction }, paramMap: convertToParamMap(asset ? { asset } : {}) },
+        },
+      },
     ],
   });
   TestBed.inject(SpaceStore).setMe(makeSpaceMe());
@@ -228,6 +237,36 @@ describe('Crypto money par Fondeka (D50)', () => {
     const text = norm(el.textContent);
     expect(text).toContain('Envoi non abouti');
     expect(text).toContain('Votre compte a été remboursé.');
+  });
+
+  it('crypto choisie dans la rubrique : seulement ses réseaux ; crypto non proposée', async () => {
+    const withBtc: CryptoAvailabilityDto = {
+      ...AVAILABLE,
+      offers: [
+        ...AVAILABLE.offers,
+        {
+          code: 'BTC:BTC',
+          asset: 'BTC',
+          assetName: 'Bitcoin (BTC)',
+          network: 'BTC',
+          networkName: 'Bitcoin',
+          addressHint: 'commence par bc1, 1 ou 3',
+        },
+      ],
+    };
+    const { el } = await setup('DEPOSIT', withBtc, 'usdt');
+    expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en USDT');
+    expect(
+      [...el.querySelectorAll('[data-offer]')].map((i) => i.getAttribute('data-offer')),
+    ).toEqual(['USDT:TRC20', 'USDT:BEP20']);
+    expect(norm(el.querySelector('legend')?.textContent)).toBe('Réseau');
+    expect(el.querySelector('.cr__change')?.getAttribute('href')).toBe('/client/crypto');
+    TestBed.resetTestingModule();
+
+    const other = await setup('WITHDRAWAL', AVAILABLE, 'eth');
+    expect(other.el.querySelector('h1')?.textContent).toBe('Envoyer en ETH');
+    expect(other.el.querySelector('[data-unknown]')).not.toBeNull();
+    expect(other.el.querySelector('form')).toBeNull();
   });
 
   it('crypto money fermée : message, pas de formulaire', async () => {

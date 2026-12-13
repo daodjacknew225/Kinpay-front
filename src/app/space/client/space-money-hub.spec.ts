@@ -6,7 +6,7 @@ import { SpaceMoneyHubPage } from './space-money-hub.page';
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
-async function render(hub: 'MOBILE_MONEY' | 'CRYPTO') {
+async function render(hub: 'MOBILE_MONEY') {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -19,7 +19,7 @@ async function render(hub: 'MOBILE_MONEY' | 'CRYPTO') {
   return fixture.nativeElement as HTMLElement;
 }
 
-describe('Rubriques Mobile money et Crypto money', () => {
+describe('Rubrique Mobile money', () => {
   it('Mobile money : ajouter ou envoyer de l’argent', async () => {
     const el = await render('MOBILE_MONEY');
     expect(el.querySelector('h1')?.textContent).toBe('Mobile money');
@@ -30,17 +30,6 @@ describe('Rubriques Mobile money et Crypto money', () => {
     ]);
     expect(norm(links[0]!.textContent)).toContain('Ajouter de l’argent');
     expect(norm(links[1]!.textContent)).toContain('Envoyer de l’argent');
-    expect(el.querySelector('.is-soon')).toBeNull();
-  });
-
-  it('Crypto money : ajouter de l’argent et envoyer vers une adresse (D50)', async () => {
-    const el = await render('CRYPTO');
-    expect(el.querySelector('h1')?.textContent).toBe('Crypto money');
-    const links = [...el.querySelectorAll<HTMLAnchorElement>('a.hub__option')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      '/client/crypto/ajouter',
-      '/client/crypto/envoyer',
-    ]);
     expect(el.querySelector('.is-soon')).toBeNull();
   });
 });

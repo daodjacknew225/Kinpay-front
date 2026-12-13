@@ -5,8 +5,8 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import type { IconName } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 
-/** Rubrique de l'espace client : mobile money ou crypto money. */
-export type MoneyHubKind = 'MOBILE_MONEY' | 'CRYPTO';
+/** Rubrique de l'espace client à deux choix (la crypto money a sa page : space-crypto-hub). */
+export type MoneyHubKind = 'MOBILE_MONEY';
 
 interface HubOption {
   /** Chemin relatif à l'accueil de l'espace ; absent = prévu (« Bientôt »). */
@@ -40,25 +40,6 @@ const HUBS: Record<MoneyHubKind, Hub> = {
         icon: 'arrow-up',
         title: 'Envoyer de l’argent',
         text: 'Transférez de votre portefeuille KinPay Cash vers un numéro mobile money.',
-      },
-    ],
-  },
-  CRYPTO: {
-    icon: 'bitcoin',
-    title: 'Crypto money',
-    subtitle: 'Payez en cryptomonnaie ; votre portefeuille en dollars est crédité.',
-    options: [
-      {
-        path: '/crypto/ajouter',
-        icon: 'arrow-down',
-        title: 'Ajouter de l’argent',
-        text: 'Rechargez votre portefeuille KinPay Cash en payant en cryptomonnaie.',
-      },
-      {
-        path: '/crypto/envoyer',
-        icon: 'arrow-up',
-        title: 'Envoyer de l’argent',
-        text: 'Envoyez des dollars de votre portefeuille en cryptomonnaie vers une adresse.',
       },
     ],
   },

@@ -57,9 +57,8 @@ function clientRoutes(label: string): Route[] {
     {
       path: 'crypto',
       title: `KinPay Cash · ${label} · Crypto money`,
-      data: { hub: 'CRYPTO' },
       loadComponent: () =>
-        import('./space/client/space-money-hub.page').then((m) => m.SpaceMoneyHubPage),
+        import('./space/client/space-crypto-hub.page').then((m) => m.SpaceCryptoHubPage),
     },
     {
       path: 'crypto/ajouter',
@@ -71,6 +70,27 @@ function clientRoutes(label: string): Route[] {
     {
       path: 'crypto/envoyer',
       title: `KinPay Cash · ${label} · Crypto money · Envoyer de l’argent`,
+      data: { direction: 'WITHDRAWAL' },
+      loadComponent: () =>
+        import('./space/client/space-crypto.page').then((m) => m.SpaceCryptoPage),
+    },
+    // Une crypto choisie (D50) : l'opération, puis le formulaire limité à cette crypto
+    {
+      path: 'crypto/:asset',
+      title: `KinPay Cash · ${label} · Crypto money`,
+      loadComponent: () =>
+        import('./space/client/space-crypto-hub.page').then((m) => m.SpaceCryptoHubPage),
+    },
+    {
+      path: 'crypto/:asset/ajouter',
+      title: `KinPay Cash · ${label} · Crypto money · Ajouter de l’argent`,
+      data: { direction: 'DEPOSIT' },
+      loadComponent: () =>
+        import('./space/client/space-crypto.page').then((m) => m.SpaceCryptoPage),
+    },
+    {
+      path: 'crypto/:asset/envoyer',
+      title: `KinPay Cash · ${label} · Crypto money · Envoyer`,
       data: { direction: 'WITHDRAWAL' },
       loadComponent: () =>
         import('./space/client/space-crypto.page').then((m) => m.SpaceCryptoPage),

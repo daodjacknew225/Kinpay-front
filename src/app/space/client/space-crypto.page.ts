@@ -38,6 +38,7 @@ import { PasswordToggleComponent } from '../../shared/ui/password-toggle.compone
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { spaceMoney } from '../space-display';
+import { CryptoCoinComponent } from './crypto-coin.ui';
 import { qrPath } from './space-receive.page';
 
 export type CryptoDirection = 'DEPOSIT' | 'WITHDRAWAL';
@@ -93,10 +94,11 @@ const COPY = {
     PageHeaderComponent,
     PasswordToggleComponent,
     SpinnerComponent,
+    CryptoCoinComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <kp-page-header [icon]="copy.icon" [title]="copy.title" [subtitle]="copy.subtitle" />
+    <kp-page-header [icon]="copy.icon" [title]="title" [subtitle]="copy.subtitle" />
     <div class="page-body">
       <div class="page-split">
         <div class="page-split__main">
@@ -110,13 +112,31 @@ const COPY = {
                 <p>La crypto money n’est pas encore ouverte. Réessayez plus tard.</p>
                 <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
               </section>
+            } @else if (offers().length === 0) {
+              <section class="card cr__state" data-unknown>
+                <span class="cr__badge cr__badge--ko" aria-hidden="true"
+                  ><kp-icon name="alert" [size]="26"
+                /></span>
+                <h2>Crypto non proposée</h2>
+                <p>Cette cryptomonnaie n’est pas proposée pour l’instant.</p>
+                <a class="btn btn--secondary" [routerLink]="home() + '/crypto'">Voir les cryptos</a>
+              </section>
             } @else {
               @switch (step()) {
                 @case ('form') {
                   <form class="card cr__form" [formGroup]="form" (ngSubmit)="review()" novalidate>
+                    @if (asset) {
+                      <a class="cr__change" [routerLink]="home() + '/crypto'">
+                        <kp-crypto-coin [asset]="asset" [size]="28" />
+                        <span>{{ offers()[0]?.assetName }}</span>
+                        <span class="cr__change-link">Changer de crypto</span>
+                      </a>
+                    }
                     <fieldset class="cr__offers">
-                      <legend class="field__label">Crypto et réseau</legend>
-                      @for (o of a.offers; track o.code) {
+                      <legend class="field__label">
+                        {{ asset ? 'Réseau' : 'Crypto et réseau' }}
+                      </legend>
+                      @for (o of offers(); track o.code) {
                         <label class="cr__offer" [class.is-active]="offer()?.code === o.code">
                           <input
                             type="radio"
@@ -124,12 +144,15 @@ const COPY = {
                             [value]="o.code"
                             [attr.data-offer]="o.code"
                           />
-                          <span class="cr__coin" [attr.data-coin]="o.asset" aria-hidden="true">{{
-                            o.asset
-                          }}</span>
+                          <kp-crypto-coin [asset]="o.asset" />
                           <span class="cr__offer-text">
-                            <strong>{{ o.assetName }}</strong>
-                            <span>Réseau {{ o.networkName }}</span>
+                            @if (asset) {
+                              <strong>{{ o.networkName }}</strong>
+                              <span>Adresse : {{ o.addressHint }}</span>
+                            } @else {
+                              <strong>{{ o.assetName }}</strong>
+                              <span>Réseau {{ o.networkName }}</span>
+                            }
                           </span>
                         </label>
                       }
@@ -467,30 +490,23 @@ const COPY = {
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
-    .cr__coin {
-      flex: none;
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      font-weight: 800;
-      color: #fff;
-      background: #26a17b;
+    .cr__change {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      color: var(--text);
+      font-weight: 600;
+      text-decoration: none;
     }
-    .cr__coin[data-coin='USDC'] {
-      background: #2775ca;
+    .cr__change:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
     }
-    .cr__coin[data-coin='BTC'] {
-      background: #f7931a;
-    }
-    .cr__coin[data-coin='ETH'] {
-      background: #627eea;
-    }
-    .cr__coin[data-coin='BNB'] {
-      color: #3a2a00;
-      background: #f3ba2f;
+    .cr__change-link {
+      margin-left: auto;
+      color: var(--primary);
+      font-size: 13.5px;
     }
     .cr__offer-text {
       display: flex;
@@ -645,6 +661,13 @@ export class SpaceCryptoPage implements OnInit {
   readonly direction: CryptoDirection =
     this.route.snapshot.data?.['direction'] === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT';
   readonly copy = COPY[this.direction];
+  /** Crypto choisie dans la rubrique (/crypto/:asset/…) ; null = toutes les cryptos proposées. */
+  readonly asset = (this.route.snapshot.paramMap?.get('asset') ?? '').toUpperCase() || null;
+  readonly title = this.asset
+    ? this.direction === 'DEPOSIT'
+      ? `Ajouter de l’argent en ${this.asset}`
+      : `Envoyer en ${this.asset}`
+    : this.copy.title;
   readonly amountLabel =
     this.direction === 'DEPOSIT' ? 'Montant à ajouter (dollars)' : 'Montant à envoyer (dollars)';
   readonly pinLength = PIN_LENGTH;
@@ -665,8 +688,12 @@ export class SpaceCryptoPage implements OnInit {
   private operationKey = newOperationKey();
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  /** Paires proposées, limitées à la crypto choisie s'il y en a une. */
+  readonly offers = computed<CryptoOfferDto[]>(() =>
+    (this.availability()?.offers ?? []).filter((o) => !this.asset || o.asset === this.asset),
+  );
   readonly offer = computed<CryptoOfferDto | null>(
-    () => this.availability()?.offers.find((o) => o.code === this.values().offer) ?? null,
+    () => this.offers().find((o) => o.code === this.values().offer) ?? null,
   );
   readonly address = computed(() => this.values().address.trim());
   readonly wallet = computed(() => this.wallets().find((w) => w.currency === CRYPTO_CURRENCY));
@@ -689,7 +716,8 @@ export class SpaceCryptoPage implements OnInit {
       .cryptoAvailability()
       .then((a) => {
         this.availability.set(a);
-        if (a.offers[0]) this.form.controls.offer.setValue(a.offers[0].code);
+        const first = this.offers()[0];
+        if (first) this.form.controls.offer.setValue(first.code);
       })
       .catch(() =>
         this.availability.set({
