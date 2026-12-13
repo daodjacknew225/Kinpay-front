@@ -29,6 +29,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
+import { CryptoOffersPanelComponent } from './crypto-offers.panel';
 import { CurrencyDialog } from './currency.dialog';
 import type { CurrencyDialogData } from './currency.dialog';
 import { LimitsDialog } from './limits.dialog';
@@ -56,6 +57,7 @@ import type { RatesFeesData } from './rates-fees.dialog';
     IconComponent,
     SpinnerComponent,
     CurrencyLogoComponent,
+    CryptoOffersPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './currencies.page.html',
@@ -132,10 +134,6 @@ export class CurrenciesPage {
   /** Crypto money (D50) : paires crypto / réseau proposées ; null si non chargées. */
   readonly cryptoOffers = signal<CryptoOffersSettingsDto | null>(null);
   readonly cryptoSaving = signal<string | null>(null);
-  readonly cryptoSummary = computed(() => {
-    const n = this.cryptoOffers()?.offers.length ?? 0;
-    return n === 0 ? 'Aucune proposée aux clients' : `${n} proposée${n > 1 ? 's' : ''} aux clients`;
-  });
 
   async loadCryptoOffers(): Promise<void> {
     try {
