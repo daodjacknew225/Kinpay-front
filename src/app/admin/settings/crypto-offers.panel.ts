@@ -11,7 +11,7 @@ export interface CryptoOfferToggle {
 
 /**
  * Crypto money (D50) dans « Devises et taux » : une carte par paire crypto / réseau du compte
- * Fondeka, avec son interrupteur « Proposée aux clients ». Les données et l'enregistrement restent
+ * du partenaire (Fondeka, nom non affiché), avec son interrupteur « Proposée aux clients ». Les données et l'enregistrement restent
  * dans la page (affichage seul ici).
  */
 @Component({
@@ -23,10 +23,7 @@ export interface CryptoOfferToggle {
       <div class="co__head">
         <span class="co__icon" aria-hidden="true"><kp-icon name="bitcoin" [size]="24" /></span>
         <div class="co__heading">
-          <h2 class="co__title" id="section-crypto-offers">
-            Crypto money
-            <kp-badge variant="info">Fondeka</kp-badge>
-          </h2>
+          <h2 class="co__title" id="section-crypto-offers">Crypto money</h2>
           <p class="co__summary" aria-live="polite">{{ summary() }}</p>
         </div>
       </div>
@@ -68,8 +65,8 @@ export interface CryptoOfferToggle {
         <kp-icon name="alert" [size]="16" />
         <span
           >Ajout et envoi de crypto en dollars, portefeuille USD. Une paire proposée doit aussi être
-          ouverte sur le compte Fondeka Business. Frais : grilles « Dépôt en crypto » et « Envoi de
-          crypto », en plus des frais Fondeka payés par le client. Dépôt : 10 $ minimum.</span
+          ouverte chez le partenaire de paiement. Frais : grilles « Dépôt en crypto » et « Envoi de
+          crypto », en plus des frais du partenaire payés par le client. Dépôt : 10 $ minimum.</span
         >
       </p>
     </section>
@@ -195,7 +192,7 @@ export class CryptoOffersPanelComponent {
   readonly summary = computed(() => {
     const n = this.settings().offers.length;
     const total = this.settings().catalogue.length;
-    if (n === 0) return `Aucune proposée aux clients · ${total} disponibles chez Fondeka`;
+    if (n === 0) return `Aucune proposée aux clients · ${total} disponibles`;
     return `${n} proposée${n > 1 ? 's' : ''} aux clients sur ${total}`;
   });
 

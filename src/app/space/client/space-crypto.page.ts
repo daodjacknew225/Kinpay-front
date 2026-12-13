@@ -59,7 +59,7 @@ const COPY = {
     tips: [
       'Choisissez la crypto et le réseau, puis le montant en dollars à ajouter.',
       'Envoyez exactement la quantité indiquée, sur le réseau indiqué, avant l’expiration.',
-      'Les frais du partenaire Fondeka s’ajoutent au montant ; ceux de KinPay sont retenus sur le crédit.',
+      'Les frais du partenaire de paiement s’ajoutent au montant ; ceux de KinPay sont retenus sur le crédit.',
       'Votre portefeuille en dollars est crédité dès la confirmation sur la blockchain.',
     ],
   },

@@ -37,6 +37,9 @@ import { PartnerCountryDialog } from './partner-country.dialog';
 import type { PartnerCountryData } from './partner-country.dialog';
 import { decimalError, describeTiers, fromInput, toInput } from './settings-values';
 
+/** Sections affichées : les cryptomonnaies sont masquées, la crypto passe par « Crypto money » (D50). */
+const VISIBLE_KINDS: readonly CurrencyKind[] = CURRENCY_KINDS.filter((kind) => kind !== 'CRYPTO');
+
 /** Marge des cours automatiques : 20 % au plus (D48). */
 const MAX_MARGIN = 20;
 import type { LimitsData } from './limits.dialog';
@@ -82,7 +85,7 @@ export class CurrenciesPage {
   readonly canEditFees = computed(() => this.store.can('FEES', 'EDIT'));
   /** Une section par type ; la section Cryptomonnaies s'affiche aussi vide, pour pouvoir en ajouter. */
   readonly sections = computed(() =>
-    CURRENCY_KINDS.map((kind) => {
+    VISIBLE_KINDS.map((kind) => {
       const items = this.currencies().filter((c) => c.kind === kind);
       const active = items.filter((c) => c.isActive).length;
       const noun = kind === 'CRYPTO' ? 'crypto' : 'monnaie';

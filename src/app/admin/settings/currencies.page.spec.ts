@@ -128,28 +128,19 @@ async function setup(
 describe('CurrenciesPage', () => {
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => c.remove()));
 
-  it('deux sections, Monnaies puis Cryptomonnaies, avec logos', async () => {
+  it('section Monnaies avec logos ; Cryptomonnaies masquées (crypto money à la place)', async () => {
     const { el } = await setup();
     expect(el.querySelector('h1')?.textContent).toBe('Devises');
     const sections = [...el.querySelectorAll('.currencies__section')];
     expect(sections.map((sec) => sec.querySelector('h2')?.textContent?.trim())).toEqual([
       'Monnaies',
-      'Cryptomonnaies',
     ]);
     const codes = (sec: Element) =>
       [...sec.querySelectorAll('.currency-card__code')].map((c) => c.textContent);
     expect(codes(sections[0]!)).toEqual(['CDF', 'EUR', 'USD']);
-    expect(codes(sections[1]!)).toEqual(['BTC']);
     expect(sections[0]!.textContent).toContain('3 monnaies · 2 actives');
-    expect(sections[1]!.textContent).toContain('1 crypto · 1 active');
-
-    // Logo téléversé, sinon pastille avec le symbole
-    const btc = sections[1]!.querySelector('.currency-card')!;
-    expect(btc.querySelector('kp-currency-logo img')?.getAttribute('src')).toBe(
-      '/api/public/currencies/BTC/logo?v=abc',
-    );
-    expect(btc.textContent).toContain('8 décimales');
-    expect(sections[1]!.textContent).toContain('CoinGecko');
+    expect(el.textContent).not.toContain('Ajouter une crypto');
+    expect(el.querySelector('.currency-add--crypto')).toBeNull();
     const cards = [...sections[0]!.querySelectorAll('.currency-card')];
     expect(cards[0]!.querySelector('kp-currency-logo')?.textContent?.trim()).toBe('FC');
     expect(cards[0]!.classList).toContain('is-default');
@@ -168,18 +159,18 @@ describe('CurrenciesPage', () => {
     expect(document.querySelector('kp-currency-dialog h2')?.textContent).toContain('Modifier USD');
   });
 
-  it('ouvre la fenêtre d’ajout du bon type depuis chaque section', async () => {
+  it('ouvre la fenêtre d’ajout d’une monnaie', async () => {
     const { el, settle } = await setup();
-    el.querySelector<HTMLButtonElement>('.currency-add--crypto')!.click();
+    el.querySelector<HTMLButtonElement>('.currency-add')!.click();
     await settle();
     expect(document.querySelector('kp-currency-dialog h2')?.textContent).toContain(
-      'Ajouter une cryptomonnaie',
+      'Ajouter une monnaie',
     );
   });
 
   it('en lecture seule : ni ajout ni modification', async () => {
     const { el } = await setup(['CURRENCIES:VIEW']);
-    expect(el.querySelectorAll('.currency-card')).toHaveLength(4);
+    expect(el.querySelectorAll('.currency-card')).toHaveLength(3);
     expect(el.querySelector('.currency-add')).toBeNull();
     expect(el.querySelector('[aria-label^="Modifier la devise"]')).toBeNull();
     expect(el.querySelector('.page-header__actions > button')).toBeNull();
