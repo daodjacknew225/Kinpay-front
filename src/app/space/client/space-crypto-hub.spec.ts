@@ -62,11 +62,11 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
   it('liste une carte par paire crypto / réseau proposée', async () => {
     const el = await render(null, AVAILABLE);
     expect(el.querySelector('h1')?.textContent).toBe('Crypto money');
-    const cards = [...el.querySelectorAll<HTMLAnchorElement>('a.cx__card')];
-    expect(cards.map((a) => a.getAttribute('href'))).toEqual([
-      '/client/crypto/usdt-trc20',
-      '/client/crypto/usdt-bep20',
-      '/client/crypto/btc-btc',
+    const cards = [...el.querySelectorAll<HTMLButtonElement>('button.cx__card')];
+    expect(cards.map((a) => a.getAttribute('data-offer'))).toEqual([
+      'USDT:TRC20',
+      'USDT:BEP20',
+      'BTC:BTC',
     ]);
     const parts = (a: Element, sel: string) =>
       [...a.querySelectorAll(sel)].map((e) => norm(e.textContent));
@@ -75,6 +75,22 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
     expect(parts(cards[1]!, '.cx__networks span')).toEqual(['BNB Smart Chain (BEP20)']);
     expect(parts(cards[2]!, '.cx__networks span')).toEqual(['Bitcoin']);
     expect(el.querySelector('a.cx__op')).toBeNull();
+
+    // Clic : panneau latéral droit avec les opérations de la paire, pas de changement de page
+    cards[1]!.click();
+    await new Promise((r) => setTimeout(r));
+    const drawer = document.querySelector('kp-crypto-actions-drawer')!;
+    expect(drawer.closest('.kp-drawer-panel')).not.toBeNull();
+    expect(norm(drawer.querySelector('h2')?.textContent)).toBe('Tether · USDT');
+    expect(norm(drawer.textContent)).toContain('Réseau BNB Smart Chain (BEP20)');
+    const ops = [...drawer.querySelectorAll<HTMLAnchorElement>('a.dr__op')];
+    expect(ops.map((a) => a.getAttribute('href'))).toEqual([
+      '/client/crypto/usdt-bep20/ajouter',
+      '/client/crypto/usdt-bep20/envoyer',
+    ]);
+    drawer.querySelector<HTMLButtonElement>('.dr__close')!.click();
+    await new Promise((r) => setTimeout(r));
+    expect(document.querySelector('kp-crypto-actions-drawer')).toBeNull();
   });
 
   it('crypto choisie : ajouter ou envoyer, et retour à la liste', async () => {
@@ -91,7 +107,7 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
     expect(norm(ops[0]!.textContent)).toContain('Ajouter de l’argent');
     expect(norm(ops[1]!.textContent)).toContain('Envoyer');
     expect(el.querySelector('.cx__back')?.getAttribute('href')).toBe('/client/crypto');
-    expect(el.querySelector('a.cx__card')).toBeNull();
+    expect(el.querySelector('.cx__card')).toBeNull();
   });
 
   it('crypto non proposée, ou crypto money fermée', async () => {

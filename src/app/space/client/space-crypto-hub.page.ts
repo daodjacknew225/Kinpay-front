@@ -1,3 +1,5 @@
+import { Dialog } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -7,17 +9,14 @@ import { SpaceStore } from '../../core/space/space.store';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
-import {
-  CryptoCoinComponent,
-  cryptoShortName,
-  cryptoSlug,
-  matchesCryptoParam,
-} from './crypto-coin.ui';
+import { CRYPTO_OPERATIONS, CryptoActionsDrawer } from './crypto-actions.drawer';
+import type { CryptoActionsData } from './crypto-actions.drawer';
+import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './crypto-coin.ui';
 
 /**
  * Rubrique Crypto money de l'espace client (D50) : d'abord les cryptos proposées (une carte par
- * paire crypto / réseau ouverte dans la console), puis, pour la paire choisie (/crypto/usdt-trc20),
- * l'opération : « Ajouter de l'argent » ou « Envoyer ».
+ * paire crypto / réseau ouverte dans la console) ; un clic ouvre à droite le panneau des opérations
+ * (« Ajouter de l'argent », « Envoyer »). /crypto/usdt-trc20 affiche ces opérations en page (lien direct).
  */
 @Component({
   selector: 'kp-space-crypto-hub-page',
@@ -49,10 +48,12 @@ import {
         <ul class="cx__grid" role="list">
           @for (o of offers(); track o.code) {
             <li>
-              <a
+              <button
+                type="button"
                 class="cx__card"
-                [routerLink]="home() + '/crypto/' + slug(o)"
+                aria-haspopup="dialog"
                 [attr.data-offer]="o.code"
+                (click)="openActions(o)"
               >
                 <kp-crypto-coin [asset]="o.asset" [size]="52" />
                 <span class="cx__text">
@@ -63,7 +64,7 @@ import {
                   </span>
                 </span>
                 <kp-icon name="chevron-right" [size]="20" />
-              </a>
+              </button>
             </li>
           }
         </ul>
@@ -135,6 +136,12 @@ import {
     .cx__grid li,
     .cx__ops li {
       display: flex;
+    }
+    .cx__card {
+      width: 100%;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
     }
     .cx__card,
     .cx__op {
@@ -271,6 +278,8 @@ import {
 export class SpaceCryptoHubPage implements OnInit {
   private readonly api = inject(SpaceApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
   readonly home = inject(SpaceStore).home;
 
   /** Paire choisie (/crypto/usdt-trc20) ou crypto (/crypto/usdt) ; null sur la liste. */
@@ -281,27 +290,23 @@ export class SpaceCryptoHubPage implements OnInit {
   readonly selected = computed(() =>
     this.param ? this.offers().filter((o) => matchesCryptoParam(o, this.param)) : [],
   );
-  readonly slug = cryptoSlug;
+
+  /** Opérations de la paire dans le panneau latéral droit. */
+  openActions(offer: CryptoOfferDto): void {
+    this.dialog.open<void, CryptoActionsData>(CryptoActionsDrawer, {
+      data: { offer, home: this.home() },
+      panelClass: 'kp-drawer-panel',
+      ariaLabelledBy: 'crypto-actions-title',
+      positionStrategy: this.overlay.position().global().right('0').top('0'),
+      height: '100%',
+    });
+  }
 
   name(o: CryptoOfferDto): string {
     return cryptoShortName(o.assetName);
   }
 
-  readonly operations = [
-    {
-      path: '/ajouter',
-      icon: 'arrow-down' as const,
-      title: 'Ajouter de l’argent',
-      text: (asset: string) => `Payez en ${asset} : votre portefeuille en dollars est crédité.`,
-    },
-    {
-      path: '/envoyer',
-      icon: 'arrow-up' as const,
-      title: 'Envoyer',
-      text: (asset: string) =>
-        `Envoyez des dollars de votre portefeuille en ${asset} vers une adresse.`,
-    },
-  ];
+  readonly operations = CRYPTO_OPERATIONS;
 
   ngOnInit(): void {
     void this.api
