@@ -7,43 +7,25 @@ import { SpaceStore } from '../../core/space/space.store';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
-import { CryptoCoinComponent, cryptoShortName } from './crypto-coin.ui';
-
-/** Une cryptomonnaie proposée et ses réseaux. */
-export interface CryptoAsset {
-  asset: string;
-  assetName: string;
-  name: string;
-  networks: CryptoOfferDto[];
-}
-
-/** Regroupe les paires crypto / réseau par crypto, dans l'ordre reçu. */
-export function groupCryptoAssets(offers: readonly CryptoOfferDto[]): CryptoAsset[] {
-  const byAsset = new Map<string, CryptoAsset>();
-  for (const o of offers) {
-    const group = byAsset.get(o.asset) ?? {
-      asset: o.asset,
-      assetName: o.assetName,
-      name: cryptoShortName(o.assetName),
-      networks: [],
-    };
-    group.networks.push(o);
-    byAsset.set(o.asset, group);
-  }
-  return [...byAsset.values()];
-}
+import {
+  CryptoCoinComponent,
+  cryptoShortName,
+  cryptoSlug,
+  matchesCryptoParam,
+} from './crypto-coin.ui';
 
 /**
- * Rubrique Crypto money de l'espace client (D50) : d'abord les cryptomonnaies proposées (une carte
- * par crypto, avec ses réseaux), puis, pour la crypto choisie (/crypto/:asset), l'opération :
- * « Ajouter de l'argent » ou « Envoyer ».
+ * Rubrique Crypto money de l'espace client (D50) : d'abord les cryptos proposées (une carte par
+ * paire crypto / réseau ouverte dans la console), puis, pour la paire choisie (/crypto/usdt-trc20),
+ * l'opération : « Ajouter de l'argent » ou « Envoyer ».
  */
 @Component({
   selector: 'kp-space-crypto-hub-page',
   imports: [RouterLink, IconComponent, PageHeaderComponent, SpinnerComponent, CryptoCoinComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let a = selected();
+    @let sel = selected();
+    @let a = sel[0];
     <kp-page-header
       icon="bitcoin"
       [title]="a ? a.assetName : 'Crypto money'"
@@ -56,30 +38,28 @@ export function groupCryptoAssets(offers: readonly CryptoOfferDto[]): CryptoAsse
     <div class="page-body">
       @if (loading()) {
         <p class="loading loading--block"><kp-spinner [size]="24" /> Chargement des cryptos…</p>
-      } @else if (assets().length === 0) {
+      } @else if (offers().length === 0) {
         <section class="card cx__state" data-off>
           <span class="cx__badge" aria-hidden="true"><kp-icon name="alert" [size]="26" /></span>
           <h2>Crypto money indisponible</h2>
           <p>La crypto money n’est pas encore ouverte. Réessayez plus tard.</p>
           <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
         </section>
-      } @else if (!assetParam) {
+      } @else if (!param) {
         <ul class="cx__grid" role="list">
-          @for (c of assets(); track c.asset) {
+          @for (o of offers(); track o.code) {
             <li>
               <a
                 class="cx__card"
-                [routerLink]="home() + '/crypto/' + c.asset.toLowerCase()"
-                [attr.data-asset]="c.asset"
+                [routerLink]="home() + '/crypto/' + slug(o)"
+                [attr.data-offer]="o.code"
               >
-                <kp-crypto-coin [asset]="c.asset" [size]="52" />
+                <kp-crypto-coin [asset]="o.asset" [size]="52" />
                 <span class="cx__text">
-                  <strong>{{ c.name }}</strong>
-                  <span class="cx__code">{{ c.asset }}</span>
+                  <strong>{{ name(o) }}</strong>
+                  <span class="cx__code">{{ o.asset }}</span>
                   <span class="cx__networks">
-                    @for (n of c.networks; track n.code) {
-                      <span>{{ n.networkName }}</span>
-                    }
+                    <span>{{ o.networkName }}</span>
                   </span>
                 </span>
                 <kp-icon name="chevron-right" [size]="20" />
@@ -91,7 +71,7 @@ export function groupCryptoAssets(offers: readonly CryptoOfferDto[]): CryptoAsse
           <kp-icon name="alert" [size]="16" />
           <span
             >Vos montants sont toujours en dollars : la crypto est convertie au moment de
-            l’opération.</span
+            l’opération. Utilisez toujours le réseau indiqué.</span
           >
         </p>
       } @else if (a) {
@@ -101,9 +81,9 @@ export function groupCryptoAssets(offers: readonly CryptoOfferDto[]): CryptoAsse
         <section class="card cx__hero">
           <kp-crypto-coin [asset]="a.asset" [size]="56" />
           <div>
-            <strong class="cx__hero-name">{{ a.name }} · {{ a.asset }}</strong>
+            <strong class="cx__hero-name">{{ name(a) }} · {{ a.asset }}</strong>
             <span class="cx__networks">
-              @for (n of a.networks; track n.code) {
+              @for (n of sel; track n.code) {
                 <span>{{ n.networkName }}</span>
               }
             </span>
@@ -114,7 +94,7 @@ export function groupCryptoAssets(offers: readonly CryptoOfferDto[]): CryptoAsse
             <li>
               <a
                 class="cx__op"
-                [routerLink]="home() + '/crypto/' + a.asset.toLowerCase() + op.path"
+                [routerLink]="home() + '/crypto/' + param + op.path"
                 [attr.data-option]="op.path"
               >
                 <span class="cx__op-icon" aria-hidden="true"
@@ -293,14 +273,19 @@ export class SpaceCryptoHubPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   readonly home = inject(SpaceStore).home;
 
-  /** Crypto choisie (/crypto/:asset), en majuscules ; null sur la liste. */
-  readonly assetParam = (this.route.snapshot.paramMap?.get('asset') ?? '').toUpperCase() || null;
+  /** Paire choisie (/crypto/usdt-trc20) ou crypto (/crypto/usdt) ; null sur la liste. */
+  readonly param = (this.route.snapshot.paramMap?.get('asset') ?? '').toLowerCase() || null;
 
   readonly loading = signal(true);
-  readonly assets = signal<CryptoAsset[]>([]);
-  readonly selected = computed(
-    () => this.assets().find((a) => a.asset === this.assetParam) ?? null,
+  readonly offers = signal<CryptoOfferDto[]>([]);
+  readonly selected = computed(() =>
+    this.param ? this.offers().filter((o) => matchesCryptoParam(o, this.param)) : [],
   );
+  readonly slug = cryptoSlug;
+
+  name(o: CryptoOfferDto): string {
+    return cryptoShortName(o.assetName);
+  }
 
   readonly operations = [
     {
@@ -321,8 +306,8 @@ export class SpaceCryptoHubPage implements OnInit {
   ngOnInit(): void {
     void this.api
       .cryptoAvailability()
-      .then((a) => this.assets.set(a.enabled ? groupCryptoAssets(a.offers) : []))
-      .catch(() => this.assets.set([]))
+      .then((a) => this.offers.set(a.enabled ? a.offers : []))
+      .catch(() => this.offers.set([]))
       .finally(() => this.loading.set(false));
   }
 }

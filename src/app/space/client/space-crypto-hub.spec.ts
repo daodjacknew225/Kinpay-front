@@ -59,33 +59,35 @@ async function render(asset: string | null, availability: CryptoAvailabilityDto 
 }
 
 describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
-  it('liste une carte par crypto proposée, avec ses réseaux', async () => {
+  it('liste une carte par paire crypto / réseau proposée', async () => {
     const el = await render(null, AVAILABLE);
     expect(el.querySelector('h1')?.textContent).toBe('Crypto money');
     const cards = [...el.querySelectorAll<HTMLAnchorElement>('a.cx__card')];
     expect(cards.map((a) => a.getAttribute('href'))).toEqual([
-      '/client/crypto/usdt',
-      '/client/crypto/btc',
+      '/client/crypto/usdt-trc20',
+      '/client/crypto/usdt-bep20',
+      '/client/crypto/btc-btc',
     ]);
     const parts = (a: Element, sel: string) =>
       [...a.querySelectorAll(sel)].map((e) => norm(e.textContent));
     expect(parts(cards[0]!, 'strong, .cx__code')).toEqual(['Tether', 'USDT']);
-    expect(parts(cards[0]!, '.cx__networks span')).toEqual([
-      'Tron (TRC20)',
-      'BNB Smart Chain (BEP20)',
-    ]);
-    expect(parts(cards[1]!, '.cx__networks span')).toEqual(['Bitcoin']);
+    expect(parts(cards[0]!, '.cx__networks span')).toEqual(['Tron (TRC20)']);
+    expect(parts(cards[1]!, '.cx__networks span')).toEqual(['BNB Smart Chain (BEP20)']);
+    expect(parts(cards[2]!, '.cx__networks span')).toEqual(['Bitcoin']);
     expect(el.querySelector('a.cx__op')).toBeNull();
   });
 
   it('crypto choisie : ajouter ou envoyer, et retour à la liste', async () => {
-    const el = await render('usdt', AVAILABLE);
+    const el = await render('usdt-bep20', AVAILABLE);
     expect(el.querySelector('h1')?.textContent).toBe('Tether (USDT)');
     const ops = [...el.querySelectorAll<HTMLAnchorElement>('a.cx__op')];
     expect(ops.map((a) => a.getAttribute('href'))).toEqual([
-      '/client/crypto/usdt/ajouter',
-      '/client/crypto/usdt/envoyer',
+      '/client/crypto/usdt-bep20/ajouter',
+      '/client/crypto/usdt-bep20/envoyer',
     ]);
+    expect(norm(el.querySelector('.cx__hero .cx__networks')?.textContent)).toBe(
+      'BNB Smart Chain (BEP20)',
+    );
     expect(norm(ops[0]!.textContent)).toContain('Ajouter de l’argent');
     expect(norm(ops[1]!.textContent)).toContain('Envoyer');
     expect(el.querySelector('.cx__back')?.getAttribute('href')).toBe('/client/crypto');
@@ -93,7 +95,7 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
   });
 
   it('crypto non proposée, ou crypto money fermée', async () => {
-    const unknown = await render('eth', AVAILABLE);
+    const unknown = await render('usdt-erc20', AVAILABLE);
     expect(unknown.querySelector('[data-unknown]')).not.toBeNull();
     expect(unknown.querySelector('a.cx__op')).toBeNull();
     TestBed.resetTestingModule();

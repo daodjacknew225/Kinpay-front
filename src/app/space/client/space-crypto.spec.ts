@@ -263,8 +263,17 @@ describe('Crypto money par Fondeka (D50)', () => {
     expect(el.querySelector('.cr__change')?.getAttribute('href')).toBe('/client/crypto');
     TestBed.resetTestingModule();
 
-    const other = await setup('WITHDRAWAL', AVAILABLE, 'eth');
-    expect(other.el.querySelector('h1')?.textContent).toBe('Envoyer en ETH');
+    const pair = await setup('DEPOSIT', withBtc, 'usdt-bep20');
+    expect(pair.el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en USDT (BEP20)');
+    expect(pair.el.querySelector<HTMLFieldSetElement>('fieldset.cr__offers')!.hidden).toBe(true);
+    expect(norm(pair.el.querySelector('.cr__change')?.textContent)).toContain(
+      'Réseau BNB Smart Chain (BEP20)',
+    );
+    expect(norm(pair.el.textContent)).toContain('Uniquement du USDT sur le réseau BNB Smart Chain');
+    TestBed.resetTestingModule();
+
+    const other = await setup('WITHDRAWAL', AVAILABLE, 'eth-erc20');
+    expect(other.el.querySelector('h1')?.textContent).toBe('Envoyer en ETH (ERC20)');
     expect(other.el.querySelector('[data-unknown]')).not.toBeNull();
     expect(other.el.querySelector('form')).toBeNull();
   });

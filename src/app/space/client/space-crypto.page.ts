@@ -38,7 +38,7 @@ import { PasswordToggleComponent } from '../../shared/ui/password-toggle.compone
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { spaceMoney } from '../space-display';
-import { CryptoCoinComponent } from './crypto-coin.ui';
+import { CryptoCoinComponent, cryptoParamLabel, matchesCryptoParam } from './crypto-coin.ui';
 import { qrPath } from './space-receive.page';
 
 export type CryptoDirection = 'DEPOSIT' | 'WITHDRAWAL';
@@ -125,14 +125,19 @@ const COPY = {
               @switch (step()) {
                 @case ('form') {
                   <form class="card cr__form" [formGroup]="form" (ngSubmit)="review()" novalidate>
-                    @if (asset) {
+                    @if (asset && offers()[0]; as first) {
                       <a class="cr__change" [routerLink]="home() + '/crypto'">
-                        <kp-crypto-coin [asset]="asset" [size]="28" />
-                        <span>{{ offers()[0]?.assetName }}</span>
+                        <kp-crypto-coin [asset]="first.asset" [size]="36" />
+                        <span class="cr__change-text">
+                          <strong>{{ first.assetName }}</strong>
+                          @if (offers().length === 1) {
+                            <span>Réseau {{ first.networkName }}</span>
+                          }
+                        </span>
                         <span class="cr__change-link">Changer de crypto</span>
                       </a>
                     }
-                    <fieldset class="cr__offers">
+                    <fieldset class="cr__offers" [hidden]="!!asset && offers().length === 1">
                       <legend class="field__label">
                         {{ asset ? 'Réseau' : 'Crypto et réseau' }}
                       </legend>
@@ -469,6 +474,9 @@ const COPY = {
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
     }
+    .cr__offers[hidden] {
+      display: none;
+    }
     .cr__offer {
       display: flex;
       align-items: center;
@@ -502,6 +510,17 @@ const COPY = {
     .cr__change:focus-visible {
       outline: 2px solid var(--primary);
       outline-offset: 2px;
+    }
+    .cr__change-text {
+      display: flex;
+      flex-direction: column;
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .cr__change-text strong {
+      font-size: 15px;
+      color: var(--text);
     }
     .cr__change-link {
       margin-left: auto;
@@ -661,12 +680,12 @@ export class SpaceCryptoPage implements OnInit {
   readonly direction: CryptoDirection =
     this.route.snapshot.data?.['direction'] === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT';
   readonly copy = COPY[this.direction];
-  /** Crypto choisie dans la rubrique (/crypto/:asset/…) ; null = toutes les cryptos proposées. */
-  readonly asset = (this.route.snapshot.paramMap?.get('asset') ?? '').toUpperCase() || null;
+  /** Paire (/crypto/usdt-trc20/…) ou crypto (/crypto/usdt/…) choisie ; null = toutes. */
+  readonly asset = (this.route.snapshot.paramMap?.get('asset') ?? '').toLowerCase() || null;
   readonly title = this.asset
     ? this.direction === 'DEPOSIT'
-      ? `Ajouter de l’argent en ${this.asset}`
-      : `Envoyer en ${this.asset}`
+      ? `Ajouter de l’argent en ${cryptoParamLabel(this.asset)}`
+      : `Envoyer en ${cryptoParamLabel(this.asset)}`
     : this.copy.title;
   readonly amountLabel =
     this.direction === 'DEPOSIT' ? 'Montant à ajouter (dollars)' : 'Montant à envoyer (dollars)';
@@ -690,7 +709,7 @@ export class SpaceCryptoPage implements OnInit {
 
   /** Paires proposées, limitées à la crypto choisie s'il y en a une. */
   readonly offers = computed<CryptoOfferDto[]>(() =>
-    (this.availability()?.offers ?? []).filter((o) => !this.asset || o.asset === this.asset),
+    (this.availability()?.offers ?? []).filter((o) => matchesCryptoParam(o, this.asset)),
   );
   readonly offer = computed<CryptoOfferDto | null>(
     () => this.offers().find((o) => o.code === this.values().offer) ?? null,

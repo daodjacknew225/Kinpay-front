@@ -46,3 +46,24 @@ export class CryptoCoinComponent {
 export function cryptoShortName(assetName: string): string {
   return assetName.replace(/\s*\([^)]*\)$/, '') || assetName;
 }
+
+/** Segment d'URL d'une paire : « usdt-trc20 ». */
+export function cryptoSlug(o: { asset: string; network: string }): string {
+  return `${o.asset}-${o.network}`.toLowerCase();
+}
+
+/** Paire désignée par l'URL : « usdt-trc20 » (une paire) ou « usdt » (tous ses réseaux). */
+export function matchesCryptoParam(
+  o: { asset: string; network: string },
+  param: string | null,
+): boolean {
+  if (!param) return true;
+  const p = param.toUpperCase();
+  return p.includes('-') ? `${o.asset}-${o.network}` === p : o.asset === p;
+}
+
+/** « usdt-trc20 » → « USDT (TRC20) » ; « btc-btc » → « BTC » ; « usdt » → « USDT ». */
+export function cryptoParamLabel(param: string): string {
+  const [asset = '', network] = param.toUpperCase().split('-');
+  return network && network !== asset ? `${asset} (${network})` : asset;
+}
