@@ -5,7 +5,6 @@ import {
   CURRENCY_KINDS,
   CURRENCY_KIND_LABELS,
   CURRENCY_KIND_PLURAL_LABELS,
-  FOREIGN_AMOUNT_DECIMALS,
   formatDateTime,
   formatNumber,
 } from '../../domain';
@@ -17,7 +16,6 @@ import type {
   PartnerCountryDto,
   RateAutomationDto,
 } from '../../domain';
-import type { BadgeVariant } from '../../shared/ui/badge.component';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -30,12 +28,13 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { CryptoOffersPanelComponent } from './crypto-offers.panel';
+import { MobileMoneyCountriesPanelComponent } from './mobile-money-countries.panel';
 import { CurrencyDialog } from './currency.dialog';
 import type { CurrencyDialogData } from './currency.dialog';
 import { LimitsDialog } from './limits.dialog';
 import { PartnerCountryDialog } from './partner-country.dialog';
 import type { PartnerCountryData } from './partner-country.dialog';
-import { decimalError, describeTiers, fromInput, toInput } from './settings-values';
+import { decimalError, fromInput, toInput } from './settings-values';
 
 /** Sections affichées : les cryptomonnaies sont masquées, la crypto passe par « Crypto money » (D50). */
 const VISIBLE_KINDS: readonly CurrencyKind[] = CURRENCY_KINDS.filter((kind) => kind !== 'CRYPTO');
@@ -61,6 +60,7 @@ import type { RatesFeesData } from './rates-fees.dialog';
     SpinnerComponent,
     CurrencyLogoComponent,
     CryptoOffersPanelComponent,
+    MobileMoneyCountriesPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './currencies.page.html',
@@ -102,11 +102,6 @@ export class CurrenciesPage {
   /** Pays du mobile money (D47) ; vide si la liste n'a pas pu être chargée. */
   readonly countries = signal<PartnerCountryDto[]>([]);
   readonly countryToggling = signal<string | null>(null);
-  readonly countrySummary = computed(() => {
-    const list = this.countries();
-    const open = list.filter((c) => c.available).length;
-    return `${list.length} pays · ${open === 1 ? '1 proposé' : `${open} proposés`} aux clients`;
-  });
 
   /** Cours automatiques (D48) ; null tant qu'ils ne sont pas chargés. */
   readonly automation = signal<RateAutomationDto | null>(null);
@@ -239,31 +234,6 @@ export class CurrenciesPage {
     } catch {
       this.countries.set([]);
     }
-  }
-
-  countryState(c: PartnerCountryDto): { label: string; variant: BadgeVariant } {
-    if (c.available) return { label: 'Proposé', variant: 'success' };
-    if (!c.isActive) return { label: 'Désactivé', variant: 'neutral' };
-    return { label: 'Cours à saisir', variant: 'warning' };
-  }
-
-  /** « 1 XOF = 4,5 FC » ; achat / vente s'ils diffèrent. */
-  countryRate(c: PartnerCountryDto): string {
-    if (c.home) return 'Devise de référence';
-    if (!c.rate) return 'À saisir';
-    const buy = formatNumber(Number(c.rate.buy), 8);
-    const sell = formatNumber(Number(c.rate.sell), 8);
-    return `1 ${c.currency} = ${buy === sell ? buy : `${buy} / ${sell}`} FC`;
-  }
-
-  countryFees(c: PartnerCountryDto, direction: 'DEPOSIT' | 'WITHDRAWAL'): string {
-    if (c.home) return 'Grille « Mobile money » (CDF)';
-    const tiers = c.fees[direction]?.tiers ?? [];
-    return tiers.length ? describeTiers(tiers, c.currency, FOREIGN_AMOUNT_DECIMALS) : 'Sans frais';
-  }
-
-  networks(c: PartnerCountryDto): string {
-    return c.networks.map((n) => n.name).join(', ');
   }
 
   async editCountry(c: PartnerCountryDto): Promise<void> {

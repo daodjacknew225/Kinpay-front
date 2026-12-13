@@ -237,7 +237,7 @@ describe('CurrenciesPage', () => {
     );
     const section = el.querySelector('[aria-labelledby="section-countries"]')!;
     expect(section.textContent).toContain('3 pays · 2 proposés aux clients');
-    const rows = [...section.querySelectorAll('tbody tr')];
+    const rows = [...section.querySelectorAll('.mmc__grid > li')];
     const text = (r: Element) => (r.textContent ?? '').replace(/\s+/g, ' ');
     expect(text(rows[0]!)).toContain('Grille « Mobile money » (CDF)');
     expect(rows[0]!.querySelector('input[role="switch"]')).toBeNull();
@@ -247,7 +247,25 @@ describe('CurrenciesPage', () => {
     expect(text(rows[2]!)).toContain('À saisir');
     expect(text(rows[2]!)).toContain('Cours à saisir');
 
-    rows[2]!.querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+    // Filtre « Cours à saisir » : seul le Bénin reste affiché
+    const filter = [...section.querySelectorAll<HTMLButtonElement>('.mmc__filter')];
+    expect(filter.map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Tous 3',
+      'Proposés 2',
+      'Cours à saisir 1',
+      'Désactivés 0',
+    ]);
+    filter[2]!.click();
+    await settle();
+    expect(section.querySelectorAll('.mmc__grid > li').length).toBe(1);
+    expect(text(section.querySelector('.mmc__grid > li')!)).toContain('Bénin');
+    filter[0]!.click();
+    await settle();
+
+    section
+      .querySelectorAll('.mmc__grid > li')[2]!
+      .querySelector<HTMLInputElement>('input[role="switch"]')!
+      .click();
     await settle();
     const req = http.expectOne('/api/admin/settings/partner-countries/BJ');
     expect(req.request.method).toBe('PATCH');
