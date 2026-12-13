@@ -125,6 +125,12 @@ describe('Crypto money par Fondeka (D50)', () => {
     await submit();
     expect(norm(el.textContent)).toContain('Indiquez le montant.');
 
+    // Minimum Fondeka : 10 $ par facture crypto
+    type('#cr-amount', '5');
+    await submit();
+    expect(norm(el.textContent)).toContain('Le dépôt en crypto est de 10 $ au minimum.');
+    http.expectNone((r) => r.url === '/api/me/crypto/quote');
+
     type('#cr-amount', '10');
     await submit();
     const quote = http.expectOne((r) => r.url === '/api/me/crypto/quote');

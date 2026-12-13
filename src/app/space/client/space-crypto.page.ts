@@ -9,7 +9,14 @@ import {
 import type { OnInit } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CRYPTO_CURRENCY, CRYPTO_NETWORKS, PIN_LENGTH, cryptoAddressValid } from '../../domain';
+import {
+  CRYPTO_CURRENCY,
+  CRYPTO_DEPOSIT_MIN,
+  CRYPTO_NETWORKS,
+  ERROR_MESSAGES,
+  PIN_LENGTH,
+  cryptoAddressValid,
+} from '../../domain';
 import type {
   CryptoAvailabilityDto,
   CryptoOfferDto,
@@ -146,6 +153,9 @@ const COPY = {
                           </button>
                         }
                       </div>
+                      @if (direction === 'DEPOSIT') {
+                        <span class="field__hint">Minimum {{ money(depositMin) }}.</span>
+                      }
                       @if (error('amount'); as e) {
                         <span class="field__error">{{ e }}</span>
                       }
@@ -623,6 +633,7 @@ export class SpaceCryptoPage implements OnInit {
   readonly amountLabel =
     this.direction === 'DEPOSIT' ? 'Montant à ajouter (dollars)' : 'Montant à envoyer (dollars)';
   readonly pinLength = PIN_LENGTH;
+  readonly depositMin = CRYPTO_DEPOSIT_MIN;
 
   readonly availability = signal<CryptoAvailabilityDto | null>(null);
   readonly wallets = signal<WalletDto[]>([]);
@@ -703,7 +714,18 @@ export class SpaceCryptoPage implements OnInit {
   error(field: 'amount' | 'address'): string | null {
     if (!this.submitted()) return null;
     const v = this.values();
-    if (field === 'amount') return amountError(v.amount, 2);
+    if (field === 'amount') {
+      const problem = amountError(v.amount, 2);
+      if (problem) return problem;
+      // Minimum Fondeka d'une facture crypto (en dessous, le paiement serait perdu)
+      if (
+        this.direction === 'DEPOSIT' &&
+        Number(normalizeAmount(v.amount)) < Number(this.depositMin)
+      ) {
+        return ERROR_MESSAGES.CRYPTO_AMOUNT_TOO_LOW;
+      }
+      return null;
+    }
     if (this.direction !== 'WITHDRAWAL') return null;
     const network = this.offer()?.network ?? '';
     if (!v.address.trim()) return 'Indiquez l’adresse du destinataire.';
