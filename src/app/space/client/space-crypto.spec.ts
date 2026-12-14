@@ -24,6 +24,7 @@ const AVAILABLE: CryptoAvailabilityDto = {
       network: 'TRC20',
       networkName: 'Tron (TRC20)',
       addressHint: 'commence par T',
+      logoUrl: null,
     },
     {
       code: 'USDT:BEP20',
@@ -32,6 +33,7 @@ const AVAILABLE: CryptoAvailabilityDto = {
       network: 'BEP20',
       networkName: 'BNB Smart Chain (BEP20)',
       addressHint: 'commence par 0x',
+      logoUrl: null,
     },
   ],
 };
@@ -251,6 +253,7 @@ describe('Crypto money par Fondeka (D50)', () => {
           network: 'BTC',
           networkName: 'Bitcoin',
           addressHint: 'commence par bc1, 1 ou 3',
+          logoUrl: null,
         },
       ],
     };

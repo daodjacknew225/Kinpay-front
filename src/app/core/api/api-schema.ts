@@ -1292,6 +1292,77 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings/crypto-offers/logos/{asset}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Remplace le logo d'une crypto, commun à ses réseaux (image brute, 200 Ko au plus ; D50) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          asset: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'image/png': string;
+          'image/jpeg': string;
+          'image/webp': string;
+          'image/svg+xml': string;
+        };
+      };
+      responses: {
+        /** @description Paires et catalogue, avec l'adresse du nouveau logo */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoOffersSettings'];
+          };
+        };
+        400: components['responses']['Error'];
+        404: components['responses']['Error'];
+        413: components['responses']['Error'];
+      };
+    };
+    post?: never;
+    /** Retire le logo d'une crypto (retour à la pastille par défaut ; D50) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          asset: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Paires et catalogue */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoOffersSettings'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/crypto-offers': {
     parameters: {
       query?: never;
@@ -4981,6 +5052,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/public/crypto/{asset}/logo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Logo d'une crypto de la crypto money (public, mis en cache une journée ; D50) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          asset: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Image */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'image/png': string;
+            'image/svg+xml': string;
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/public/currencies/{code}/logo': {
     parameters: {
       query?: never;
@@ -6494,6 +6605,8 @@ export interface components {
       | 'BNB:BEP20';
     CryptoOffer: {
       code: components['schemas']['CryptoOfferCode'];
+      /** @description Logo de la crypto (commun à ses réseaux) ; null = pastille par défaut */
+      logoUrl: string | null;
       asset: string;
       assetName: string;
       network: string;

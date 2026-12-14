@@ -70,7 +70,7 @@ const RANGES: readonly { key: CryptoChartRange; label: string; name: string }[] 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="dr__head">
-      <kp-crypto-coin [asset]="o.asset" [size]="52" />
+      <kp-crypto-coin [asset]="o.asset" [logo]="o.logoUrl" [size]="52" />
       <div class="dr__titles">
         <h2 class="dr__title" id="crypto-actions-title">{{ name }} · {{ o.asset }}</h2>
         <span class="dr__network">Réseau {{ o.networkName }}</span>

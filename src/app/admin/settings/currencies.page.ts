@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { firstValueFrom } from 'rxjs';
 import {
   CURRENCY_KINDS,
+  CURRENCY_LOGO_MAX_BYTES,
+  CURRENCY_LOGO_TYPES,
   CURRENCY_KIND_LABELS,
   CURRENCY_KIND_PLURAL_LABELS,
   formatDateTime,
@@ -159,6 +161,41 @@ export class CurrenciesPage {
       this.snackbar.error(toApiError(err).message);
     } finally {
       this.cryptoSaving.set(null);
+    }
+  }
+
+  /** Crypto dont le logo est en cours d'envoi ou de retrait. */
+  readonly cryptoLogoBusy = signal<string | null>(null);
+
+  async uploadCryptoLogo(asset: string, file: File): Promise<void> {
+    if (!(CURRENCY_LOGO_TYPES as readonly string[]).includes(file.type)) {
+      this.snackbar.error('Format non pris en charge : PNG, JPEG, WebP ou SVG.');
+      return;
+    }
+    if (file.size > CURRENCY_LOGO_MAX_BYTES) {
+      this.snackbar.error('Logo trop lourd : 200 Ko au plus.');
+      return;
+    }
+    await this.saveCryptoLogo(asset, () => this.api.uploadCryptoLogo(asset, file), 'modifié');
+  }
+
+  async removeCryptoLogo(asset: string): Promise<void> {
+    await this.saveCryptoLogo(asset, () => this.api.removeCryptoLogo(asset), 'retiré');
+  }
+
+  private async saveCryptoLogo(
+    asset: string,
+    call: () => Promise<CryptoOffersSettingsDto>,
+    done: string,
+  ): Promise<void> {
+    this.cryptoLogoBusy.set(asset);
+    try {
+      this.cryptoOffers.set(await call());
+      this.snackbar.success(`Logo ${asset} ${done}.`);
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.cryptoLogoBusy.set(null);
     }
   }
 

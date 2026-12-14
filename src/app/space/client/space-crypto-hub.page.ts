@@ -56,7 +56,7 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
                 [attr.data-offer]="o.code"
                 (click)="openActions(o)"
               >
-                <kp-crypto-coin [asset]="o.asset" [size]="52" />
+                <kp-crypto-coin [asset]="o.asset" [logo]="o.logoUrl" [size]="52" />
                 <span class="cx__text">
                   <strong>{{ name(o) }}</strong>
                   <span class="cx__code">{{ o.asset }}</span>
@@ -91,7 +91,7 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
           <kp-icon name="chevron-right" [size]="16" class="cx__back-icon" /> Toutes les cryptos
         </a>
         <section class="card cx__hero">
-          <kp-crypto-coin [asset]="a.asset" [size]="56" />
+          <kp-crypto-coin [asset]="a.asset" [logo]="a.logoUrl" [size]="56" />
           <div>
             <strong class="cx__hero-name">{{ name(a) }} · {{ a.asset }}</strong>
             <span class="cx__networks">

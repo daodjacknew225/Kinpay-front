@@ -110,7 +110,10 @@
         [settings]="crypto"
         [canEdit]="canEdit()"
         [saving]="cryptoSaving()"
+        [logoBusy]="cryptoLogoBusy()"
         (toggled)="toggleCryptoOffer($event.code, $event.label, $event.event)"
+        (logoPicked)="uploadCryptoLogo($event.asset, $event.file)"
+        (logoRemoved)="removeCryptoLogo($event)"
       />
     }
 

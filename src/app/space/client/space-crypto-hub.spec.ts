@@ -22,6 +22,7 @@ const offer = (
   network,
   networkName,
   addressHint: '…',
+  logoUrl: null,
 });
 
 const AVAILABLE: CryptoAvailabilityDto = {

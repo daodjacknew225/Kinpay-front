@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** Pastille d'une cryptomonnaie : son code sur la couleur de la crypto (décorative). */
+/** Pastille d'une cryptomonnaie : son logo, ou son code sur la couleur de la crypto (décorative). */
 @Component({
   selector: 'kp-crypto-coin',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -10,8 +10,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     '[style.width.px]': 'size()',
     '[style.height.px]': 'size()',
     '[style.font-size.px]': 'size() * 0.27',
+    '[class.has-logo]': '!!logo()',
   },
-  template: `{{ asset() }}`,
+  template: `@if (logo(); as src) {
+      <img [src]="src" alt="" />
+    } @else {
+      {{ asset() }}
+    }`,
   styles: `
     :host {
       flex: none;
@@ -21,6 +26,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       font-weight: 800;
       color: #fff;
       background: #26a17b;
+    }
+    :host(.has-logo) {
+      overflow: hidden;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px rgba(11, 31, 68, 0.08);
+    }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
     :host([data-coin='USDC']) {
       background: #2775ca;
@@ -40,6 +55,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class CryptoCoinComponent {
   readonly asset = input.required<string>();
   readonly size = input(42);
+  /** Logo choisi dans la console ; sans logo, la pastille colorée avec le code. */
+  readonly logo = input<string | null | undefined>(null);
 }
 
 /** « Tether (USDT) » → « Tether ». */

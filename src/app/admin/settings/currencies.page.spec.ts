@@ -397,6 +397,7 @@ describe('CurrenciesPage', () => {
       network: code.split(':')[1]!,
       networkName,
       addressHint: '',
+      logoUrl: null,
     });
     const { el, http, settle } = await setup(undefined, [], automation(), {
       offers: ['USDT:TRC20'],
@@ -426,5 +427,56 @@ describe('CurrenciesPage', () => {
     expect(TestBed.inject(SnackbarService).current()?.text).toBe(
       'USDT BNB Smart Chain (BEP20) proposé.',
     );
+
+    // Logos : un par crypto, commun à ses réseaux
+    const logos = [...section.querySelectorAll('[data-logo]')].map((l) =>
+      l.getAttribute('data-logo'),
+    );
+    expect(logos).toEqual(['USDT']);
+    const choose = (file: File) => {
+      const input = section.querySelector<HTMLInputElement>(
+        '[data-logo="USDT"] input[type="file"]',
+      )!;
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+    };
+    choose(new File(['x'], 'logo.gif', { type: 'image/gif' }));
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe(
+      'Format non pris en charge : PNG, JPEG, WebP ou SVG.',
+    );
+    http.expectNone('/api/admin/settings/crypto-offers/logos/USDT');
+
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'usdt.png', {
+      type: 'image/png',
+    });
+    choose(png);
+    await settle();
+    const up = http.expectOne('/api/admin/settings/crypto-offers/logos/USDT');
+    expect(up.request.method).toBe('PUT');
+    expect(up.request.body).toBe(png);
+    expect(up.request.headers.get('Content-Type')).toBe('image/png');
+    const withLogo = (logoUrl: string | null) => ({
+      offers: ['USDT:TRC20', 'USDT:BEP20'] as CryptoOffersSettingsDto['offers'],
+      catalogue: [
+        { ...offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'), logoUrl },
+        { ...offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'), logoUrl },
+      ],
+    });
+    up.flush(withLogo('/api/public/crypto/USDT/logo?v=abc123abc123'));
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe('Logo USDT modifié.');
+    expect(
+      section.querySelectorAll('img[src="/api/public/crypto/USDT/logo?v=abc123abc123"]'),
+    ).toHaveLength(3);
+
+    section.querySelector<HTMLButtonElement>('[aria-label="Retirer le logo USDT"]')!.click();
+    await settle();
+    const del = http.expectOne('/api/admin/settings/crypto-offers/logos/USDT');
+    expect(del.request.method).toBe('DELETE');
+    del.flush(withLogo(null));
+    await settle();
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe('Logo USDT retiré.');
+    expect(section.querySelector('img')).toBeNull();
   });
 });

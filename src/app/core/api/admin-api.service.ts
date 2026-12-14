@@ -350,6 +350,25 @@ export class AdminApi {
     );
   }
 
+  /** Logo d'une crypto (commun à ses réseaux) : image envoyée telle quelle, 200 Ko au plus. */
+  uploadCryptoLogo(asset: string, file: Blob) {
+    return firstValueFrom(
+      this.http.put<CryptoOffersSettingsDto>(
+        `/api/admin/settings/crypto-offers/logos/${encodeURIComponent(asset)}`,
+        file,
+        { headers: { 'Content-Type': file.type } },
+      ),
+    );
+  }
+
+  removeCryptoLogo(asset: string) {
+    return firstValueFrom(
+      this.http.delete<CryptoOffersSettingsDto>(
+        `/api/admin/settings/crypto-offers/logos/${encodeURIComponent(asset)}`,
+      ),
+    );
+  }
+
   updateCryptoOffers(input: CryptoOffersInput) {
     return firstValueFrom(
       this.http.put<CryptoOffersSettingsDto>('/api/admin/settings/crypto-offers', input),

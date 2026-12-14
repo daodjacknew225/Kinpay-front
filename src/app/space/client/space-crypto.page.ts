@@ -127,7 +127,7 @@ const COPY = {
                   <form class="card cr__form" [formGroup]="form" (ngSubmit)="review()" novalidate>
                     @if (asset && offers()[0]; as first) {
                       <a class="cr__change" [routerLink]="home() + '/crypto'">
-                        <kp-crypto-coin [asset]="first.asset" [size]="36" />
+                        <kp-crypto-coin [asset]="first.asset" [logo]="first.logoUrl" [size]="36" />
                         <span class="cr__change-text">
                           <strong>{{ first.assetName }}</strong>
                           @if (offers().length === 1) {
@@ -149,7 +149,7 @@ const COPY = {
                             [value]="o.code"
                             [attr.data-offer]="o.code"
                           />
-                          <kp-crypto-coin [asset]="o.asset" />
+                          <kp-crypto-coin [asset]="o.asset" [logo]="o.logoUrl" />
                           <span class="cr__offer-text">
                             @if (asset) {
                               <strong>{{ o.networkName }}</strong>
