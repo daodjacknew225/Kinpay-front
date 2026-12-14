@@ -255,7 +255,7 @@ describe('Crypto money par Fondeka (D50)', () => {
       ],
     };
     const { el } = await setup('DEPOSIT', withBtc, 'usdt');
-    expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en USDT');
+    expect(el.querySelector('h1')?.textContent).toBe('Recevoir des USDT');
     expect(
       [...el.querySelectorAll('[data-offer]')].map((i) => i.getAttribute('data-offer')),
     ).toEqual(['USDT:TRC20', 'USDT:BEP20']);
@@ -264,7 +264,7 @@ describe('Crypto money par Fondeka (D50)', () => {
     TestBed.resetTestingModule();
 
     const pair = await setup('DEPOSIT', withBtc, 'usdt-bep20');
-    expect(pair.el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en USDT (BEP20)');
+    expect(pair.el.querySelector('h1')?.textContent).toBe('Recevoir des USDT (BEP20)');
     expect(pair.el.querySelector<HTMLFieldSetElement>('fieldset.cr__offers')!.hidden).toBe(true);
     expect(norm(pair.el.querySelector('.cr__change')?.textContent)).toContain(
       'Réseau BNB Smart Chain (BEP20)',
@@ -273,7 +273,7 @@ describe('Crypto money par Fondeka (D50)', () => {
     TestBed.resetTestingModule();
 
     const other = await setup('WITHDRAWAL', AVAILABLE, 'eth-erc20');
-    expect(other.el.querySelector('h1')?.textContent).toBe('Envoyer en ETH (ERC20)');
+    expect(other.el.querySelector('h1')?.textContent).toBe('Envoyer des ETH (ERC20)');
     expect(other.el.querySelector('[data-unknown]')).not.toBeNull();
     expect(other.el.querySelector('form')).toBeNull();
   });

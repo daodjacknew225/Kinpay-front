@@ -684,8 +684,8 @@ export class SpaceCryptoPage implements OnInit {
   readonly asset = (this.route.snapshot.paramMap?.get('asset') ?? '').toLowerCase() || null;
   readonly title = this.asset
     ? this.direction === 'DEPOSIT'
-      ? `Ajouter de l’argent en ${cryptoParamLabel(this.asset)}`
-      : `Envoyer en ${cryptoParamLabel(this.asset)}`
+      ? `Recevoir des ${cryptoParamLabel(this.asset)}`
+      : `Envoyer des ${cryptoParamLabel(this.asset)}`
     : this.copy.title;
   readonly amountLabel =
     this.direction === 'DEPOSIT' ? 'Montant à ajouter (dollars)' : 'Montant à envoyer (dollars)';

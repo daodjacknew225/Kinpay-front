@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import type { CryptoAvailabilityDto, CryptoOfferDto } from '../../domain';
@@ -50,12 +51,35 @@ async function render(asset: string | null, availability: CryptoAvailabilityDto 
   TestBed.inject(SpaceStore).setMe(makeSpaceMe());
   const fixture = TestBed.createComponent(SpaceCryptoHubPage);
   await fixture.whenStable();
-  const req = TestBed.inject(HttpTestingController).expectOne('/api/me/crypto/availability');
+  const req = http().expectOne('/api/me/crypto/availability');
   if (availability === 'error') req.flush(null, { status: 503, statusText: 'Unavailable' });
   else req.flush(availability);
+  await settle(fixture);
+  // Prix indicatifs (liste seulement)
+  for (const p of http().match('/api/me/crypto/prices')) {
+    p.flush({
+      currency: 'USD',
+      provider: 'CoinGecko',
+      providerUrl: 'https://www.coingecko.com',
+      prices: [
+        { asset: 'USDT', price: '1.0004', change24h: '-0.01', updatedAt: '2026-12-14T10:00:00Z' },
+        { asset: 'BTC', price: '47970.36', change24h: '0.25', updatedAt: '2026-12-14T10:00:00Z' },
+      ],
+    });
+  }
+  await settle(fixture);
+  return fixture.nativeElement as HTMLElement;
+}
+
+const http = () => TestBed.inject(HttpTestingController);
+/** Attend la fin des tâches en cours (le panneau est hors de la page : ApplicationRef). */
+async function stable() {
+  await new Promise((r) => setTimeout(r));
+  await TestBed.inject(ApplicationRef).whenStable();
+}
+async function settle(fixture: { whenStable: () => Promise<unknown> }) {
   await new Promise((r) => setTimeout(r));
   await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
 }
 
 describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
@@ -70,26 +94,69 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
     ]);
     const parts = (a: Element, sel: string) =>
       [...a.querySelectorAll(sel)].map((e) => norm(e.textContent));
-    expect(parts(cards[0]!, 'strong, .cx__code')).toEqual(['Tether', 'USDT']);
+    expect(parts(cards[0]!, '.cx__text strong, .cx__code')).toEqual(['Tether', 'USDT']);
+    expect(parts(cards[0]!, '[data-price] > *')).toEqual(['1,00 $', '▼ 0,01 %']);
+    expect(parts(cards[2]!, '[data-price] > *')).toEqual(['47 970,36 $', '▲ 0,25 %']);
     expect(parts(cards[0]!, '.cx__networks span')).toEqual(['Tron (TRC20)']);
     expect(parts(cards[1]!, '.cx__networks span')).toEqual(['BNB Smart Chain (BEP20)']);
     expect(parts(cards[2]!, '.cx__networks span')).toEqual(['Bitcoin']);
     expect(el.querySelector('a.cx__op')).toBeNull();
 
-    // Clic : panneau latéral droit avec les opérations de la paire, pas de changement de page
-    cards[1]!.click();
-    await new Promise((r) => setTimeout(r));
+    // Clic : panneau latéral droit (prix, courbe, actions), pas de changement de page
+    cards[2]!.click();
+    await stable();
+    const chart = http().expectOne((r) => r.url === '/api/me/crypto/chart');
+    expect(chart.request.params.get('asset')).toBe('BTC');
+    expect(chart.request.params.get('range')).toBe('1D');
+    chart.flush({
+      asset: 'BTC',
+      range: '1D',
+      currency: 'USD',
+      points: [
+        { t: 1765700000000, price: 47000 },
+        { t: 1765703600000, price: 48100.5 },
+        { t: 1765707200000, price: 47970.36 },
+      ],
+    });
+    await stable();
     const drawer = document.querySelector('kp-crypto-actions-drawer')!;
     expect(drawer.closest('.kp-drawer-panel')).not.toBeNull();
-    expect(norm(drawer.querySelector('h2')?.textContent)).toBe('Tether · USDT');
-    expect(norm(drawer.textContent)).toContain('Réseau BNB Smart Chain (BEP20)');
-    const ops = [...drawer.querySelectorAll<HTMLAnchorElement>('a.dr__op')];
-    expect(ops.map((a) => a.getAttribute('href'))).toEqual([
-      '/client/crypto/usdt-bep20/ajouter',
-      '/client/crypto/usdt-bep20/envoyer',
+    expect(norm(drawer.querySelector('h2')?.textContent)).toBe('Bitcoin · BTC');
+    expect(norm(drawer.querySelector('[data-price]')?.textContent)).toBe('47 970,36 $');
+    expect(norm(drawer.querySelector('[data-change]')?.textContent)).toBe('▲ 0,25 % 24 h');
+    expect(drawer.querySelector('kp-crypto-chart path')).not.toBeNull();
+    expect(
+      norm(drawer.querySelector('kp-crypto-chart [role="img"]')?.getAttribute('aria-label')),
+    ).toBe('Courbe de prix : plus bas 47 000,00 $, plus haut 48 100,50 $, dernier 47 970,36 $');
+
+    // Actions : Recevoir et Envoyer ouvrent le formulaire ; les autres sont « Bientôt »
+    const labels = [...drawer.querySelectorAll('.dr__action-label')].map((a) =>
+      norm(a.textContent),
+    );
+    expect(labels).toEqual(['Acheter', 'Vendre', 'Recevoir', 'Envoyer', 'Swapper']);
+    const soon = [...drawer.querySelectorAll('[data-soon]')].map((a) =>
+      a.getAttribute('data-soon'),
+    );
+    expect(soon).toEqual(['Acheter', 'Vendre', 'Swapper']);
+    expect(drawer.querySelectorAll('.dr__soon')).toHaveLength(3);
+    const links = [...drawer.querySelectorAll<HTMLAnchorElement>('a.dr__action')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/client/crypto/btc-btc/ajouter',
+      '/client/crypto/btc-btc/envoyer',
     ]);
+
+    // Autre période : nouvelle courbe ; erreur → message, le reste du panneau reste utilisable
+    drawer.querySelector<HTMLButtonElement>('[aria-label="1 semaine"]')!.click();
+    await stable();
+    http()
+      .expectOne((r) => r.url === '/api/me/crypto/chart' && r.params.get('range') === '1W')
+      .flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await stable();
+    expect(drawer.querySelector('[data-chart-off]')).not.toBeNull();
+    expect(drawer.querySelectorAll('a.dr__action')).toHaveLength(2);
+
     drawer.querySelector<HTMLButtonElement>('.dr__close')!.click();
-    await new Promise((r) => setTimeout(r));
+    await stable();
     expect(document.querySelector('kp-crypto-actions-drawer')).toBeNull();
   });
 
@@ -104,7 +171,7 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
     expect(norm(el.querySelector('.cx__hero .cx__networks')?.textContent)).toBe(
       'BNB Smart Chain (BEP20)',
     );
-    expect(norm(ops[0]!.textContent)).toContain('Ajouter de l’argent');
+    expect(norm(ops[0]!.textContent)).toContain('Recevoir');
     expect(norm(ops[1]!.textContent)).toContain('Envoyer');
     expect(el.querySelector('.cx__back')?.getAttribute('href')).toBe('/client/crypto');
     expect(el.querySelector('.cx__card')).toBeNull();

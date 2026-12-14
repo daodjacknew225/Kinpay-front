@@ -4486,6 +4486,114 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/crypto/prices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Espace client — prix indicatifs des cryptos proposées (D50)
+     * @description Prix du marché en dollars et variation sur 24 heures (CoinGecko, cache de 2 minutes), une fois par crypto proposée. Indicatifs : les opérations se font en dollars.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Prix */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoPrices'];
+          };
+        };
+        /** @description Fournisseur de cours injoignable (MARKET_RATE_UNAVAILABLE) */
+        502: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/crypto/chart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Espace client — courbe de prix d'une crypto proposée (D50)
+     * @description Prix du marché en dollars sur la période (CoinGecko, cache de 10 minutes), 120 points au plus, du plus ancien au plus récent.
+     */
+    get: {
+      parameters: {
+        query: {
+          asset: string;
+          range?: '1D' | '1W' | '1M' | '1Y';
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Courbe */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CryptoChart'];
+          };
+        };
+        /** @description Crypto non proposée (CRYPTO_OFFER_UNAVAILABLE) ou période inconnue */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Fournisseur de cours injoignable (MARKET_RATE_UNAVAILABLE) */
+        502: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/crypto/deposits': {
     parameters: {
       query?: never;
@@ -6412,6 +6520,32 @@ export interface components {
       accountAmount: components['schemas']['Decimal'];
       /** @description Dépôt — à payer en crypto (contre-valeur) ; envoi — reçu par l'adresse */
       payAmount: components['schemas']['Decimal'];
+    };
+    CryptoPrice: {
+      asset: string;
+      price: components['schemas']['Decimal'];
+      /** @description Variation sur 24 heures, en pourcentage (ex. « -1.25 ») */
+      change24h: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    CryptoPrices: {
+      currency: string;
+      prices: components['schemas']['CryptoPrice'][];
+      provider: string;
+      providerUrl: string;
+    };
+    CryptoChart: {
+      asset: string;
+      /** @enum {string} */
+      range: '1D' | '1W' | '1M' | '1Y';
+      currency: string;
+      points: {
+        /** @description Horodatage en millisecondes */
+        t: number;
+        /** @description Prix en dollars */
+        price: number;
+      }[];
     };
     CryptoDetails: {
       asset: string;

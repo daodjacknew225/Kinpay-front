@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import type {
   ChangePinInput,
   CryptoAvailabilityDto,
+  CryptoChartDto,
+  CryptoChartRange,
+  CryptoPricesDto,
   CryptoQuoteDto,
   SpaceCryptoDepositInput,
   SpaceCryptoWithdrawalInput,
@@ -160,6 +163,18 @@ export class SpaceApiService {
 
   cryptoAvailability(): Promise<CryptoAvailabilityDto> {
     return firstValueFrom(this.http.get<CryptoAvailabilityDto>('/api/me/crypto/availability'));
+  }
+
+  /** Prix indicatifs (dollars, variation 24 h) des cryptos proposées. */
+  cryptoPrices(): Promise<CryptoPricesDto> {
+    return firstValueFrom(this.http.get<CryptoPricesDto>('/api/me/crypto/prices'));
+  }
+
+  /** Courbe de prix d'une crypto sur la période. */
+  cryptoChart(asset: string, range: CryptoChartRange): Promise<CryptoChartDto> {
+    return firstValueFrom(
+      this.http.get<CryptoChartDto>('/api/me/crypto/chart', { params: { asset, range } }),
+    );
   }
 
   cryptoQuote(q: {

@@ -3,7 +3,7 @@ import { Overlay } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { CryptoOfferDto } from '../../domain';
+import type { CryptoOfferDto, CryptoPriceDto } from '../../domain';
 import { SpaceApiService } from '../../core/space/space-api.service';
 import { SpaceStore } from '../../core/space/space.store';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { CRYPTO_OPERATIONS, CryptoActionsDrawer } from './crypto-actions.drawer';
 import type { CryptoActionsData } from './crypto-actions.drawer';
+import { usdPrice } from './crypto-chart.ui';
 import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './crypto-coin.ui';
 
 /**
@@ -63,6 +64,16 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
                     <span>{{ o.networkName }}</span>
                   </span>
                 </span>
+                @if (priceOf(o.asset); as p) {
+                  <span class="cx__price" data-price>
+                    <strong class="tabular">{{ usd(p.price) }}</strong>
+                    @if (p.change24h !== null) {
+                      <small [class.is-down]="+p.change24h < 0"
+                        >{{ +p.change24h < 0 ? '▼' : '▲' }} {{ pct(p.change24h) }}</small
+                      >
+                    }
+                  </span>
+                }
                 <kp-icon name="chevron-right" [size]="20" />
               </button>
             </li>
@@ -191,6 +202,25 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
       font-size: 13.5px;
       color: var(--text-muted);
     }
+    .cx__price {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-size: 14px;
+    }
+    .cx__price small {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1a7f4b;
+    }
+    .cx__price small.is-down {
+      color: #c0392b;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
     .cx__code {
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -287,6 +317,23 @@ export class SpaceCryptoHubPage implements OnInit {
 
   readonly loading = signal(true);
   readonly offers = signal<CryptoOfferDto[]>([]);
+  /** Prix indicatifs par crypto (vide si CoinGecko ne répond pas : les cartes restent utilisables). */
+  readonly prices = signal<CryptoPriceDto[]>([]);
+
+  priceOf(asset: string): CryptoPriceDto | null {
+    return this.prices().find((p) => p.asset === asset) ?? null;
+  }
+
+  usd(value: string): string {
+    return usdPrice(value);
+  }
+
+  pct(value: string): string {
+    return `${new Intl.NumberFormat('fr-FR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(Math.abs(Number(value)))} %`;
+  }
   readonly selected = computed(() =>
     this.param ? this.offers().filter((o) => matchesCryptoParam(o, this.param)) : [],
   );
@@ -294,7 +341,7 @@ export class SpaceCryptoHubPage implements OnInit {
   /** Opérations de la paire dans le panneau latéral droit. */
   openActions(offer: CryptoOfferDto): void {
     this.dialog.open<void, CryptoActionsData>(CryptoActionsDrawer, {
-      data: { offer, home: this.home() },
+      data: { offer, home: this.home(), price: this.priceOf(offer.asset) },
       panelClass: 'kp-drawer-panel',
       ariaLabelledBy: 'crypto-actions-title',
       positionStrategy: this.overlay.position().global().right('0').top('0'),
@@ -311,8 +358,19 @@ export class SpaceCryptoHubPage implements OnInit {
   ngOnInit(): void {
     void this.api
       .cryptoAvailability()
-      .then((a) => this.offers.set(a.enabled ? a.offers : []))
+      .then((a) => {
+        this.offers.set(a.enabled ? a.offers : []);
+        if (a.enabled && a.offers.length && !this.param) void this.loadPrices();
+      })
       .catch(() => this.offers.set([]))
       .finally(() => this.loading.set(false));
+  }
+
+  private async loadPrices(): Promise<void> {
+    try {
+      this.prices.set((await this.api.cryptoPrices()).prices);
+    } catch {
+      this.prices.set([]);
+    }
   }
 }
