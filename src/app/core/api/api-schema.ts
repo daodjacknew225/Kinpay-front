@@ -4531,7 +4531,7 @@ export interface paths {
             'application/json': components['schemas']['CryptoQuote'];
           };
         };
-        /** @description Paire fermée (CRYPTO_OFFER_UNAVAILABLE) */
+        /** @description Paire fermée ou refusée par Fondeka (CRYPTO_OFFER_UNAVAILABLE ; à l’envoi CRYPTO_WITHDRAWAL_UNAVAILABLE) */
         400: {
           headers: {
             [name: string]: unknown;
@@ -4772,7 +4772,7 @@ export interface paths {
             'application/json': components['schemas']['MobileMoneyOperation'];
           };
         };
-        /** @description Adresse invalide pour le réseau (CRYPTO_ADDRESS_INVALID), paire fermée, PIN erroné (TRANSFER_PIN_INVALID) */
+        /** @description Adresse invalide pour le réseau (CRYPTO_ADDRESS_INVALID), envoi pas encore ouvert (CRYPTO_WITHDRAWAL_UNAVAILABLE), PIN erroné (TRANSFER_PIN_INVALID) */
         400: {
           headers: {
             [name: string]: unknown;
