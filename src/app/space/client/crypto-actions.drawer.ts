@@ -19,11 +19,18 @@ export interface CryptoActionsData {
   price: CryptoPriceDto | null;
 }
 
-/** Actions d'une crypto, dans l'ordre de l'application du partenaire ; sans chemin = « Bientôt ». */
+/** Sens d'une opération : la paire doit y être ouverte (console, D50). */
+export type CryptoDirection = 'deposit' | 'withdrawal';
+
+/**
+ * Actions d'une crypto, dans l'ordre de l'application du partenaire. Sans chemin, ou paire fermée
+ * dans ce sens : grisée, « Bientôt ».
+ */
 export const CRYPTO_ACTIONS: readonly {
   label: string;
   icon: IconName;
   path?: string;
+  direction?: CryptoDirection;
   hint: string;
 }[] = [
   { label: 'Acheter', icon: 'plus', hint: 'Acheter de la crypto avec vos dollars' },
@@ -32,12 +39,14 @@ export const CRYPTO_ACTIONS: readonly {
     label: 'Recevoir',
     icon: 'arrow-down',
     path: '/ajouter',
-    hint: 'Payez en crypto : votre portefeuille en dollars est crédité',
+    direction: 'deposit',
+    hint: 'Payez en crypto : votre portefeuille en dollars ou en francs est crédité',
   },
   {
     label: 'Envoyer',
     icon: 'arrow-up',
     path: '/envoyer',
+    direction: 'withdrawal',
     hint: 'Envoyez des dollars de votre portefeuille en crypto vers une adresse',
   },
   { label: 'Swapper', icon: 'swap', hint: 'Échanger une crypto contre une autre' },
@@ -46,6 +55,7 @@ export const CRYPTO_ACTIONS: readonly {
 /** Opérations disponibles (page d'une paire, lien direct). */
 export const CRYPTO_OPERATIONS = CRYPTO_ACTIONS.filter((a) => a.path).map((a) => ({
   path: a.path!,
+  direction: a.direction!,
   icon: a.icon,
   title: a.label,
   text: (asset: string) => a.hint.replace('en crypto', `en ${asset}`) + '.',
@@ -121,15 +131,13 @@ const RANGES: readonly { key: CryptoChartRange; label: string; name: string }[] 
             </button>
           }
         </div>
-        <p class="dr__source">
-          Prix indicatifs du marché (CoinGecko) : vos opérations sont en dollars.
-        </p>
+        <p class="dr__source">Prix indicatifs du marché (CoinGecko).</p>
       </section>
 
       <ul class="dr__actions" role="list">
         @for (a of actions; track a.label) {
           <li>
-            @if (a.path) {
+            @if (a.path && (!a.direction || o[a.direction])) {
               <a
                 class="dr__action"
                 [routerLink]="base + a.path"
@@ -164,8 +172,8 @@ const RANGES: readonly { key: CryptoChartRange; label: string; name: string }[] 
         >
       </p>
       <p class="dr__note">
-        Les montants sont en dollars, sur votre portefeuille USD. Adresse {{ o.networkName }} :
-        {{ o.addressHint }}.
+        Recevoir : montant en crypto, en dollars ou en francs. Envoyer : en dollars, depuis votre
+        portefeuille USD. Adresse {{ o.networkName }} : {{ o.addressHint }}.
       </p>
     </div>
   `,

@@ -16,6 +16,10 @@ const AVAILABLE: CryptoAvailabilityDto = {
   currency: 'USD',
   sandbox: true,
   testMaxAmount: null,
+  depositCurrencies: [
+    { currency: 'USD', min: '10' },
+    { currency: 'CDF', min: '29000' },
+  ],
   offers: [
     {
       code: 'USDT:TRC20',
@@ -25,6 +29,8 @@ const AVAILABLE: CryptoAvailabilityDto = {
       networkName: 'Tron (TRC20)',
       addressHint: 'commence par T',
       logoUrl: null,
+      deposit: true,
+      withdrawal: true,
     },
     {
       code: 'USDT:BEP20',
@@ -34,6 +40,8 @@ const AVAILABLE: CryptoAvailabilityDto = {
       networkName: 'BNB Smart Chain (BEP20)',
       addressHint: 'commence par 0x',
       logoUrl: null,
+      deposit: true,
+      withdrawal: true,
     },
   ],
 };
@@ -108,6 +116,15 @@ async function setup(
   http.expectOne('/api/me/crypto/availability').flush(availability);
   http.expectOne('/api/me/wallets').flush(makeSpaceWallets());
   await settle();
+  // Recevoir : prix indicatifs, pour saisir le montant en crypto
+  for (const req of http.match('/api/me/crypto/prices')) {
+    req.flush({
+      prices: [
+        { asset: 'USDT', price: '1.001', change24h: '0.01', updatedAt: '2026-12-14T10:00:00Z' },
+      ],
+    });
+  }
+  await settle();
   const type = (selector: string, value: string) => {
     const input = el.querySelector<HTMLInputElement>(selector)!;
     input.value = value;
@@ -139,7 +156,7 @@ describe('Crypto money par Fondeka (D50)', () => {
     // Minimum Fondeka : 10 $ par facture crypto
     type('#cr-amount', '5');
     await submit();
-    expect(norm(el.textContent)).toContain('Le dépôt en crypto est de 10 $ au minimum.');
+    expect(norm(el.textContent)).toContain('Le dépôt en crypto est de 10 $ au minimum');
     http.expectNone((r) => r.url === '/api/me/crypto/quote');
 
     type('#cr-amount', '10');
@@ -163,7 +180,12 @@ describe('Crypto money par Fondeka (D50)', () => {
 
     await submit();
     const req = http.expectOne('/api/me/crypto/deposits');
-    expect(req.request.body).toMatchObject({ asset: 'USDT', network: 'TRC20', amount: '10' });
+    expect(req.request.body).toMatchObject({
+      asset: 'USDT',
+      network: 'TRC20',
+      amount: '10',
+      currency: 'USD',
+    });
     req.flush(operation());
     await settle();
     expect(norm(el.querySelector('[data-crypto-amount]')?.textContent)).toBe('10.512345 USDT');
@@ -254,6 +276,8 @@ describe('Crypto money par Fondeka (D50)', () => {
           networkName: 'Bitcoin',
           addressHint: 'commence par bc1, 1 ou 3',
           logoUrl: null,
+          deposit: true,
+          withdrawal: false,
         },
       ],
     };
@@ -285,5 +309,99 @@ describe('Crypto money par Fondeka (D50)', () => {
     const { el } = await setup('DEPOSIT', { ...AVAILABLE, enabled: false, offers: [] });
     expect(el.querySelector('[data-off]')).not.toBeNull();
     expect(el.querySelector('#cr-amount')).toBeNull();
+  });
+  it('recevoir en francs : minimum converti, devis et facture en CDF, portefeuille en francs', async () => {
+    const { el, http, type, submit, settle } = await setup('DEPOSIT');
+    expect([...el.querySelectorAll('[data-unit]')].map((i) => i.getAttribute('data-unit'))).toEqual(
+      ['CRYPTO', 'USD', 'CDF'],
+    );
+    el.querySelector<HTMLInputElement>('[data-unit="CDF"]')!.click();
+    await settle();
+    expect(norm(el.querySelector('label[for="cr-amount"]')?.textContent)).toBe(
+      'Montant à ajouter (francs)',
+    );
+    expect(norm(el.textContent)).toContain('Minimum 29 000 FC.');
+    expect(norm(el.textContent)).toContain('Mon solde en francs');
+
+    type('#cr-amount', '20000');
+    await submit();
+    expect(norm(el.textContent)).toContain('Le dépôt en crypto est de 10 $ au minimum');
+    http.expectNone((r) => r.url === '/api/me/crypto/quote');
+
+    type('#cr-amount', '30000');
+    await submit();
+    const quote = http.expectOne((r) => r.url === '/api/me/crypto/quote');
+    expect(quote.request.params.get('currency')).toBe('CDF');
+    expect(quote.request.params.get('amount')).toBe('30000');
+    quote.flush({
+      currency: 'CDF',
+      amount: '30000',
+      providerFee: '5813',
+      fee: '0',
+      accountAmount: '30000',
+      payAmount: '35813',
+    });
+    await settle();
+    expect(norm(el.textContent)).toContain('35 813 FC');
+
+    await submit();
+    const req = http.expectOne('/api/me/crypto/deposits');
+    expect(req.request.body).toMatchObject({ amount: '30000', currency: 'CDF' });
+    req.flush(operation({ currency: 'CDF', amount: '30000', accountAmount: '30000' }));
+    await settle();
+    expect(el.querySelector('[data-address]')).not.toBeNull();
+  });
+
+  it('recevoir en crypto : quantité convertie en dollars au prix du moment', async () => {
+    const { el, http, type, submit, settle } = await setup('DEPOSIT');
+    el.querySelector<HTMLInputElement>('[data-unit="CRYPTO"]')!.click();
+    await settle();
+    expect(norm(el.querySelector('label[for="cr-amount"]')?.textContent)).toBe(
+      'Montant à recevoir (USDT)',
+    );
+    type('#cr-amount', '20');
+    await settle();
+    expect(norm(el.querySelector('[data-equivalent]')?.textContent)).toContain('≈ 20,02 $');
+
+    await submit();
+    const quote = http.expectOne((r) => r.url === '/api/me/crypto/quote');
+    expect(quote.request.params.get('amount')).toBe('20.02');
+    expect(quote.request.params.get('currency')).toBe('USD');
+    quote.flush({
+      currency: 'USD',
+      amount: '20.02',
+      providerFee: '2.5',
+      fee: '0',
+      accountAmount: '20.02',
+      payAmount: '22.52',
+    });
+    await settle();
+    expect(norm(el.querySelector('.cr__equiv')?.textContent)).toBe('≈ 20 USDT');
+
+    await submit();
+    const req = http.expectOne('/api/me/crypto/deposits');
+    expect(req.request.body).toMatchObject({ amount: '20.02', currency: 'USD' });
+    req.flush(operation());
+    await settle();
+  });
+
+  it('envoyer : seulement les paires ouvertes à l’envoi ; aucune = bientôt', async () => {
+    const closed: CryptoAvailabilityDto = {
+      ...AVAILABLE,
+      offers: AVAILABLE.offers.map((o) => ({ ...o, withdrawal: o.network === 'TRC20' })),
+    };
+    const first = await setup('WITHDRAWAL', closed);
+    expect(
+      [...first.el.querySelectorAll('[data-offer]')].map((i) => i.getAttribute('data-offer')),
+    ).toEqual(['USDT:TRC20']);
+    expect(first.el.querySelector('[data-unit]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const none: CryptoAvailabilityDto = {
+      ...AVAILABLE,
+      offers: AVAILABLE.offers.map((o) => ({ ...o, withdrawal: false })),
+    };
+    const { el } = await setup('WITHDRAWAL', none, 'usdt-trc20');
+    expect(norm(el.textContent)).toContain('Envoi bientôt disponible');
   });
 });

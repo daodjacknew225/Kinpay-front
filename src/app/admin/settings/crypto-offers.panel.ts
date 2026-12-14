@@ -12,16 +12,25 @@ export interface CryptoLogoPick {
   file: File;
 }
 
+/** Sens d'une paire : réception (« Recevoir ») ou envoi (« Envoyer »). */
+export type CryptoOfferDirection = 'deposit' | 'withdrawal';
+
 export interface CryptoOfferToggle {
   code: string;
+  direction: CryptoOfferDirection;
   label: string;
   event: Event;
 }
 
+const DIRECTIONS: readonly { key: CryptoOfferDirection; label: string }[] = [
+  { key: 'deposit', label: 'Recevoir' },
+  { key: 'withdrawal', label: 'Envoyer' },
+];
+
 /**
  * Crypto money (D50) dans « Devises et taux » : une carte par paire crypto / réseau du compte
- * du partenaire (Fondeka, nom non affiché), avec son interrupteur « Proposée aux clients ». Les données et l'enregistrement restent
- * dans la page (affichage seul ici).
+ * du partenaire (Fondeka, nom non affiché), avec deux interrupteurs : « Recevoir » et « Envoyer »
+ * (fermé par défaut). Les données et l'enregistrement restent dans la page (affichage seul ici).
  */
 @Component({
   selector: 'kp-crypto-offers',
@@ -85,31 +94,44 @@ export interface CryptoOfferToggle {
 
       <ul class="co__grid" role="list">
         @for (o of settings().catalogue; track o.code) {
-          @let on = isOpen(o.code);
-          <li class="co__card" [class.is-on]="on">
+          @let status = statusOf(o.code);
+          <li class="co__card" [class.is-on]="status.on" [attr.data-crypto-card]="o.code">
             <div class="co__top">
               <kp-crypto-coin [asset]="o.asset" [logo]="o.logoUrl" [size]="40" />
-              <label class="switch switch--inline" [class.is-locked]="!canEdit()">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  class="switch__input"
-                  [attr.data-crypto-offer]="o.code"
-                  [checked]="on"
-                  [disabled]="!canEdit() || saving() === o.code"
-                  [attr.aria-label]="o.assetName + ' sur ' + o.networkName + ' proposé'"
-                  (change)="toggled.emit({ code: o.code, label: label(o), event: $event })"
-                />
-                <span class="switch__track" aria-hidden="true">
-                  <span class="switch__thumb"></span>
-                </span>
-              </label>
+              <kp-badge [variant]="status.on ? 'success' : 'neutral'">{{ status.label }}</kp-badge>
             </div>
             <strong class="co__name">{{ o.assetName }}</strong>
             <span class="co__network">Réseau {{ o.networkName }}</span>
-            <kp-badge [variant]="on ? 'success' : 'neutral'">{{
-              on ? 'Proposée' : 'Non proposée'
-            }}</kp-badge>
+            <div class="co__switches">
+              @for (d of directions; track d.key) {
+                <label class="co__switch" [class.is-locked]="!canEdit()">
+                  <span class="co__switch-label">{{ d.label }}</span>
+                  <span class="switch switch--inline">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      class="switch__input"
+                      [attr.data-crypto-offer]="o.code"
+                      [attr.data-direction]="d.key"
+                      [checked]="isOpen(o.code, d.key)"
+                      [disabled]="!canEdit() || saving() === o.code + '/' + d.key"
+                      [attr.aria-label]="d.label + ' : ' + o.assetName + ' sur ' + o.networkName"
+                      (change)="
+                        toggled.emit({
+                          code: o.code,
+                          direction: d.key,
+                          label: label(o),
+                          event: $event,
+                        })
+                      "
+                    />
+                    <span class="switch__track" aria-hidden="true">
+                      <span class="switch__thumb"></span>
+                    </span>
+                  </span>
+                </label>
+              }
+            </div>
           </li>
         }
       </ul>
@@ -117,9 +139,11 @@ export interface CryptoOfferToggle {
       <p class="co__note">
         <kp-icon name="alert" [size]="16" />
         <span
-          >Ajout et envoi de crypto en dollars, portefeuille USD. Une paire proposée doit aussi être
-          ouverte chez le partenaire de paiement. Frais : grilles « Dépôt en crypto » et « Envoi de
-          crypto », en plus des frais du partenaire payés par le client. Dépôt : 10 $ minimum.</span
+          >Recevoir : montant au choix en crypto, en dollars ou en francs (portefeuille USD ou CDF),
+          10 $ minimum ou l’équivalent. Envoyer : en dollars, fermé tant que le partenaire de
+          paiement n’ouvre pas les envois. Chaque sens ouvert ici doit aussi l’être chez le
+          partenaire. Frais : grilles « Dépôt en crypto » et « Envoi de crypto », en plus des frais
+          du partenaire payés par le client.</span
         >
       </p>
     </section>
@@ -265,6 +289,32 @@ export interface CryptoOfferToggle {
     .co__name {
       font-size: 15px;
     }
+    .co__switches {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .co__switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .co__switch.is-locked {
+      cursor: default;
+    }
+    .co__switch-label {
+      font-weight: 600;
+    }
+    .co__switch .switch--inline {
+      margin-right: 0;
+    }
     .co__network {
       margin-bottom: 6px;
       color: var(--text-muted);
@@ -316,15 +366,31 @@ export class CryptoOffersPanelComponent {
     if (file) this.logoPicked.emit({ asset, file });
   }
 
+  readonly directions = DIRECTIONS;
+
   readonly summary = computed(() => {
-    const n = this.settings().offers.length;
-    const total = this.settings().catalogue.length;
-    if (n === 0) return `Aucune proposée aux clients · ${total} disponibles`;
-    return `${n} proposée${n > 1 ? 's' : ''} aux clients sur ${total}`;
+    const s = this.settings();
+    const total = s.catalogue.length;
+    const dep = s.offers.length;
+    const wd = s.withdrawalOffers.length;
+    if (dep === 0 && wd === 0) return `Aucune proposée aux clients · ${total} disponibles`;
+    return `${total} paires · Recevoir : ${dep} ouverte${dep > 1 ? 's' : ''} · Envoyer : ${wd} ouverte${wd > 1 ? 's' : ''}`;
   });
 
-  isOpen(code: string): boolean {
-    return this.settings().offers.includes(code as CryptoOfferCode);
+  isOpen(code: string, direction: CryptoOfferDirection): boolean {
+    const s = this.settings();
+    return (direction === 'deposit' ? s.offers : s.withdrawalOffers).includes(
+      code as CryptoOfferCode,
+    );
+  }
+
+  statusOf(code: string): { on: boolean; label: string } {
+    const dep = this.isOpen(code, 'deposit');
+    const wd = this.isOpen(code, 'withdrawal');
+    if (dep && wd) return { on: true, label: 'Recevoir et envoyer' };
+    if (dep) return { on: true, label: 'Recevoir' };
+    if (wd) return { on: true, label: 'Envoyer' };
+    return { on: false, label: 'Non proposée' };
   }
 
   label(o: CryptoOfferDto): string {

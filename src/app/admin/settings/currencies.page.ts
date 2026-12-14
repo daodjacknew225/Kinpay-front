@@ -29,7 +29,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
-import { CryptoOffersPanelComponent } from './crypto-offers.panel';
+import { CryptoOffersPanelComponent, type CryptoOfferDirection } from './crypto-offers.panel';
 import { MobileMoneyCountriesPanelComponent } from './mobile-money-countries.panel';
 import { CurrencyDialog } from './currency.dialog';
 import type { CurrencyDialogData } from './currency.dialog';
@@ -143,20 +143,32 @@ export class CurrenciesPage {
     }
   }
 
-  cryptoOpen(code: string): boolean {
-    return (this.cryptoOffers()?.offers ?? []).includes(code as CryptoOfferCode);
+  private cryptoList(direction: CryptoOfferDirection): CryptoOfferCode[] {
+    const s = this.cryptoOffers();
+    return (direction === 'deposit' ? s?.offers : s?.withdrawalOffers) ?? [];
   }
 
-  async toggleCryptoOffer(code: string, label: string, event: Event): Promise<void> {
+  /** Ouvre ou ferme une paire dans un sens (« Recevoir » ou « Envoyer »), l'autre sens inchangé. */
+  async toggleCryptoOffer(
+    code: string,
+    direction: CryptoOfferDirection,
+    label: string,
+    event: Event,
+  ): Promise<void> {
     const input = event.target as HTMLInputElement;
     const open = input.checked;
-    input.checked = this.cryptoOpen(code);
-    const current = this.cryptoOffers()?.offers ?? [];
-    const offers = open ? [...current, code as CryptoOfferCode] : current.filter((c) => c !== code);
-    this.cryptoSaving.set(code);
+    const current = this.cryptoList(direction);
+    input.checked = current.includes(code as CryptoOfferCode);
+    const next = open ? [...current, code as CryptoOfferCode] : current.filter((c) => c !== code);
+    const body =
+      direction === 'deposit'
+        ? { offers: next, withdrawalOffers: this.cryptoList('withdrawal') }
+        : { offers: this.cryptoList('deposit'), withdrawalOffers: next };
+    this.cryptoSaving.set(`${code}/${direction}`);
     try {
-      this.cryptoOffers.set(await this.api.updateCryptoOffers({ offers }));
-      this.snackbar.success(`${label} ${open ? 'proposé' : 'retiré'}.`);
+      this.cryptoOffers.set(await this.api.updateCryptoOffers(body));
+      const verb = direction === 'deposit' ? 'Recevoir' : 'Envoyer';
+      this.snackbar.success(`${verb} ${label} ${open ? 'ouvert' : 'fermé'}.`);
     } catch (err) {
       this.snackbar.error(toApiError(err).message);
     } finally {

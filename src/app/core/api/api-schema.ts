@@ -4513,6 +4513,8 @@ export interface paths {
           asset: string;
           network: string;
           amount: components['schemas']['Decimal'];
+          /** @description Dépôt seulement (USD ou CDF) ; l'envoi est toujours en dollars */
+          currency?: 'USD' | 'CDF';
         };
         header?: never;
         path?: never;
@@ -6607,6 +6609,10 @@ export interface components {
       code: components['schemas']['CryptoOfferCode'];
       /** @description Logo de la crypto (commun à ses réseaux) ; null = pastille par défaut */
       logoUrl: string | null;
+      /** @description Ouverte à la réception (« Recevoir ») */
+      deposit: boolean;
+      /** @description Ouverte à l'envoi */
+      withdrawal: boolean;
       asset: string;
       assetName: string;
       network: string;
@@ -6615,9 +6621,12 @@ export interface components {
     };
     CryptoAvailability: {
       enabled: boolean;
-      /** @description Devise des montants et du portefeuille crédité ou débité (USD) */
+      /** @description Devise de l'envoi et des prix (USD) */
       currency: string;
+      /** @description Paires ouvertes à la réception ou à l'envoi (voir deposit / withdrawal) */
       offers: components['schemas']['CryptoOffer'][];
+      /** @description Devises possibles pour « Recevoir » (portefeuille crédité), avec leur minimum */
+      depositCurrencies: components['schemas']['CryptoDepositCurrency'][];
       /** @description Plafond par opération hors production avec une clé réelle */
       testMaxAmount: string | null;
       sandbox: boolean;
@@ -6674,18 +6683,36 @@ export interface components {
       /** @description Page de la facture Fondeka (tant qu'elle est en attente) */
       invoiceUrl: string | null;
     };
+    CryptoDepositCurrency: {
+      /** @enum {string} */
+      currency: 'USD' | 'CDF';
+      /** @description 10 $ ou l'équivalent au cours de vente du dollar ; null sans cours saisi */
+      min: components['schemas']['Decimal'];
+    };
     CryptoOffersSettings: {
+      /** @description Ouvertes à la réception (« Recevoir ») */
       offers: components['schemas']['CryptoOfferCode'][];
+      /** @description Ouvertes à l'envoi (aucune par défaut) */
+      withdrawalOffers: components['schemas']['CryptoOfferCode'][];
       catalogue: components['schemas']['CryptoOffer'][];
     };
     CryptoOffersInput: {
+      /** @description Ouvertes à la réception */
       offers: components['schemas']['CryptoOfferCode'][];
+      /** @description Ouvertes à l'envoi ; absent = inchangé */
+      withdrawalOffers?: components['schemas']['CryptoOfferCode'][];
     };
     SpaceCryptoDepositInput: {
       asset: string;
       network: string;
-      /** @description En dollars, montant à créditer avant frais KinPay */
+      /** @description Dans `currency`, montant à créditer avant frais KinPay */
       amount: components['schemas']['Decimal'];
+      /**
+       * @description Portefeuille crédité (facture Fondeka dans cette devise)
+       * @default USD
+       * @enum {string}
+       */
+      currency: 'USD' | 'CDF';
       idempotencyKey: components['schemas']['IdempotencyKey'];
     };
     SpaceCryptoWithdrawalInput: {

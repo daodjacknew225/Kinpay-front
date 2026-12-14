@@ -15,6 +15,7 @@ const offer = (
   assetName: string,
   network: string,
   networkName: string,
+  withdrawal = true,
 ): CryptoOfferDto => ({
   code: `${asset}:${network}` as CryptoOfferDto['code'],
   asset,
@@ -23,6 +24,8 @@ const offer = (
   networkName,
   addressHint: '…',
   logoUrl: null,
+  deposit: true,
+  withdrawal,
 });
 
 const AVAILABLE: CryptoAvailabilityDto = {
@@ -30,10 +33,12 @@ const AVAILABLE: CryptoAvailabilityDto = {
   currency: 'USD',
   sandbox: false,
   testMaxAmount: null,
+  depositCurrencies: [{ currency: 'USD', min: '10' }],
   offers: [
     offer('USDT', 'Tether (USDT)', 'TRC20', 'Tron (TRC20)'),
     offer('USDT', 'Tether (USDT)', 'BEP20', 'BNB Smart Chain (BEP20)'),
-    offer('BTC', 'Bitcoin (BTC)', 'BTC', 'Bitcoin'),
+    // Fermée à l'envoi : « Envoyer » grisé
+    offer('BTC', 'Bitcoin (BTC)', 'BTC', 'Bitcoin', false),
   ],
 };
 
@@ -130,7 +135,7 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
       norm(drawer.querySelector('kp-crypto-chart [role="img"]')?.getAttribute('aria-label')),
     ).toBe('Courbe de prix : plus bas 47 000,00 $, plus haut 48 100,50 $, dernier 47 970,36 $');
 
-    // Actions : Recevoir et Envoyer ouvrent le formulaire ; les autres sont « Bientôt »
+    // Actions : Recevoir ouvre le formulaire ; Envoyer (fermé pour BTC) et les autres : « Bientôt »
     const labels = [...drawer.querySelectorAll('.dr__action-label')].map((a) =>
       norm(a.textContent),
     );
@@ -138,13 +143,10 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
     const soon = [...drawer.querySelectorAll('[data-soon]')].map((a) =>
       a.getAttribute('data-soon'),
     );
-    expect(soon).toEqual(['Acheter', 'Vendre', 'Swapper']);
-    expect(drawer.querySelectorAll('.dr__soon')).toHaveLength(3);
+    expect(soon).toEqual(['Acheter', 'Vendre', 'Envoyer', 'Swapper']);
+    expect(drawer.querySelectorAll('.dr__soon')).toHaveLength(4);
     const links = [...drawer.querySelectorAll<HTMLAnchorElement>('a.dr__action')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      '/client/crypto/btc-btc/ajouter',
-      '/client/crypto/btc-btc/envoyer',
-    ]);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/client/crypto/btc-btc/ajouter']);
 
     // Autre période : nouvelle courbe ; erreur → message, le reste du panneau reste utilisable
     drawer.querySelector<HTMLButtonElement>('[aria-label="1 semaine"]')!.click();
@@ -154,7 +156,7 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
       .flush(null, { status: 502, statusText: 'Bad Gateway' });
     await stable();
     expect(drawer.querySelector('[data-chart-off]')).not.toBeNull();
-    expect(drawer.querySelectorAll('a.dr__action')).toHaveLength(2);
+    expect(drawer.querySelectorAll('a.dr__action')).toHaveLength(1);
 
     drawer.querySelector<HTMLButtonElement>('.dr__close')!.click();
     await stable();
@@ -176,6 +178,13 @@ describe('Rubrique Crypto money (D50) : la crypto, puis l’opération', () => {
     expect(norm(ops[1]!.textContent)).toContain('Envoyer');
     expect(el.querySelector('.cx__back')?.getAttribute('href')).toBe('/client/crypto');
     expect(el.querySelector('.cx__card')).toBeNull();
+    TestBed.resetTestingModule();
+
+    // Fermée à l'envoi : seulement « Recevoir »
+    const btc = await render('btc', AVAILABLE);
+    expect(
+      [...btc.querySelectorAll<HTMLAnchorElement>('a.cx__op')].map((a) => a.getAttribute('href')),
+    ).toEqual(['/client/crypto/btc/ajouter']);
   });
 
   it('crypto non proposée, ou crypto money fermée', async () => {

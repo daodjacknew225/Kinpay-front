@@ -182,6 +182,8 @@ export class SpaceApiService {
     asset: string;
     network: string;
     amount: string;
+    /** Dépôt : portefeuille crédité (USD par défaut). */
+    currency?: 'USD' | 'CDF';
   }): Promise<CryptoQuoteDto> {
     return firstValueFrom(
       this.http.get<CryptoQuoteDto>('/api/me/crypto/quote', {

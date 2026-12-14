@@ -29,11 +29,7 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
     <kp-page-header
       icon="bitcoin"
       [title]="a ? a.assetName : 'Crypto money'"
-      [subtitle]="
-        a
-          ? 'Choisissez l’opération. Les montants sont en dollars, sur votre portefeuille USD.'
-          : 'Choisissez une cryptomonnaie, puis l’opération.'
-      "
+      [subtitle]="a ? 'Choisissez l’opération.' : 'Choisissez une cryptomonnaie, puis l’opération.'"
     />
     <div class="page-body">
       @if (loading()) {
@@ -82,8 +78,8 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
         <p class="cx__note">
           <kp-icon name="alert" [size]="16" />
           <span
-            >Vos montants sont toujours en dollars : la crypto est convertie au moment de
-            l’opération. Utilisez toujours le réseau indiqué.</span
+            >Recevoir : montant en crypto, en dollars ou en francs ; envoyer : en dollars. La crypto
+            est convertie au moment de l’opération. Utilisez toujours le réseau indiqué.</span
           >
         </p>
       } @else if (a) {
@@ -102,7 +98,7 @@ import { CryptoCoinComponent, cryptoShortName, matchesCryptoParam } from './cryp
           </div>
         </section>
         <ul class="cx__ops" role="list">
-          @for (op of operations; track op.path) {
+          @for (op of openOperations(); track op.path) {
             <li>
               <a
                 class="cx__op"
@@ -353,7 +349,10 @@ export class SpaceCryptoHubPage implements OnInit {
     return cryptoShortName(o.assetName);
   }
 
-  readonly operations = CRYPTO_OPERATIONS;
+  /** Opérations ouvertes pour au moins un réseau de la crypto choisie. */
+  readonly openOperations = computed(() =>
+    CRYPTO_OPERATIONS.filter((op) => this.selected().some((o) => o[op.direction])),
+  );
 
   ngOnInit(): void {
     void this.api

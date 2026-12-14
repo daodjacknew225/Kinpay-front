@@ -20,6 +20,7 @@ import {
 import type {
   CryptoAvailabilityDto,
   CryptoOfferDto,
+  CryptoPriceDto,
   CryptoQuoteDto,
   MobileMoneyOperationDto,
   WalletDto,
@@ -39,6 +40,7 @@ import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
 import { spaceMoney } from '../space-display';
 import { CryptoCoinComponent, cryptoParamLabel, matchesCryptoParam } from './crypto-coin.ui';
+import { usdPrice } from './crypto-chart.ui';
 import { qrPath } from './space-receive.page';
 
 export type CryptoDirection = 'DEPOSIT' | 'WITHDRAWAL';
@@ -48,20 +50,31 @@ type Step = 'form' | 'confirm' | 'waiting' | 'done';
 export const CRYPTO_POLL_MS = 4000;
 
 const QUICK_AMOUNTS = ['10', '20', '50', '100'];
+const QUICK_AMOUNTS_CDF = ['30000', '50000', '100000', '250000'];
+
+/** Unité du montant de « Recevoir » : la crypto elle-même, ou le portefeuille crédité (D50). */
+export type CryptoAmountUnit = 'CRYPTO' | 'USD' | 'CDF';
+
+/** Dollars équivalents à une quantité de crypto, au prix indicatif (arrondi au centime). */
+export function cryptoToUsd(quantity: string, price: string): string {
+  const usd = Number(quantity) * Number(price);
+  return Number.isFinite(usd) ? (Math.round(usd * 100) / 100).toFixed(2) : '0';
+}
 
 const COPY = {
   DEPOSIT: {
     icon: 'arrow-down' as const,
     title: 'Ajouter de l’argent en crypto',
-    subtitle: 'Payez en cryptomonnaie ; votre portefeuille en dollars est crédité.',
+    subtitle: 'Payez en cryptomonnaie ; votre portefeuille en dollars ou en francs est crédité.',
     submit: 'Créer la facture',
     success: 'Argent ajouté',
     failure: 'Paiement non abouti',
     tips: [
-      'Choisissez la crypto et le réseau, puis le montant en dollars à ajouter.',
+      'Choisissez la crypto et le réseau, puis le montant : en crypto, en dollars ou en francs.',
+      'En crypto, le montant est converti en dollars au prix du moment : la facture donne la quantité exacte.',
       'Envoyez exactement la quantité indiquée, sur le réseau indiqué, avant l’expiration.',
       'Les frais du partenaire de paiement s’ajoutent au montant ; ceux de KinPay sont retenus sur le crédit.',
-      'Votre portefeuille en dollars est crédité dès la confirmation sur la blockchain.',
+      'Votre portefeuille (dollars ou francs) est crédité dès la confirmation sur la blockchain.',
     ],
   },
   WITHDRAWAL: {
@@ -83,7 +96,9 @@ const COPY = {
 /**
  * Crypto money par le partenaire Fondeka (D50) : « Ajouter de l'argent » (facture crypto : adresse,
  * quantité, QR code, expiration) et « Envoyer » (adresse vérifiée selon le réseau, code PIN).
- * Montants en dollars, portefeuille en dollars. Le sens vient de la route (data.direction).
+ * Recevoir : montant en crypto (converti en dollars au prix indicatif), en dollars ou en francs
+ * (portefeuille crédité dans cette devise). Envoyer : en dollars. Le sens vient de la route
+ * (data.direction) ; seules les paires ouvertes dans ce sens sont proposées.
  */
 @Component({
   selector: 'kp-space-crypto-page',
@@ -117,8 +132,13 @@ const COPY = {
                 <span class="cr__badge cr__badge--ko" aria-hidden="true"
                   ><kp-icon name="alert" [size]="26"
                 /></span>
-                <h2>Crypto non proposée</h2>
-                <p>Cette cryptomonnaie n’est pas proposée pour l’instant.</p>
+                @if (direction === 'WITHDRAWAL') {
+                  <h2>Envoi bientôt disponible</h2>
+                  <p>L’envoi de cette cryptomonnaie n’est pas encore ouvert.</p>
+                } @else {
+                  <h2>Crypto non proposée</h2>
+                  <p>Cette cryptomonnaie n’est pas proposée pour l’instant.</p>
+                }
                 <a class="btn btn--secondary" [routerLink]="home() + '/crypto'">Voir les cryptos</a>
               </section>
             } @else {
@@ -163,8 +183,28 @@ const COPY = {
                       }
                     </fieldset>
 
+                    @if (direction === 'DEPOSIT') {
+                      <fieldset class="cr__units">
+                        <legend class="field__label">Montant en</legend>
+                        <div class="cr__seg" role="presentation">
+                          @for (u of units(); track u.key) {
+                            <label class="cr__seg-item" [class.is-active]="unit() === u.key">
+                              <input
+                                type="radio"
+                                formControlName="unit"
+                                class="visually-hidden"
+                                [value]="u.key"
+                                [attr.data-unit]="u.key"
+                              />
+                              {{ u.label }}
+                            </label>
+                          }
+                        </div>
+                      </fieldset>
+                    }
+
                     <div class="field">
-                      <label for="cr-amount" class="field__label">{{ amountLabel }}</label>
+                      <label for="cr-amount" class="field__label">{{ amountLabel() }}</label>
                       <div class="cr__amount">
                         <input
                           id="cr-amount"
@@ -174,17 +214,22 @@ const COPY = {
                           autocomplete="off"
                           [attr.aria-invalid]="!!error('amount') || null"
                         />
-                        <span aria-hidden="true">$</span>
+                        <span aria-hidden="true">{{ unitSymbol() }}</span>
                       </div>
                       <div class="cr__chips">
                         @for (q of quickAmounts(); track q) {
                           <button type="button" class="cr__chip" (click)="setAmount(q)">
-                            {{ money(q) }}
+                            {{ unitMoney(q) }}
                           </button>
                         }
                       </div>
-                      @if (direction === 'DEPOSIT') {
-                        <span class="field__hint">Minimum {{ money(depositMin) }}.</span>
+                      @if (unit() === 'CRYPTO' && usdEquivalent(); as usd) {
+                        <span class="field__hint tabular" data-equivalent
+                          >≈ {{ money(usd) }} au prix du moment ({{ priceText() }}).</span
+                        >
+                      }
+                      @if (direction === 'DEPOSIT' && minText(); as m) {
+                        <span class="field__hint">Minimum {{ m }}.</span>
                       }
                       @if (error('amount'); as e) {
                         <span class="field__error">{{ e }}</span>
@@ -258,20 +303,25 @@ const COPY = {
                         }
                         <div>
                           <dt>{{ direction === 'DEPOSIT' ? 'Montant' : 'Reçu par l’adresse' }}</dt>
-                          <dd class="tabular">{{ money(q.amount) }}</dd>
+                          <dd class="tabular">
+                            {{ money(q.amount, q.currency) }}
+                            @if (cryptoAmount(); as c) {
+                              <small class="cr__equiv">≈ {{ c }}</small>
+                            }
+                          </dd>
                         </div>
                         <div>
                           <dt>Frais du partenaire</dt>
-                          <dd class="tabular">{{ money(q.providerFee) }}</dd>
+                          <dd class="tabular">{{ money(q.providerFee, q.currency) }}</dd>
                         </div>
                         <div>
                           <dt>Frais KinPay</dt>
-                          <dd class="tabular">{{ money(q.fee) }}</dd>
+                          <dd class="tabular">{{ money(q.fee, q.currency) }}</dd>
                         </div>
                         @if (direction === 'DEPOSIT') {
                           <div>
                             <dt>À payer en crypto (contre-valeur)</dt>
-                            <dd class="tabular">{{ money(q.payAmount) }}</dd>
+                            <dd class="tabular">{{ money(q.payAmount, q.currency) }}</dd>
                           </div>
                         }
                         <div class="cr__total">
@@ -280,7 +330,7 @@ const COPY = {
                               direction === 'DEPOSIT' ? 'Crédité sur votre compte' : 'Total débité'
                             }}
                           </dt>
-                          <dd class="tabular">{{ money(q.accountAmount) }}</dd>
+                          <dd class="tabular">{{ money(q.accountAmount, q.currency) }}</dd>
                         </div>
                       </dl>
                       @if (direction === 'WITHDRAWAL') {
@@ -371,7 +421,7 @@ const COPY = {
                       } @else {
                         <span class="cr__badge" aria-hidden="true"><kp-spinner /></span>
                         <h2>En attente de confirmation</h2>
-                        <p class="cr__big tabular">{{ money(op.amount) }}</p>
+                        <p class="cr__big tabular">{{ money(op.amount, op.currency) }}</p>
                         <p>
                           {{
                             direction === 'DEPOSIT'
@@ -399,7 +449,7 @@ const COPY = {
                         /></span>
                         <h2>{{ copy.failure }}</h2>
                       }
-                      <p class="cr__big tabular">{{ money(op.accountAmount) }}</p>
+                      <p class="cr__big tabular">{{ money(op.accountAmount, op.currency) }}</p>
                       @if (op.status === 'FAILED') {
                         <p class="cr__warn" role="status">
                           <kp-icon name="alert" [size]="18" />
@@ -433,8 +483,10 @@ const COPY = {
         <aside class="page-split__side" aria-label="Informations">
           @if (wallet(); as w) {
             <section class="card">
-              <h2 class="card__title">Mon solde en dollars</h2>
-              <p class="cr__big tabular">{{ money(w.balance) }}</p>
+              <h2 class="card__title">
+                Mon solde en {{ w.currency === 'CDF' ? 'francs' : 'dollars' }}
+              </h2>
+              <p class="cr__big tabular">{{ money(w.balance, w.currency) }}</p>
             </section>
           }
           <section class="card">
@@ -660,6 +712,48 @@ const COPY = {
       color: var(--primary);
       font-weight: 600;
     }
+    .cr__units {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cr__seg {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px;
+      gap: 4px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .cr__seg-item {
+      min-width: 64px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .cr__seg-item.is-active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(11, 31, 68, 0.12);
+    }
+    .cr__seg-item:focus-within {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .cr__equiv {
+      display: block;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
     .cr__tips {
       margin: 0;
       padding-left: 18px;
@@ -687,10 +781,7 @@ export class SpaceCryptoPage implements OnInit {
       ? `Recevoir des ${cryptoParamLabel(this.asset)}`
       : `Envoyer des ${cryptoParamLabel(this.asset)}`
     : this.copy.title;
-  readonly amountLabel =
-    this.direction === 'DEPOSIT' ? 'Montant à ajouter (dollars)' : 'Montant à envoyer (dollars)';
   readonly pinLength = PIN_LENGTH;
-  readonly depositMin = CRYPTO_DEPOSIT_MIN;
 
   readonly availability = signal<CryptoAvailabilityDto | null>(null);
   readonly wallets = signal<WalletDto[]>([]);
@@ -701,22 +792,109 @@ export class SpaceCryptoPage implements OnInit {
   readonly pinError = signal<string | null>(null);
   readonly submitted = signal(false);
 
-  readonly form = this.fb.group({ offer: [''], amount: [''], address: [''], note: [''] });
+  readonly form = this.fb.group({
+    offer: [''],
+    unit: ['USD' as CryptoAmountUnit],
+    amount: [''],
+    address: [''],
+    note: [''],
+  });
+  /** Prix indicatifs (Recevoir en crypto) ; vide si CoinGecko ne répond pas. */
+  readonly prices = signal<CryptoPriceDto[]>([]);
   readonly pinForm = this.fb.group({ pin: [''] });
   private readonly values = signal(this.form.getRawValue());
   private operationKey = newOperationKey();
   private timer: ReturnType<typeof setInterval> | null = null;
 
-  /** Paires proposées, limitées à la crypto choisie s'il y en a une. */
+  /** Paires ouvertes dans ce sens, limitées à la crypto choisie s'il y en a une. */
   readonly offers = computed<CryptoOfferDto[]>(() =>
-    (this.availability()?.offers ?? []).filter((o) => matchesCryptoParam(o, this.asset)),
+    (this.availability()?.offers ?? []).filter(
+      (o) =>
+        matchesCryptoParam(o, this.asset) &&
+        (this.direction === 'DEPOSIT' ? o.deposit : o.withdrawal),
+    ),
   );
   readonly offer = computed<CryptoOfferDto | null>(
     () => this.offers().find((o) => o.code === this.values().offer) ?? null,
   );
   readonly address = computed(() => this.values().address.trim());
-  readonly wallet = computed(() => this.wallets().find((w) => w.currency === CRYPTO_CURRENCY));
+  /** Unité du montant : toujours les dollars pour l'envoi. */
+  readonly unit = computed<CryptoAmountUnit>(() =>
+    this.direction === 'DEPOSIT' ? this.values().unit : 'USD',
+  );
+  /** Portefeuille crédité ou débité (devise envoyée au serveur). */
+  readonly walletCurrency = computed(() => (this.unit() === 'CDF' ? 'CDF' : CRYPTO_CURRENCY));
+  readonly price = computed(() => {
+    const asset = this.offer()?.asset;
+    const p = this.prices().find((x) => x.asset === asset)?.price;
+    return p && Number(p) > 0 ? p : null;
+  });
+  /** Unités proposées : la crypto (si son prix est connu), puis les devises ouvertes. */
+  readonly units = computed(() => {
+    const list: { key: CryptoAmountUnit; label: string }[] = [];
+    const o = this.offer();
+    if (o && this.price()) list.push({ key: 'CRYPTO', label: o.asset });
+    for (const c of this.availability()?.depositCurrencies ?? []) {
+      if (c.currency === 'USD' || c.currency === 'CDF') {
+        list.push({ key: c.currency, label: c.currency === 'CDF' ? 'FC' : '$' });
+      }
+    }
+    return list;
+  });
+  readonly unitSymbol = computed(() => {
+    const u = this.unit();
+    return u === 'CRYPTO' ? (this.offer()?.asset ?? '') : u === 'CDF' ? 'FC' : '$';
+  });
+  readonly amountLabel = computed(() => {
+    if (this.direction === 'WITHDRAWAL') return 'Montant à envoyer (dollars)';
+    const u = this.unit();
+    if (u === 'CRYPTO') return `Montant à recevoir (${this.offer()?.asset ?? 'crypto'})`;
+    return `Montant à ajouter (${u === 'CDF' ? 'francs' : 'dollars'})`;
+  });
+  /** Recevoir en crypto : contre-valeur en dollars de la quantité saisie (null sans saisie). */
+  readonly usdEquivalent = computed(() => {
+    const p = this.price();
+    const qty = normalizeAmount(this.values().amount);
+    if (this.unit() !== 'CRYPTO' || !p || !qty || !(Number(qty) > 0)) return null;
+    return cryptoToUsd(qty, p);
+  });
+  readonly priceText = computed(() => {
+    const p = this.price();
+    return p ? `1 ${this.offer()?.asset} = ${usdPrice(p)}` : '';
+  });
+  /** Minimum dans la devise du portefeuille (null si inconnu : le serveur tranche). */
+  readonly minAmount = computed(() => {
+    const cur = this.walletCurrency();
+    const found = this.availability()?.depositCurrencies.find((c) => c.currency === cur);
+    if (found) return found.min;
+    return cur === CRYPTO_CURRENCY ? CRYPTO_DEPOSIT_MIN : null;
+  });
+  readonly minText = computed(() => {
+    const min = this.minAmount();
+    if (!min) return null;
+    const p = this.price();
+    if (this.unit() === 'CRYPTO' && p) {
+      const qty = Math.ceil((Number(min) / Number(p)) * 1e6) / 1e6;
+      return `${this.money(min)} (≈ ${spaceMoney(String(qty), this.offer()?.asset ?? '', this.offer()?.asset)})`;
+    }
+    return this.money(min, this.walletCurrency());
+  });
+  /** Quantité saisie en crypto, rappelée au récapitulatif. */
+  readonly cryptoAmount = computed(() => {
+    const o = this.offer();
+    if (this.unit() !== 'CRYPTO' || !o) return null;
+    return spaceMoney(normalizeAmount(this.values().amount), o.asset, o.asset);
+  });
+  readonly wallet = computed(() =>
+    this.wallets().find((w) => w.currency === this.walletCurrency()),
+  );
   readonly quickAmounts = computed(() => {
+    const u = this.unit();
+    if (u === 'CRYPTO') return [];
+    if (u === 'CDF') {
+      const min = Number(this.minAmount() ?? 0);
+      return QUICK_AMOUNTS_CDF.filter((q) => Number(q) >= min);
+    }
     const max = Number(this.availability()?.testMaxAmount ?? Infinity);
     return QUICK_AMOUNTS.filter((q) => Number(q) <= max);
   });
@@ -727,6 +905,11 @@ export class SpaceCryptoPage implements OnInit {
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
+    // Nouvelle unité : le montant saisi n'a plus le même sens
+    this.form.controls.unit.valueChanges.subscribe(() => {
+      this.submitted.set(false);
+      this.form.controls.amount.setValue('');
+    });
     inject(DestroyRef).onDestroy(() => this.stopPolling());
   }
 
@@ -737,17 +920,34 @@ export class SpaceCryptoPage implements OnInit {
         this.availability.set(a);
         const first = this.offers()[0];
         if (first) this.form.controls.offer.setValue(first.code);
+        if (this.direction === 'DEPOSIT' && first) void this.loadPrices();
       })
       .catch(() =>
         this.availability.set({
           enabled: false,
           currency: CRYPTO_CURRENCY,
           offers: [],
+          depositCurrencies: [],
           testMaxAmount: null,
           sandbox: false,
         }),
       );
     void this.loadWallets();
+  }
+
+  private async loadPrices(): Promise<void> {
+    try {
+      this.prices.set((await this.api.cryptoPrices()).prices);
+    } catch {
+      this.prices.set([]);
+    }
+  }
+
+  /** Montant en devise ou en crypto, selon l'unité choisie. */
+  unitMoney(value: string): string {
+    return this.unit() === 'CRYPTO'
+      ? spaceMoney(value, this.unitSymbol(), this.unitSymbol())
+      : this.money(value, this.walletCurrency());
   }
 
   private async loadWallets(): Promise<void> {
@@ -758,8 +958,10 @@ export class SpaceCryptoPage implements OnInit {
     }
   }
 
-  money(value: string): string {
-    return spaceMoney(value, CRYPTO_CURRENCY, '$');
+  money(value: string, currency: string = CRYPTO_CURRENCY): string {
+    return currency === CRYPTO_CURRENCY
+      ? spaceMoney(value, CRYPTO_CURRENCY, '$')
+      : spaceMoney(value, currency);
   }
 
   time(iso: string): string {
@@ -777,15 +979,14 @@ export class SpaceCryptoPage implements OnInit {
     if (!this.submitted()) return null;
     const v = this.values();
     if (field === 'amount') {
-      const problem = amountError(v.amount, 2);
+      const crypto = this.unit() === 'CRYPTO';
+      const problem = amountError(v.amount, crypto ? 8 : 2);
       if (problem) return problem;
+      if (this.direction !== 'DEPOSIT') return null;
       // Minimum Fondeka d'une facture crypto (en dessous, le paiement serait perdu)
-      if (
-        this.direction === 'DEPOSIT' &&
-        Number(normalizeAmount(v.amount)) < Number(this.depositMin)
-      ) {
-        return ERROR_MESSAGES.CRYPTO_AMOUNT_TOO_LOW;
-      }
+      const min = this.minAmount();
+      const value = crypto ? Number(this.usdEquivalent() ?? 0) : Number(normalizeAmount(v.amount));
+      if (min && value < Number(min)) return ERROR_MESSAGES.CRYPTO_AMOUNT_TOO_LOW;
       return null;
     }
     if (this.direction !== 'WITHDRAWAL') return null;
@@ -800,6 +1001,9 @@ export class SpaceCryptoPage implements OnInit {
     this.submitted.set(true);
     const o = this.offer();
     if (!o || this.error('amount') || this.error('address')) return;
+    const amount =
+      this.unit() === 'CRYPTO' ? this.usdEquivalent() : normalizeAmount(this.values().amount);
+    if (!amount) return;
     this.busy.set(true);
     try {
       this.quote.set(
@@ -807,7 +1011,8 @@ export class SpaceCryptoPage implements OnInit {
           direction: this.direction,
           asset: o.asset,
           network: o.network,
-          amount: normalizeAmount(this.values().amount),
+          amount,
+          ...(this.direction === 'DEPOSIT' ? { currency: this.walletCurrency() } : {}),
         }),
       );
       this.operationKey = newOperationKey();
@@ -843,7 +1048,10 @@ export class SpaceCryptoPage implements OnInit {
     try {
       const op =
         this.direction === 'DEPOSIT'
-          ? await this.api.cryptoDeposit(base)
+          ? await this.api.cryptoDeposit({
+              ...base,
+              currency: q.currency === 'CDF' ? 'CDF' : 'USD',
+            })
           : await this.api.cryptoWithdrawal({
               ...base,
               address: this.address(),
