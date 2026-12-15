@@ -406,7 +406,7 @@ describe('CurrenciesPage', () => {
       withdrawalOffers: [],
       catalogue: [
         offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'),
-        offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'),
+        offer('USDT:ERC20', 'Tether (USDT)', 'Ethereum (ERC20)'),
       ],
     });
     const section = el.querySelector('[aria-labelledby="section-crypto-offers"]')!;
@@ -435,7 +435,7 @@ describe('CurrenciesPage', () => {
       withdrawalOffers: ['USDT:TRC20'],
       catalogue: [
         offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'),
-        offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'),
+        offer('USDT:ERC20', 'Tether (USDT)', 'Ethereum (ERC20)'),
       ],
     });
     await settle();
@@ -447,19 +447,19 @@ describe('CurrenciesPage', () => {
     ).toBe('Recevoir et envoyer');
 
     // Ouvrir la réception d'une autre paire
-    sw('USDT:BEP20', 'deposit').click();
+    sw('USDT:ERC20', 'deposit').click();
     await settle();
     const req2 = http.expectOne('/api/admin/settings/crypto-offers');
     expect(req2.request.body).toEqual({
-      offers: ['USDT:TRC20', 'USDT:BEP20'],
+      offers: ['USDT:TRC20', 'USDT:ERC20'],
       withdrawalOffers: ['USDT:TRC20'],
     });
     req2.flush({
-      offers: ['USDT:TRC20', 'USDT:BEP20'],
+      offers: ['USDT:TRC20', 'USDT:ERC20'],
       withdrawalOffers: ['USDT:TRC20'],
       catalogue: [
         offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'),
-        offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'),
+        offer('USDT:ERC20', 'Tether (USDT)', 'Ethereum (ERC20)'),
       ],
     });
     await settle();
@@ -467,7 +467,7 @@ describe('CurrenciesPage', () => {
       '2 paires · Recevoir : 2 ouvertes · Envoyer : 1 ouverte',
     );
     expect(TestBed.inject(SnackbarService).current()?.text).toBe(
-      'Recevoir USDT BNB Smart Chain (BEP20) ouvert.',
+      'Recevoir USDT Ethereum (ERC20) ouvert.',
     );
 
     // Logos : un par crypto, commun à ses réseaux
@@ -499,11 +499,11 @@ describe('CurrenciesPage', () => {
     expect(up.request.body).toBe(png);
     expect(up.request.headers.get('Content-Type')).toBe('image/png');
     const withLogo = (logoUrl: string | null) => ({
-      offers: ['USDT:TRC20', 'USDT:BEP20'] as CryptoOffersSettingsDto['offers'],
+      offers: ['USDT:TRC20', 'USDT:ERC20'] as CryptoOffersSettingsDto['offers'],
       withdrawalOffers: [] as CryptoOffersSettingsDto['offers'],
       catalogue: [
         { ...offer('USDT:TRC20', 'Tether (USDT)', 'Tron (TRC20)'), logoUrl },
-        { ...offer('USDT:BEP20', 'Tether (USDT)', 'BNB Smart Chain (BEP20)'), logoUrl },
+        { ...offer('USDT:ERC20', 'Tether (USDT)', 'Ethereum (ERC20)'), logoUrl },
       ],
     });
     up.flush(withLogo('/api/public/crypto/USDT/logo?v=abc123abc123'));

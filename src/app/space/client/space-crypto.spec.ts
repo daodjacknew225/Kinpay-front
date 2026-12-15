@@ -33,11 +33,11 @@ const AVAILABLE: CryptoAvailabilityDto = {
       withdrawal: true,
     },
     {
-      code: 'USDT:BEP20',
+      code: 'USDT:ERC20',
       asset: 'USDT',
       assetName: 'Tether (USDT)',
-      network: 'BEP20',
-      networkName: 'BNB Smart Chain (BEP20)',
+      network: 'ERC20',
+      networkName: 'Ethereum (ERC20)',
       addressHint: 'commence par 0x',
       logoUrl: null,
       deposit: true,
@@ -146,7 +146,7 @@ describe('Crypto money par Fondeka (D50)', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Ajouter de l’argent en crypto');
     expect(
       [...el.querySelectorAll('[data-offer]')].map((i) => i.getAttribute('data-offer')),
-    ).toEqual(['USDT:TRC20', 'USDT:BEP20']);
+    ).toEqual(['USDT:TRC20', 'USDT:ERC20']);
     expect(el.querySelector<HTMLInputElement>('[data-offer="USDT:TRC20"]')!.checked).toBe(true);
     expect(el.querySelector('#cr-address')).toBeNull();
 
@@ -207,14 +207,12 @@ describe('Crypto money par Fondeka (D50)', () => {
   it('envoyer : adresse vérifiée selon le réseau, PIN, compte débité', async () => {
     const { el, http, type, submit, settle } = await setup('WITHDRAWAL');
     expect(el.querySelector('h1')?.textContent).toBe('Envoyer de la crypto');
-    el.querySelector<HTMLInputElement>('[data-offer="USDT:BEP20"]')!.click();
+    el.querySelector<HTMLInputElement>('[data-offer="USDT:ERC20"]')!.click();
     await settle();
     type('#cr-amount', '10');
     type('#cr-address', TRON);
     await submit();
-    expect(norm(el.textContent)).toContain(
-      'Adresse invalide pour le réseau BNB Smart Chain (BEP20).',
-    );
+    expect(norm(el.textContent)).toContain('Adresse invalide pour le réseau Ethereum (ERC20).');
     http.expectNone((r) => r.url === '/api/me/crypto/quote');
 
     type('#cr-address', BSC);
@@ -240,7 +238,7 @@ describe('Crypto money par Fondeka (D50)', () => {
     const req = http.expectOne('/api/me/crypto/withdrawals');
     expect(req.request.body).toMatchObject({
       asset: 'USDT',
-      network: 'BEP20',
+      network: 'ERC20',
       address: BSC,
       amount: '10',
       pin: '481516',
@@ -249,10 +247,10 @@ describe('Crypto money par Fondeka (D50)', () => {
       operation({
         direction: 'WITHDRAWAL',
         status: 'FAILED',
-        network: 'BEP20',
+        network: 'ERC20',
         transactionId: 't1',
         failureReason: 'Envoi refusé par le partenaire.',
-        crypto: { ...operation().crypto!, network: 'BEP20', address: BSC, amount: null },
+        crypto: { ...operation().crypto!, network: 'ERC20', address: BSC, amount: null },
       }),
     );
     await settle();
@@ -264,39 +262,39 @@ describe('Crypto money par Fondeka (D50)', () => {
   });
 
   it('crypto choisie dans la rubrique : seulement ses réseaux ; crypto non proposée', async () => {
-    const withBtc: CryptoAvailabilityDto = {
+    const withUsdc: CryptoAvailabilityDto = {
       ...AVAILABLE,
       offers: [
         ...AVAILABLE.offers,
         {
-          code: 'BTC:BTC',
-          asset: 'BTC',
-          assetName: 'Bitcoin (BTC)',
-          network: 'BTC',
-          networkName: 'Bitcoin',
-          addressHint: 'commence par bc1, 1 ou 3',
+          code: 'USDC:TRC20',
+          asset: 'USDC',
+          assetName: 'USD Coin (USDC)',
+          network: 'TRC20',
+          networkName: 'Tron (TRC20)',
+          addressHint: 'commence par T',
           logoUrl: null,
           deposit: true,
           withdrawal: false,
         },
       ],
     };
-    const { el } = await setup('DEPOSIT', withBtc, 'usdt');
+    const { el } = await setup('DEPOSIT', withUsdc, 'usdt');
     expect(el.querySelector('h1')?.textContent).toBe('Recevoir des USDT');
     expect(
       [...el.querySelectorAll('[data-offer]')].map((i) => i.getAttribute('data-offer')),
-    ).toEqual(['USDT:TRC20', 'USDT:BEP20']);
+    ).toEqual(['USDT:TRC20', 'USDT:ERC20']);
     expect(norm(el.querySelector('legend')?.textContent)).toBe('Réseau');
     expect(el.querySelector('.cr__change')?.getAttribute('href')).toBe('/client/crypto');
     TestBed.resetTestingModule();
 
-    const pair = await setup('DEPOSIT', withBtc, 'usdt-bep20');
-    expect(pair.el.querySelector('h1')?.textContent).toBe('Recevoir des USDT (BEP20)');
+    const pair = await setup('DEPOSIT', withUsdc, 'usdt-erc20');
+    expect(pair.el.querySelector('h1')?.textContent).toBe('Recevoir des USDT (ERC20)');
     expect(pair.el.querySelector<HTMLFieldSetElement>('fieldset.cr__offers')!.hidden).toBe(true);
     expect(norm(pair.el.querySelector('.cr__change')?.textContent)).toContain(
-      'Réseau BNB Smart Chain (BEP20)',
+      'Réseau Ethereum (ERC20)',
     );
-    expect(norm(pair.el.textContent)).toContain('Uniquement du USDT sur le réseau BNB Smart Chain');
+    expect(norm(pair.el.textContent)).toContain('Uniquement du USDT sur le réseau Ethereum');
     TestBed.resetTestingModule();
 
     const other = await setup('WITHDRAWAL', AVAILABLE, 'eth-erc20');

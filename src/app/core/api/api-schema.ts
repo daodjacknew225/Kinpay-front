@@ -6595,16 +6595,7 @@ export interface components {
       idempotencyKey: components['schemas']['IdempotencyKey'];
     };
     /** @enum {string} */
-    CryptoOfferCode:
-      | 'USDT:TRC20'
-      | 'USDT:BEP20'
-      | 'USDT:ERC20'
-      | 'USDC:TRC20'
-      | 'USDC:BEP20'
-      | 'USDC:ERC20'
-      | 'BTC:BTC'
-      | 'ETH:ERC20'
-      | 'BNB:BEP20';
+    CryptoOfferCode: 'USDT:TRC20' | 'USDT:ERC20' | 'USDC:TRC20' | 'USDC:ERC20';
     CryptoOffer: {
       code: components['schemas']['CryptoOfferCode'];
       /** @description Logo de la crypto (commun à ses réseaux) ; null = pastille par défaut */
