@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PARTNER_METHOD_LABELS } from '../../domain';
+import { HOME_COUNTRY, HOME_USD_COUNTRY, PARTNER_METHOD_LABELS } from '../../domain';
 import type { PartnerMethod } from '../../domain';
 import { IconComponent } from '../../shared/ui/icon.component';
 import type { IconName } from '../../shared/ui/icon.component';
@@ -180,7 +180,7 @@ export class PaymentMethodPickerComponent {
   selector: 'kp-country-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[style.width.px]': 'size()' },
-  template: `<img [src]="'/flags/' + code().toLowerCase() + '.svg'" alt="" />`,
+  template: `<img [src]="'/flags/' + flag() + '.svg'" alt="" />`,
   styles: `
     :host {
       flex: none;
@@ -202,6 +202,10 @@ export class PaymentMethodPickerComponent {
 export class CountryBadgeComponent {
   readonly code = input.required<string>();
   readonly size = input(36);
+  /** RD Congo en dollars (XC) : drapeau de la RD Congo. */
+  readonly flag = computed(() =>
+    this.code() === HOME_USD_COUNTRY ? HOME_COUNTRY.toLowerCase() : this.code().toLowerCase(),
+  );
 }
 
 /** Pays proposé au choix : nom, devise, indicatif, réseaux mobile money (D47). */

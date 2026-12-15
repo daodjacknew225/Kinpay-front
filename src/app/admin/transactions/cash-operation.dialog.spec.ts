@@ -274,10 +274,10 @@ describe('CashOperationDialog', () => {
       'CDF',
     ]);
     expect(el.querySelector('#co-ref')).toBeNull();
-    // Opérateur non pris en charge par SasPay : absent de la liste
+    // Opérateurs pris en charge par SasPay, Africell compris (15/12/2026)
     expect(
       [...el.querySelectorAll<HTMLOptionElement>('#co-operator option')].map((o) => o.value),
-    ).not.toContain('AFRICELL_MONEY');
+    ).toEqual(['', 'MPESA', 'ORANGE_MONEY', 'AIRTEL_MONEY', 'AFRICELL_MONEY']);
 
     await type('#co-amount', '5000');
     await settle(350);

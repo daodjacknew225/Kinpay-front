@@ -15,6 +15,7 @@ interface Brand {
 }
 
 const BRANDS: Record<string, Brand> = {
+  afrimoney: { mark: 'Afri', bg: '#6c2c91', fg: '#ffffff' },
   airtel: { mark: 'airtel', bg: '#e40000', fg: '#ffffff' },
   celtiis: { mark: 'Celtiis', bg: '#5b2a86', fg: '#ffffff' },
   freemoney: { mark: 'Free', bg: '#cd0d2d', fg: '#ffffff' },
@@ -40,10 +41,12 @@ const LOGO_FILES: readonly string[] = [];
 export function brandOf(code: string): string {
   const special: Record<string, string> = {
     vodacom_cd: 'mpesa',
+    vodacom_cd_usd: 'mpesa',
     mobi_cash_ml: 'mobicash',
     MPESA: 'mpesa',
     ORANGE_MONEY: 'orange',
     AIRTEL_MONEY: 'airtel',
+    AFRICELL_MONEY: 'afrimoney',
   };
   return special[code] ?? code.split('_')[0]!.toLowerCase();
 }

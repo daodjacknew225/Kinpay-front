@@ -6508,7 +6508,7 @@ export interface components {
     /** @enum {string} */
     MobileMoneyStatus: 'PENDING' | 'SUCCESS' | 'FAILED';
     /** @enum {string} */
-    PartnerOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY';
+    PartnerOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY';
     PartnerNetwork: {
       /** @description Code exact du réseau chez le partenaire (ex. orange_ci) */
       code: string;

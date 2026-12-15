@@ -15,6 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   HOME_COUNTRY,
   HOME_NETWORK_OPERATORS,
+  HOME_USD_COUNTRY,
   HOSTED_CURRENCY,
   MOBILE_MONEY_OPERATOR_LABELS,
   PARTNER_CURRENCY,
@@ -1573,7 +1574,11 @@ export class SpaceMobileMoneyPage implements OnInit {
     f.network.reset('');
     f.amount.reset('');
     const me = this.store.me();
-    if (code === HOME_COUNTRY && this.direction === 'DEPOSIT' && me) {
+    if (
+      (code === HOME_COUNTRY || code === HOME_USD_COUNTRY) &&
+      this.direction === 'DEPOSIT' &&
+      me
+    ) {
       f.phone.setValue(localPhone(me.phone));
       this.detectOperator();
     }
@@ -1660,8 +1665,19 @@ export class SpaceMobileMoneyPage implements OnInit {
 
   /** Opérateur déduit du préfixe du numéro (le titulaire peut le corriger). */
   detectOperator(): void {
-    if (this.foreign()) return;
     const guess = operatorFromPhone(normalizePhone(this.form.controls.phone.value));
+    // RD Congo en dollars : même préfixe, réseau en dollars (vodacom_cd → vodacom_cd_usd)
+    if (!this.hosted() && this.country() === HOME_USD_COUNTRY) {
+      const home = Object.keys(HOME_NETWORK_OPERATORS).find(
+        (k) => HOME_NETWORK_OPERATORS[k] === guess,
+      );
+      const network = home ? `${home}_usd` : null;
+      if (network && this.networkChoices().some((n) => n.value === network)) {
+        this.form.controls.network.setValue(network);
+      }
+      return;
+    }
+    if (this.foreign()) return;
     if (guess && this.networkChoices().some((n) => n.value === guess)) {
       this.form.controls.operator.setValue(guess);
     }

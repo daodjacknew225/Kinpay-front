@@ -71,6 +71,7 @@ function openCountry(code: string): MobileMoneyCountryDto {
 
 const HOME = openCountry('CD');
 const IVORY_COAST = openCountry('CI');
+const CONGO_USD = openCountry('XC');
 
 async function setup(
   direction: 'DEPOSIT' | 'WITHDRAWAL',
@@ -79,6 +80,8 @@ async function setup(
     hosted?: boolean;
     query?: Record<string, string>;
     abroad?: boolean;
+    /** RD Congo en dollars (pays XC du partenaire). */
+    dollars?: boolean;
     /** Moyen imposé par la rubrique (Mobile money, Crypto money). */
     method?: 'MOBILE_MONEY' | 'CRYPTO';
   } = {},
@@ -114,7 +117,7 @@ async function setup(
     enabled,
     currency: 'CDF',
     // Pays ouverts (D47) : RD Congo, plus la Côte d'Ivoire si demandé
-    countries: [HOME, ...(opts.abroad ? [IVORY_COAST] : [])],
+    countries: [HOME, ...(opts.dollars ? [CONGO_USD] : []), ...(opts.abroad ? [IVORY_COAST] : [])],
     walletCurrencies: ['CDF', 'EUR', 'USD'],
     operators: [],
     testMaxAmount: enabled ? '5000' : null,
@@ -405,7 +408,7 @@ describe('Mobile money par SasPay (D45)', () => {
     await settle();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(norm(el.querySelector('[data-country="CD"]')?.textContent)).toBe(
-      'RD Congo' + 'M-Pesa (Vodacom), Orange Money, Airtel Money' + '+243',
+      'RD Congo' + 'M-Pesa (Vodacom), Orange Money, Airtel Money, Afrimoney (Africell)' + '+243',
     );
     expect(el.querySelector('[data-country="CD"]')!.getAttribute('aria-selected')).toBe('true');
     trigger.click();
@@ -506,6 +509,33 @@ describe('Mobile money par SasPay (D45)', () => {
     await settle();
     expect(norm(el.textContent)).toContain('10 000 XOF');
     expect(norm(el.textContent)).toContain('Orange Money (Côte d’Ivoire) · +2250707123456');
+  });
+
+  it('RD Congo en dollars : drapeau de la RDC, réseaux en dollars, numéro et réseau devinés', async () => {
+    const { el, http, submit, pickCountry } = await setup('DEPOSIT', true, { dollars: true });
+    await pickCountry('XC');
+    expect(norm(el.querySelector('.mm__chosen')?.textContent)).toContain('RD Congo (dollars)');
+    expect(el.querySelector('.mm__chosen img')?.getAttribute('src')).toBe('/flags/cd.svg');
+    expect(norm(el.querySelector('.phone-field__dial')?.textContent)).toBe('+243');
+    expect(
+      [...el.querySelectorAll('[data-network]')].map((b) => b.getAttribute('data-network')),
+    ).toEqual(['vodacom_cd_usd', 'orange_cd_usd', 'airtel_cd_usd']);
+    // Numéro du client prérempli : 81… = M-Pesa, en dollars
+    expect(el.querySelector<HTMLInputElement>('#mm-phone')!.value).not.toBe('');
+    expect(pressed(el)).toEqual(['vodacom_cd_usd']);
+    expect(
+      el.querySelector('[data-wallet][aria-pressed="true"]')?.getAttribute('data-wallet'),
+    ).toBe('USD');
+    expect(norm(el.querySelector('label[for="mm-amount"]')?.textContent)).toBe('Montant ($)');
+
+    const amount = el.querySelector<HTMLInputElement>('#mm-amount')!;
+    amount.value = '10';
+    amount.dispatchEvent(new Event('input'));
+    await submit();
+    const quote = http.expectOne((r) => r.url === '/api/me/mobile-money/quote');
+    expect(quote.request.params.get('country')).toBe('XC');
+    expect(quote.request.params.get('currency')).toBe('USD');
+    quote.flush({ fee: '0', accountAmount: '10', currency: 'USD' });
   });
 
   it('plusieurs moyens et pays (D47) : pays à l’étape 1, moyen à l’étape 2', async () => {
