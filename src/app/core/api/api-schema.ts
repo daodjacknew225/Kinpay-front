@@ -1424,6 +1424,67 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/settings/virtual-cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cartes virtuelles (D51) — réglages, état de l'émetteur et soldes */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Réglages et état */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CardSettings'];
+          };
+        };
+      };
+    };
+    /** Ouvre ou ferme les cartes virtuelles, une ou plusieurs cartes, minimums (D51) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CardSettingsInput'];
+        };
+      };
+      responses: {
+        /** @description Enregistré */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CardSettings'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/settings/partner-countries': {
     parameters: {
       query?: never;
@@ -3171,6 +3232,311 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/transactions/virtual-cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cartes virtuelles des clients (D51) */
+    get: {
+      parameters: {
+        query?: {
+          status?: components['schemas']['VirtualCardStatus'];
+          accountId?: string;
+          /** @description Seulement les cartes ayant une opération en attente */
+          pending?: boolean;
+          page?: number;
+          pageSize?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Cartes, les plus récentes d'abord */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCardList'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/virtual-cards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Carte virtuelle et ses opérations (D51) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Carte */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminVirtualCard'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/virtual-cards/{id}/movements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Mouvements de la carte chez l'émetteur (D51) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Mouvements */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CardTransaction'][];
+          };
+        };
+        503: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/virtual-cards/{id}/freeze': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Gèle une carte, avec motif (D51) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdminCardActionInput'];
+        };
+      };
+      responses: {
+        /** @description Carte gelée */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminVirtualCard'];
+          };
+        };
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/virtual-cards/{id}/unfreeze': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Dégèle une carte, avec motif (D51) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdminCardActionInput'];
+        };
+      };
+      responses: {
+        /** @description Carte active */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminVirtualCard'];
+          };
+        };
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/virtual-cards/{id}/terminate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Résilie une carte, avec motif ; solde reversé au portefeuille en dollars (D51) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdminCardActionInput'];
+        };
+      };
+      responses: {
+        /** @description Carte résiliée */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminVirtualCard'];
+          };
+        };
+        409: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/transactions/virtual-card-operations/{id}/resolve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Régularise une opération de carte restée sans réponse de l'émetteur (D51)
+     * @description Après contrôle chez ZiiroPay. Réussie : chargement acquis, ou retrait crédité ; création réussie : identifiant de la carte (card_id) exigé et vérifié (même titulaire). Échouée : chargement remboursé.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ResolveCardOperationInput'];
+        };
+      };
+      responses: {
+        /** @description Carte après régularisation */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AdminVirtualCard'];
+          };
+        };
+        /** @description Opération plus en attente (VIRTUAL_CARD_OPERATION_NOT_PENDING), carte d'un autre titulaire (VIRTUAL_CARD_OWNER_MISMATCH) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/webhooks/fondeka': {
     parameters: {
       query?: never;
@@ -4807,6 +5173,466 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Espace client — cartes virtuelles, titulaire et réglages du service (D51)
+     * @description Soldes relus chez l'émetteur ZiiroPay (au plus toutes les 30 s par carte) ; une vérification d'identité en attente est relue au passage.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Cartes et disponibilité */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceCards'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Espace client — activer une carte virtuelle, confirmé par le PIN (D51)
+     * @description KYC niveau 2 exigé. Le premier chargement (dollars) et les frais « Activation de carte virtuelle » sont réservés tout de suite sur le portefeuille choisi (USD, ou CDF au cours de vente KinPay du dollar). L'émetteur vérifie l'identité, puis crée la carte ; refus → remboursement automatique. Une carte à la fois, sauf option de la console.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceCardRequestInput'];
+        };
+      };
+      responses: {
+        /** @description Carte demandée (ACTIVE, PENDING pendant la vérification, ou FAILED — argent rendu) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCard'];
+          };
+        };
+        /** @description Montant sous le minimum (VIRTUAL_CARD_AMOUNT_TOO_LOW), PIN erroné */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description KYC insuffisant (VIRTUAL_CARD_KYC_REQUIRED), déjà une carte (VIRTUAL_CARD_LIMIT), pièce introuvable (VIRTUAL_CARD_ID_DOCUMENT_MISSING), solde insuffisant, plafonds KYC */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        /** @description Service fermé ou émetteur non configuré (VIRTUAL_CARD_UNAVAILABLE) */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — montants d'une opération de carte avant confirmation (D51) */
+    get: {
+      parameters: {
+        query: {
+          kind: components['schemas']['VirtualCardOperationKind'];
+          /** @description Montant de la carte, en dollars */
+          amount: components['schemas']['Decimal'];
+          /** @description Portefeuille débité ou crédité */
+          currency?: 'USD' | 'CDF';
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Contre-valeur, frais et montant du compte */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CardQuote'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        409: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/operations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — état d'une opération de carte (D51) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Opération */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCardOperation'];
+          };
+        };
+        404: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/{id}/fund': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — recharger une carte active, confirmé par le PIN (D51)
+     * @description Réservé tout de suite (contre-valeur + frais « Recharge de carte virtuelle »), puis chargé chez l'émetteur ; refus → remboursement. Sans réponse de l'émetteur, l'opération reste en attente et se régularise depuis la console.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceCardMoveInput'];
+        };
+      };
+      responses: {
+        /** @description Recharge enregistrée (SUCCESS, PENDING ou FAILED — argent rendu) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCardOperation'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        /** @description Carte non active (VIRTUAL_CARD_NOT_ACTIVE), solde insuffisant, plafonds KYC */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/{id}/unload': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — retirer de l'argent de la carte vers un portefeuille (D51)
+     * @description Portefeuille au choix (USD, ou CDF au cours d'achat KinPay du dollar), crédité à la confirmation de l'émetteur. PIN exigé.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceCardMoveInput'];
+        };
+      };
+      responses: {
+        /** @description Retrait enregistré (SUCCESS, PENDING ou FAILED) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCardOperation'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        /** @description Carte non active, solde de la carte insuffisant (VIRTUAL_CARD_BALANCE_TOO_LOW) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/{id}/freeze': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Espace client — geler sa carte (D51) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Carte gelée */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCard'];
+          };
+        };
+        409: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/{id}/unfreeze': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Espace client — dégeler sa carte, confirmé par le PIN (D51) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CardPinInput'];
+        };
+      };
+      responses: {
+        /** @description Carte active */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['VirtualCard'];
+          };
+        };
+        409: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/{id}/reveal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — numéro complet, CVV et expiration, confirmé par le PIN (D51)
+     * @description Lus chez l'émetteur au moment de la demande, jamais enregistrés ni journalisés (Cache-Control no-store). Le journal d'audit garde seulement « Numéro de carte affiché ».
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CardPinInput'];
+        };
+      };
+      responses: {
+        /** @description Données de la carte */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CardReveal'];
+          };
+        };
+        404: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/cards/{id}/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Espace client — mouvements de la carte chez l'émetteur (achats, chargements) (D51) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Mouvements, les plus récents d'abord */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CardTransaction'][];
+          };
+        };
+        404: components['responses']['Error'];
+        503: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/mobile-money/withdrawals': {
     parameters: {
       query?: never;
@@ -5224,6 +6050,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/webhooks/ziiropay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Adresse du webhook ZiiroPay en ligne (test d'accessibilité) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description En ligne */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Notification de l'émetteur de cartes ZiiroPay (D51)
+     * @description Non signée : son contenu sert seulement à savoir quelle carte relire chez l'émetteur (aucune écriture d'après la notification seule). « virtualcard.created.complete » d'une création restée sans réponse : rattachée à la seule demande en attente du même titulaire (identifiant client vérifié chez l'émetteur). Répond toujours 200.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            event?: string;
+            cardId?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Reçue */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5477,7 +6365,9 @@ export interface components {
       | 'CURRENCY_EXCHANGE'
       | 'BILL_PAYMENT'
       | 'AIRTIME'
-      | 'NFC_PAYMENT';
+      | 'NFC_PAYMENT'
+      | 'VIRTUAL_CARD_ISSUE'
+      | 'VIRTUAL_CARD_FUNDING';
     Fee: {
       operation: components['schemas']['FeeOperation'];
       currency: components['schemas']['CurrencyCode'];
@@ -6134,10 +7024,10 @@ export interface components {
       | 'REVERSAL'
       | 'TRANSFER';
     /**
-     * @description Canal d'un dépôt ou d'un retrait (D42) ; carte et crypto par SasPay (D46)
+     * @description Canal d'un dépôt ou d'un retrait (D42) ; carte et crypto par SasPay (D46) ; carte virtuelle (D51) : chargement depuis le portefeuille ou retrait vers le portefeuille
      * @enum {string}
      */
-    LedgerChannel: 'AGENT' | 'MOBILE_MONEY' | 'CARD' | 'CRYPTO';
+    LedgerChannel: 'AGENT' | 'MOBILE_MONEY' | 'CARD' | 'CRYPTO' | 'VIRTUAL_CARD';
     /**
      * @description Canal d'un dépôt ou d'un retrait saisi à la console (D42)
      * @enum {string}
@@ -6153,7 +7043,8 @@ export interface components {
     /** @enum {string} */
     MobileMoneyOperator: 'MPESA' | 'ORANGE_MONEY' | 'AIRTEL_MONEY' | 'AFRICELL_MONEY';
     /** @enum {string} */
-    InternalWalletKind: 'TREASURY' | 'FEES' | 'COMMISSIONS' | 'ADJUSTMENTS' | 'PAYMENT_PARTNER';
+    InternalWalletKind:
+      'TREASURY' | 'FEES' | 'COMMISSIONS' | 'ADJUSTMENTS' | 'PAYMENT_PARTNER' | 'CARD_ISSUER';
     /**
      * @description Montant positif en chaîne (« 150000 », « 12.50 ») ; espaces et virgule acceptés en entrée ; décimales limitées à celles de la devise
      * @example 150000
@@ -6803,6 +7694,239 @@ export interface components {
       lastUsedAt: string | null;
       /** Format: date-time */
       createdAt: string;
+    };
+    /**
+     * @description PENDING = vérification d'identité ou création en cours ; FAILED = création refusée (argent rendu)
+     * @enum {string}
+     */
+    VirtualCardStatus: 'PENDING' | 'ACTIVE' | 'FROZEN' | 'TERMINATED' | 'FAILED';
+    /**
+     * @description Création avec premier chargement, recharge, retrait vers le portefeuille
+     * @enum {string}
+     */
+    VirtualCardOperationKind: 'ISSUE' | 'FUND' | 'UNLOAD';
+    /** @enum {string} */
+    CardHolderStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+    VirtualCardOperation: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cardId: string;
+      kind: components['schemas']['VirtualCardOperationKind'];
+      status: components['schemas']['MobileMoneyStatus'];
+      /** @description Montant chargé sur la carte ou retiré (USD) */
+      cardAmount: components['schemas']['Decimal'];
+      /** @description Portefeuille débité ou crédité */
+      currency: string;
+      amount: components['schemas']['Decimal'];
+      fee: components['schemas']['Decimal'];
+      /** @description Chargement — débité (montant + frais) ; retrait — crédité */
+      accountAmount: components['schemas']['Decimal'];
+      /** @description 1 USD = rate unités de la devise du portefeuille */
+      rate: components['schemas']['Decimal'];
+      failureReason: string | null;
+      transactionRef: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      completedAt: string | null;
+    };
+    VirtualCard: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['VirtualCardStatus'];
+      holderName: string;
+      brand: string | null;
+      last4: string | null;
+      /** @description MM/AAAA */
+      expiry: string | null;
+      /** @description Dernier solde connu chez l'émetteur (USD) */
+      balance: components['schemas']['Decimal'];
+      currency: string;
+      /** Format: date-time */
+      balanceCheckedAt: string | null;
+      statusReason: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      activatedAt: string | null;
+      /** Format: date-time */
+      terminatedAt: string | null;
+      pendingOperation: components['schemas']['VirtualCardOperation'] | null;
+    };
+    CardHolder: {
+      status: components['schemas']['CardHolderStatus'];
+      email: string;
+      rejectionReason: string | null;
+      placeOfBirth: string;
+      occupation: string;
+      employmentStatus: string;
+      accountPurpose: string;
+      annualSalary: string;
+      expectedMonthlyVolume: string;
+      line1: string;
+      city: string;
+      state: string;
+      postalCode: string;
+    };
+    CardHolderInput: {
+      /** Format: email */
+      email: string;
+      placeOfBirth: string;
+      occupation: string;
+      /** @enum {string} */
+      employmentStatus: 'employed' | 'self_employed' | 'student' | 'unemployed' | 'retired';
+      /** @enum {string} */
+      accountPurpose:
+        | 'online_shopping'
+        | 'subscriptions'
+        | 'travel'
+        | 'business_expenses'
+        | 'advertising'
+        | 'other';
+      /** @enum {string} */
+      annualSalary: '0-5000' | '5000-20000' | '20000-50000' | '50000+';
+      /** @enum {string} */
+      expectedMonthlyVolume: '0-500' | '500-2000' | '2000-5000' | '5000+';
+      line1: string;
+      city: string;
+      /** @description Province */
+      state: string;
+      /** @description Facultatif (« 00000 » par défaut) */
+      postalCode?: string;
+    };
+    SpaceCards: {
+      enabled: boolean;
+      sandbox: boolean;
+      kycLevel: number;
+      requiredKycLevel: number;
+      canRequest: boolean;
+      multipleCards: boolean;
+      minIssueAmount: components['schemas']['Decimal'];
+      minFundAmount: components['schemas']['Decimal'];
+      currency: string;
+      walletCurrencies: string[];
+      testMaxAmount: string | null;
+      holder: components['schemas']['CardHolder'] | null;
+      prefill: {
+        email: string | null;
+        line1: string | null;
+        city: string | null;
+      };
+      cards: components['schemas']['VirtualCard'][];
+    };
+    SpaceCardRequestInput: {
+      holder: components['schemas']['CardHolderInput'];
+      amount: components['schemas']['LedgerAmount'];
+      /**
+       * @default USD
+       * @enum {string}
+       */
+      currency: 'USD' | 'CDF';
+      pin: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    SpaceCardMoveInput: {
+      amount: components['schemas']['LedgerAmount'];
+      /**
+       * @default USD
+       * @enum {string}
+       */
+      currency: 'USD' | 'CDF';
+      pin: string;
+      idempotencyKey: components['schemas']['IdempotencyKey'];
+    };
+    CardPinInput: {
+      pin: string;
+    };
+    CardQuote: {
+      kind: components['schemas']['VirtualCardOperationKind'];
+      cardAmount: components['schemas']['Decimal'];
+      currency: string;
+      amount: components['schemas']['Decimal'];
+      fee: components['schemas']['Decimal'];
+      accountAmount: components['schemas']['Decimal'];
+      rate: components['schemas']['Decimal'];
+    };
+    CardReveal: {
+      number: string | null;
+      cvv: string | null;
+      expiry: string | null;
+      holderName: string;
+    };
+    CardTransaction: {
+      id: string | null;
+      date: string | null;
+      description: string;
+      amount: components['schemas']['Decimal'];
+      /** @enum {string} */
+      type: 'DEBIT' | 'CREDIT';
+      status: string | null;
+      merchant: string | null;
+    };
+    AdminVirtualCardOperation: components['schemas']['VirtualCardOperation'] & {
+      /**
+       * Format: date-time
+       * @description Transmise à l'émetteur (en attente + transmise = issue inconnue)
+       */
+      submittedAt: string | null;
+      providerRef: string | null;
+      createdBy: string | null;
+    };
+    AdminVirtualCard: components['schemas']['VirtualCard'] & {
+      account: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        phone: string;
+      };
+      providerId: string | null;
+      holderStatus: components['schemas']['CardHolderStatus'] | null;
+      operations: components['schemas']['AdminVirtualCardOperation'][];
+    };
+    VirtualCardList: {
+      items: components['schemas']['AdminVirtualCard'][];
+      total: number;
+      page: number;
+      pageSize: number;
+    };
+    AdminCardActionInput: {
+      reason: string;
+    };
+    ResolveCardOperationInput: {
+      /** @enum {string} */
+      outcome: 'SUCCESS' | 'FAILED';
+      reason: string;
+      /** @description Création réussie chez l'émetteur sans réponse — identifiant de la carte */
+      providerCardId?: string;
+    };
+    CardSettingsInput: {
+      enabled: boolean;
+      multipleCards: boolean;
+      minIssueAmount: components['schemas']['LedgerAmount'];
+      minFundAmount: components['schemas']['LedgerAmount'];
+    };
+    CardSettings: {
+      enabled: boolean;
+      multipleCards: boolean;
+      minIssueAmount: components['schemas']['Decimal'];
+      minFundAmount: components['schemas']['Decimal'];
+      /** @description Clé ZiiroPay présente dans le .env du serveur */
+      configured: boolean;
+      sandbox: boolean;
+      issuerCosts: {
+        issue: components['schemas']['IssuerCost'];
+        funding: components['schemas']['IssuerCost'];
+      };
+      /** @description Solde principal chez ZiiroPay (USD), null si inconnu */
+      mainBalance: string | null;
+      cardsBalance: components['schemas']['Decimal'];
+      activeCards: number;
+      pendingOperations: number;
+    };
+    IssuerCost: {
+      fixed: components['schemas']['Decimal'];
+      percent: components['schemas']['Decimal'];
     };
   };
   responses: {

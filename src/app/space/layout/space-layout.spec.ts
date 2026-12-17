@@ -29,6 +29,7 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
       ['Envoyer', '/client/envoyer'],
       ['Mobile money', '/client/mobile-money'],
       ['Crypto money', '/client/crypto'],
+      ['Mes cartes', '/client/cartes'],
       ['Recevoir', '/client/recevoir'],
       ['Mes destinataires', '/client/destinataires'],
       ['Historique', '/client/historique'],

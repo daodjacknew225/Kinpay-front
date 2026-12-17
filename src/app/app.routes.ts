@@ -55,6 +55,11 @@ function clientRoutes(label: string): Route[] {
         import('./space/client/space-mobile-money.page').then((m) => m.SpaceMobileMoneyPage),
     },
     {
+      path: 'cartes',
+      title: `KinPay Cash · ${label} · Mes cartes`,
+      loadComponent: () => import('./space/client/space-cards.page').then((m) => m.SpaceCardsPage),
+    },
+    {
       path: 'crypto',
       title: `KinPay Cash · ${label} · Crypto money`,
       loadComponent: () =>
@@ -229,6 +234,13 @@ export const routes: Routes = [
         canActivate: [permissionGuard('TRANSACTIONS')],
         loadComponent: () =>
           import('./admin/transactions/transactions.page').then((m) => m.TransactionsPage),
+      },
+      {
+        path: 'cartes',
+        title: 'KinPay Cash Admin · Cartes virtuelles',
+        canActivate: [permissionGuard('TRANSACTIONS')],
+        loadComponent: () =>
+          import('./admin/cards/virtual-cards.page').then((m) => m.VirtualCardsPage),
       },
       {
         path: 'kyc',

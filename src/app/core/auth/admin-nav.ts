@@ -65,7 +65,13 @@ export const ADMIN_NAV: AdminNavEntry[] = [
     screens: ['ACCOUNTS'],
   },
   { kind: 'link', label: 'Puce NFC', path: '/admin/nfc', icon: 'nfc', screens: ['NFC'] },
-  { kind: 'soon', label: 'Cartes virtuelles', icon: 'card' },
+  {
+    kind: 'link',
+    label: 'Cartes virtuelles',
+    path: '/admin/cartes',
+    icon: 'card',
+    screens: ['TRANSACTIONS'],
+  },
   { kind: 'soon', label: 'Portefeuilles Crypto', icon: 'bitcoin' },
   {
     kind: 'link',

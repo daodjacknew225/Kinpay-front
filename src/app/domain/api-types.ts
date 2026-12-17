@@ -143,3 +143,22 @@ export type CryptoOffersSettingsDto = Schemas['CryptoOffersSettings'];
 export type CryptoOffersInput = Schemas['CryptoOffersInput'];
 export type SpaceCryptoDepositInput = Schemas['SpaceCryptoDepositInput'];
 export type SpaceCryptoWithdrawalInput = Schemas['SpaceCryptoWithdrawalInput'];
+
+// Cartes virtuelles par ZiiroPay (D51)
+export type VirtualCardDto = Schemas['VirtualCard'];
+export type VirtualCardOperationDto = Schemas['VirtualCardOperation'];
+export type CardHolderDto = Schemas['CardHolder'];
+export type CardHolderInput = Schemas['CardHolderInput'];
+export type SpaceCardsDto = Schemas['SpaceCards'];
+export type SpaceCardRequestInput = Schemas['SpaceCardRequestInput'];
+export type SpaceCardMoveInput = Schemas['SpaceCardMoveInput'];
+export type CardQuoteDto = Schemas['CardQuote'];
+export type CardRevealDto = Schemas['CardReveal'];
+export type CardTransactionDto = Schemas['CardTransaction'];
+export type AdminVirtualCardDto = Schemas['AdminVirtualCard'];
+export type AdminVirtualCardOperationDto = Schemas['AdminVirtualCardOperation'];
+export type VirtualCardListResponse = Schemas['VirtualCardList'];
+export type AdminCardActionInput = Schemas['AdminCardActionInput'];
+export type ResolveCardOperationInput = Schemas['ResolveCardOperationInput'];
+export type CardSettingsDto = Schemas['CardSettings'];
+export type CardSettingsInput = Schemas['CardSettingsInput'];

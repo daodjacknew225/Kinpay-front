@@ -1,7 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  CardQuoteDto,
+  CardRevealDto,
+  CardTransactionDto,
   ChangePinInput,
+  SpaceCardMoveInput,
+  SpaceCardRequestInput,
+  SpaceCardsDto,
+  VirtualCardDto,
+  VirtualCardOperationDto,
   CryptoAvailabilityDto,
   CryptoChartDto,
   CryptoChartRange,
@@ -201,6 +209,77 @@ export class SpaceApiService {
   cryptoWithdrawal(input: SpaceCryptoWithdrawalInput): Promise<MobileMoneyOperationDto> {
     return firstValueFrom(
       this.http.post<MobileMoneyOperationDto>('/api/me/crypto/withdrawals', input),
+    );
+  }
+
+  // ── Cartes virtuelles par ZiiroPay (D51) ──
+
+  cards(): Promise<SpaceCardsDto> {
+    return firstValueFrom(this.http.get<SpaceCardsDto>('/api/me/cards'));
+  }
+
+  cardQuote(q: {
+    kind: 'ISSUE' | 'FUND' | 'UNLOAD';
+    amount: string;
+    currency: string;
+  }): Promise<CardQuoteDto> {
+    return firstValueFrom(
+      this.http.get<CardQuoteDto>('/api/me/cards/quote', {
+        params: new HttpParams({ fromObject: q }),
+      }),
+    );
+  }
+
+  requestCard(input: SpaceCardRequestInput): Promise<VirtualCardDto> {
+    return firstValueFrom(this.http.post<VirtualCardDto>('/api/me/cards', input));
+  }
+
+  fundCard(id: string, input: SpaceCardMoveInput): Promise<VirtualCardOperationDto> {
+    return firstValueFrom(
+      this.http.post<VirtualCardOperationDto>(
+        `/api/me/cards/${encodeURIComponent(id)}/fund`,
+        input,
+      ),
+    );
+  }
+
+  unloadCard(id: string, input: SpaceCardMoveInput): Promise<VirtualCardOperationDto> {
+    return firstValueFrom(
+      this.http.post<VirtualCardOperationDto>(
+        `/api/me/cards/${encodeURIComponent(id)}/unload`,
+        input,
+      ),
+    );
+  }
+
+  freezeCard(id: string): Promise<VirtualCardDto> {
+    return firstValueFrom(
+      this.http.post<VirtualCardDto>(`/api/me/cards/${encodeURIComponent(id)}/freeze`, {}),
+    );
+  }
+
+  unfreezeCard(id: string, pin: string): Promise<VirtualCardDto> {
+    return firstValueFrom(
+      this.http.post<VirtualCardDto>(`/api/me/cards/${encodeURIComponent(id)}/unfreeze`, { pin }),
+    );
+  }
+
+  /** Numéro complet et CVV : jamais gardés au-delà de l'affichage. */
+  revealCard(id: string, pin: string): Promise<CardRevealDto> {
+    return firstValueFrom(
+      this.http.post<CardRevealDto>(`/api/me/cards/${encodeURIComponent(id)}/reveal`, { pin }),
+    );
+  }
+
+  cardTransactions(id: string): Promise<CardTransactionDto[]> {
+    return firstValueFrom(
+      this.http.get<CardTransactionDto[]>(`/api/me/cards/${encodeURIComponent(id)}/transactions`),
+    );
+  }
+
+  cardOperation(id: string): Promise<VirtualCardOperationDto> {
+    return firstValueFrom(
+      this.http.get<VirtualCardOperationDto>(`/api/me/cards/operations/${encodeURIComponent(id)}`),
     );
   }
 }

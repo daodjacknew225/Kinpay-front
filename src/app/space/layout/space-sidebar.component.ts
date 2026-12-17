@@ -18,6 +18,7 @@ const CLIENT_LINKS: SpaceNavLink[] = [
   { path: '/envoyer', label: 'Envoyer', icon: 'send' },
   { path: '/mobile-money', label: 'Mobile money', icon: 'phone' },
   { path: '/crypto', label: 'Crypto money', icon: 'bitcoin' },
+  { path: '/cartes', label: 'Mes cartes', icon: 'card' },
   { path: '/recevoir', label: 'Recevoir', icon: 'qr' },
   { path: '/destinataires', label: 'Mes destinataires', icon: 'users' },
   { path: '/historique', label: 'Historique', icon: 'list' },
@@ -34,7 +35,7 @@ export const CLIENT_SOON: { label: string; title: string; icon: IconName }[] = [
   { label: 'Demander', title: 'Demander de l’argent', icon: 'arrow-down' },
   { label: 'Retrait agent', title: 'Retrait chez un agent avec un code', icon: 'coins' },
   { label: 'Factures', title: 'Factures et recharges', icon: 'file' },
-  { label: 'Mes cartes', title: 'Cartes virtuelles et cartes cadeaux', icon: 'card' },
+  { label: 'Cartes cadeaux', title: 'Cartes cadeaux', icon: 'card' },
   { label: 'Parrainage', title: 'Parrainage', icon: 'user-plus' },
 ];
 

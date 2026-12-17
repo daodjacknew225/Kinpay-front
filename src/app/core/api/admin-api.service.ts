@@ -1,6 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  AdminCardActionInput,
+  AdminVirtualCardDto,
+  CardSettingsDto,
+  CardSettingsInput,
+  CardTransactionDto,
+  ResolveCardOperationInput,
+  VirtualCardListResponse,
+  VirtualCardStatus,
   AccountDetailDto,
   AccountListResponse,
   AccountStatus,
@@ -619,6 +627,71 @@ export class AdminApi {
   reverseTransaction(id: string, input: ReversalInput) {
     return firstValueFrom(
       this.http.post<LedgerOperationResultDto>(`/api/admin/transactions/${id}/reverse`, input),
+    );
+  }
+
+  // ── Cartes virtuelles par ZiiroPay (D51) ──
+  cardSettings() {
+    return firstValueFrom(this.http.get<CardSettingsDto>('/api/admin/settings/virtual-cards'));
+  }
+
+  updateCardSettings(input: CardSettingsInput) {
+    return firstValueFrom(
+      this.http.put<CardSettingsDto>('/api/admin/settings/virtual-cards', input),
+    );
+  }
+
+  virtualCards(
+    filters: {
+      status?: VirtualCardStatus;
+      accountId?: string;
+      pending?: boolean;
+      page?: number;
+      pageSize?: number;
+    } = {},
+  ) {
+    return firstValueFrom(
+      this.http.get<VirtualCardListResponse>('/api/admin/transactions/virtual-cards', {
+        params: params(filters),
+      }),
+    );
+  }
+
+  virtualCard(id: string) {
+    return firstValueFrom(
+      this.http.get<AdminVirtualCardDto>(
+        `/api/admin/transactions/virtual-cards/${encodeURIComponent(id)}`,
+      ),
+    );
+  }
+
+  virtualCardMovements(id: string) {
+    return firstValueFrom(
+      this.http.get<CardTransactionDto[]>(
+        `/api/admin/transactions/virtual-cards/${encodeURIComponent(id)}/movements`,
+      ),
+    );
+  }
+
+  virtualCardAction(
+    id: string,
+    action: 'freeze' | 'unfreeze' | 'terminate',
+    input: AdminCardActionInput,
+  ) {
+    return firstValueFrom(
+      this.http.post<AdminVirtualCardDto>(
+        `/api/admin/transactions/virtual-cards/${encodeURIComponent(id)}/${action}`,
+        input,
+      ),
+    );
+  }
+
+  resolveCardOperation(id: string, input: ResolveCardOperationInput) {
+    return firstValueFrom(
+      this.http.post<AdminVirtualCardDto>(
+        `/api/admin/transactions/virtual-card-operations/${encodeURIComponent(id)}/resolve`,
+        input,
+      ),
     );
   }
 
