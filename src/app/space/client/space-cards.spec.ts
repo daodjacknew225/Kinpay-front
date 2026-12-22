@@ -106,18 +106,9 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     type(drawer, '#cr-occupation', 'Commerçant');
     type(drawer, '#cr-employment', 'self_employed', 'change');
     type(drawer, '#cr-purpose', 'online_shopping', 'change');
-    type(
-      drawer,
-      '#cr-salary',
-      drawer.querySelector<HTMLOptionElement>('#cr-salary option:nth-child(2)')!.value,
-      'change',
-    );
-    type(
-      drawer,
-      '#cr-volume',
-      drawer.querySelector<HTMLOptionElement>('#cr-volume option:nth-child(2)')!.value,
-      'change',
-    );
+    // Revenu annuel et dépenses mensuelles : plus demandés (tranche la plus basse côté API)
+    expect(drawer.querySelector('#cr-salary')).toBeNull();
+    expect(drawer.querySelector('#cr-volume')).toBeNull();
     drawer.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await stable();
     expect(drawer.querySelector('#cr-amount')).not.toBeNull();
@@ -160,6 +151,8 @@ describe('Rubrique « Mes cartes » (D51)', () => {
       accountPurpose: 'online_shopping',
       postalCode: '',
     });
+    expect(body['holder']).not.toHaveProperty('annualSalary');
+    expect(body['holder']).not.toHaveProperty('expectedMonthlyVolume');
     post.flush({ ...CARD, status: 'PENDING', last4: null });
     await stable();
     expect(document.querySelector('kp-card-request-drawer')).toBeNull();

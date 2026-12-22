@@ -1,13 +1,7 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import {
-  CARD_ACCOUNT_PURPOSES,
-  CARD_EMPLOYMENT_STATUSES,
-  CARD_INCOME_RANGES,
-  CARD_MONTHLY_VOLUMES,
-  PIN_LENGTH,
-} from '../../domain';
+import { CARD_ACCOUNT_PURPOSES, CARD_EMPLOYMENT_STATUSES, PIN_LENGTH } from '../../domain';
 import type { CardQuoteDto, SpaceCardsDto, VirtualCardDto } from '../../domain';
 import { toApiError } from '../../core/api/api-error';
 import { SpaceApiService } from '../../core/space/space-api.service';
@@ -31,8 +25,6 @@ const REQUIRED = [
   'occupation',
   'employmentStatus',
   'accountPurpose',
-  'annualSalary',
-  'expectedMonthlyVolume',
   'line1',
   'city',
   'state',
@@ -112,24 +104,6 @@ const REQUIRED = [
             <select id="cr-purpose" class="select" formControlName="accountPurpose">
               <option value="" disabled>Choisir…</option>
               @for (o of purposes; track o.value) {
-                <option [value]="o.value">{{ o.label }}</option>
-              }
-            </select>
-          </div>
-          <div class="field">
-            <label for="cr-salary" class="field__label">Revenu annuel</label>
-            <select id="cr-salary" class="select" formControlName="annualSalary">
-              <option value="" disabled>Choisir…</option>
-              @for (o of incomes; track o.value) {
-                <option [value]="o.value">{{ o.label }}</option>
-              }
-            </select>
-          </div>
-          <div class="field">
-            <label for="cr-volume" class="field__label">Dépenses mensuelles prévues</label>
-            <select id="cr-volume" class="select" formControlName="expectedMonthlyVolume">
-              <option value="" disabled>Choisir…</option>
-              @for (o of volumes; track o.value) {
                 <option [value]="o.value">{{ o.label }}</option>
               }
             </select>
@@ -369,8 +343,6 @@ export class CardRequestDrawer {
   readonly v = this.data.view;
   readonly employment = options(CARD_EMPLOYMENT_STATUSES);
   readonly purposes = options(CARD_ACCOUNT_PURPOSES);
-  readonly incomes = options(CARD_INCOME_RANGES);
-  readonly volumes = options(CARD_MONTHLY_VOLUMES);
   readonly pinLength = PIN_LENGTH;
 
   private readonly h = this.v.holder;
@@ -380,8 +352,6 @@ export class CardRequestDrawer {
     occupation: [this.h?.occupation ?? ''],
     employmentStatus: [this.h?.employmentStatus ?? ''],
     accountPurpose: [this.h?.accountPurpose ?? ''],
-    annualSalary: [this.h?.annualSalary ?? ''],
-    expectedMonthlyVolume: [this.h?.expectedMonthlyVolume ?? ''],
     line1: [this.h?.line1 ?? this.v.prefill.line1 ?? ''],
     city: [this.h?.city ?? this.v.prefill.city ?? 'Kinshasa'],
     state: [this.h?.state ?? 'Kinshasa'],
@@ -450,8 +420,6 @@ export class CardRequestDrawer {
           occupation: f.occupation.trim(),
           employmentStatus: f.employmentStatus as never,
           accountPurpose: f.accountPurpose as never,
-          annualSalary: f.annualSalary as never,
-          expectedMonthlyVolume: f.expectedMonthlyVolume as never,
           line1: f.line1.trim(),
           city: f.city.trim(),
           state: f.state.trim(),

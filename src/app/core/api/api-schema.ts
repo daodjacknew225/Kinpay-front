@@ -7784,10 +7784,16 @@ export interface components {
         | 'business_expenses'
         | 'advertising'
         | 'other';
-      /** @enum {string} */
-      annualSalary: '0-5000' | '5000-20000' | '20000-50000' | '50000+';
-      /** @enum {string} */
-      expectedMonthlyVolume: '0-500' | '500-2000' | '2000-5000' | '5000+';
+      /**
+       * @description Facultatif (plus demandé au client) ; absent = tranche la plus basse
+       * @enum {string}
+       */
+      annualSalary?: '0-5000' | '5000-20000' | '20000-50000' | '50000+';
+      /**
+       * @description Facultatif (plus demandé au client) ; absent = tranche la plus basse
+       * @enum {string}
+       */
+      expectedMonthlyVolume?: '0-500' | '500-2000' | '2000-5000' | '5000+';
       line1: string;
       city: string;
       /** @description Province */
