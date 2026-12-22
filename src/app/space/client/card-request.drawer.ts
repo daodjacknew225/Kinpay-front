@@ -1,5 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { CARD_ACCOUNT_PURPOSES, CARD_EMPLOYMENT_STATUSES, PIN_LENGTH } from '../../domain';
 import type { CardQuoteDto, SpaceCardsDto, VirtualCardDto } from '../../domain';
@@ -18,17 +19,30 @@ export interface CardRequestData {
 const options = (o: Record<string, string>) =>
   Object.entries(o).map(([value, label]) => ({ value, label }));
 
-/** Champs du titulaire : obligatoires sauf le code postal. */
-const REQUIRED = [
-  'email',
-  'placeOfBirth',
-  'occupation',
-  'employmentStatus',
-  'accountPurpose',
-  'line1',
-  'city',
-  'state',
-] as const;
+/** Champs du titulaire : obligatoires sauf le code postal (date de naissance : si elle manque). */
+const REQUIRED_LABELS = {
+  email: 'Adresse e-mail',
+  birthDate: 'Date de naissance',
+  placeOfBirth: 'Lieu de naissance',
+  occupation: 'Profession',
+  employmentStatus: 'Situation professionnelle',
+  accountPurpose: 'Usage prévu',
+  line1: 'Adresse',
+  city: 'Ville',
+  state: 'Province',
+} as const;
+type RequiredField = keyof typeof REQUIRED_LABELS;
+const FIELD_IDS: Record<RequiredField, string> = {
+  email: 'cr-email',
+  birthDate: 'cr-birthdate',
+  placeOfBirth: 'cr-birth',
+  occupation: 'cr-occupation',
+  employmentStatus: 'cr-employment',
+  accountPurpose: 'cr-purpose',
+  line1: 'cr-line1',
+  city: 'cr-city',
+  state: 'cr-state',
+};
 
 /**
  * Activation d'une carte virtuelle (D51), dans un panneau à droite : 1) informations demandées par
@@ -68,13 +82,20 @@ const REQUIRED = [
           </p>
         }
         <p class="dr__intro">
-          L’émetteur de la carte vérifie votre identité. Vos nom, date de naissance et pièce
-          d’identité sont repris de votre compte vérifié ; complétez les informations suivantes.
+          L’émetteur de la carte vérifie votre identité. Vos nom{{
+            v.birthDateRequired ? '' : ', date de naissance'
+          }}
+          et pièce d’identité sont repris de votre compte vérifié ; complétez les informations
+          suivantes. Les champs marqués <span class="field__req">*</span> sont obligatoires.
         </p>
         <div class="field">
-          <label for="cr-email" class="field__label">Adresse e-mail</label>
+          <label for="cr-email" class="field__label"
+            >Adresse e-mail <span class="field__req" aria-hidden="true">*</span></label
+          >
           <input
             id="cr-email"
+            required
+            [attr.aria-invalid]="bad('email')"
             class="input"
             type="email"
             autocomplete="email"
@@ -85,9 +106,13 @@ const REQUIRED = [
         <div class="dr__grid">
           @if (v.birthDateRequired) {
             <div class="field">
-              <label for="cr-birthdate" class="field__label">Date de naissance</label>
+              <label for="cr-birthdate" class="field__label"
+                >Date de naissance <span class="field__req" aria-hidden="true">*</span></label
+              >
               <input
                 id="cr-birthdate"
+                required
+                [attr.aria-invalid]="bad('birthDate')"
                 class="input"
                 type="date"
                 autocomplete="bday"
@@ -97,16 +122,40 @@ const REQUIRED = [
             </div>
           }
           <div class="field">
-            <label for="cr-birth" class="field__label">Lieu de naissance</label>
-            <input id="cr-birth" class="input" formControlName="placeOfBirth" />
+            <label for="cr-birth" class="field__label"
+              >Lieu de naissance <span class="field__req" aria-hidden="true">*</span></label
+            >
+            <input
+              id="cr-birth"
+              required
+              [attr.aria-invalid]="bad('placeOfBirth')"
+              class="input"
+              formControlName="placeOfBirth"
+            />
           </div>
           <div class="field">
-            <label for="cr-occupation" class="field__label">Profession</label>
-            <input id="cr-occupation" class="input" formControlName="occupation" />
+            <label for="cr-occupation" class="field__label"
+              >Profession <span class="field__req" aria-hidden="true">*</span></label
+            >
+            <input
+              id="cr-occupation"
+              required
+              [attr.aria-invalid]="bad('occupation')"
+              class="input"
+              formControlName="occupation"
+            />
           </div>
           <div class="field">
-            <label for="cr-employment" class="field__label">Situation professionnelle</label>
-            <select id="cr-employment" class="select" formControlName="employmentStatus">
+            <label for="cr-employment" class="field__label"
+              >Situation professionnelle <span class="field__req" aria-hidden="true">*</span></label
+            >
+            <select
+              id="cr-employment"
+              required
+              [attr.aria-invalid]="bad('employmentStatus')"
+              class="select"
+              formControlName="employmentStatus"
+            >
               <option value="" disabled>Choisir…</option>
               @for (o of employment; track o.value) {
                 <option [value]="o.value">{{ o.label }}</option>
@@ -114,8 +163,16 @@ const REQUIRED = [
             </select>
           </div>
           <div class="field">
-            <label for="cr-purpose" class="field__label">Usage prévu</label>
-            <select id="cr-purpose" class="select" formControlName="accountPurpose">
+            <label for="cr-purpose" class="field__label"
+              >Usage prévu <span class="field__req" aria-hidden="true">*</span></label
+            >
+            <select
+              id="cr-purpose"
+              required
+              [attr.aria-invalid]="bad('accountPurpose')"
+              class="select"
+              formControlName="accountPurpose"
+            >
               <option value="" disabled>Choisir…</option>
               @for (o of purposes; track o.value) {
                 <option [value]="o.value">{{ o.label }}</option>
@@ -124,9 +181,13 @@ const REQUIRED = [
           </div>
         </div>
         <div class="field">
-          <label for="cr-line1" class="field__label">Adresse</label>
+          <label for="cr-line1" class="field__label"
+            >Adresse <span class="field__req" aria-hidden="true">*</span></label
+          >
           <input
             id="cr-line1"
+            required
+            [attr.aria-invalid]="bad('line1')"
             class="input"
             autocomplete="street-address"
             formControlName="line1"
@@ -134,12 +195,28 @@ const REQUIRED = [
         </div>
         <div class="dr__grid">
           <div class="field">
-            <label for="cr-city" class="field__label">Ville</label>
-            <input id="cr-city" class="input" formControlName="city" />
+            <label for="cr-city" class="field__label"
+              >Ville <span class="field__req" aria-hidden="true">*</span></label
+            >
+            <input
+              id="cr-city"
+              required
+              [attr.aria-invalid]="bad('city')"
+              class="input"
+              formControlName="city"
+            />
           </div>
           <div class="field">
-            <label for="cr-state" class="field__label">Province</label>
-            <input id="cr-state" class="input" formControlName="state" />
+            <label for="cr-state" class="field__label"
+              >Province <span class="field__req" aria-hidden="true">*</span></label
+            >
+            <input
+              id="cr-state"
+              required
+              [attr.aria-invalid]="bad('state')"
+              class="input"
+              formControlName="state"
+            />
           </div>
           <div class="field">
             <label for="cr-postal" class="field__label">Code postal (facultatif)</label>
@@ -188,7 +265,9 @@ const REQUIRED = [
             </div>
           </dl>
           <div class="field">
-            <label for="cr-pin" class="field__label">Votre code PIN</label>
+            <label for="cr-pin" class="field__label"
+              >Votre code PIN <span class="field__req" aria-hidden="true">*</span></label
+            >
             <div class="password-field">
               <input
                 #pinInput
@@ -369,6 +448,8 @@ export class CardRequestDrawer {
   });
 
   readonly step = signal<'info' | 'amount'>('info');
+  /** « Continuer » cliqué : les champs obligatoires vides sont signalés. */
+  readonly checked = signal(false);
   readonly quote = signal<CardQuoteDto | null>(null);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -380,6 +461,29 @@ export class CardRequestDrawer {
 
   m(v: string, currency: string): string {
     return spaceMoney(v, currency);
+  }
+
+  constructor() {
+    // Après un « Continuer » incomplet, le message suit la saisie
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.step() !== 'info' || !this.checked()) return;
+      const missing = this.missingFields();
+      this.error.set(
+        missing.length ? `Complétez : ${missing.map((k) => REQUIRED_LABELS[k]).join(', ')}.` : null,
+      );
+    });
+  }
+
+  /** Champs obligatoires encore vides. */
+  missingFields(): RequiredField[] {
+    const f = this.form.getRawValue();
+    return (Object.keys(REQUIRED_LABELS) as RequiredField[]).filter(
+      (k) => (k !== 'birthDate' || this.v.birthDateRequired) && !f[k].trim(),
+    );
+  }
+
+  bad(key: RequiredField): true | null {
+    return this.checked() && this.missingFields().includes(key) ? true : null;
   }
 
   isZero(v: string): boolean {
@@ -407,14 +511,18 @@ export class CardRequestDrawer {
     this.error.set(null);
     const f = this.form.getRawValue();
     if (this.step() === 'info') {
-      if (REQUIRED.some((k) => !f[k].trim()) || (this.v.birthDateRequired && !f.birthDate)) {
-        this.error.set('Complétez toutes les informations (seul le code postal est facultatif).');
+      this.checked.set(true);
+      const missing = this.missingFields();
+      if (missing.length) {
+        this.error.set(`Complétez : ${missing.map((k) => REQUIRED_LABELS[k]).join(', ')}.`);
+        document.getElementById(FIELD_IDS[missing[0]!])?.focus();
         return;
       }
       if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) {
         this.error.set('Adresse e-mail invalide.');
         return;
       }
+      this.checked.set(false);
       this.step.set('amount');
       await this.loadQuote();
       return;

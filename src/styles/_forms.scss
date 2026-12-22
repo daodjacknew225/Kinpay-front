@@ -11,6 +11,13 @@
     font-weight: 600;
   }
 
+  // Champ obligatoire : astérisque après le libellé
+  &__req {
+    margin-left: 2px;
+    color: var(--danger-text);
+    font-weight: 700;
+  }
+
   &__row {
     display: flex;
     justify-content: space-between;

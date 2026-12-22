@@ -101,7 +101,14 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     // Champs manquants : message, on reste à l'étape 1
     drawer.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await stable();
-    expect(norm(drawer.querySelector('[role="alert"]')?.textContent)).toContain('Complétez');
+    // Champs obligatoires marqués d'un astérisque ; les champs vides sont nommés et signalés
+    expect(drawer.querySelector('label[for="cr-birth"] .field__req')).not.toBeNull();
+    expect(drawer.querySelector('label[for="cr-postal"] .field__req')).toBeNull();
+    expect(norm(drawer.querySelector('[role="alert"]')?.textContent)).toBe(
+      'Complétez : Date de naissance, Lieu de naissance, Profession, Situation professionnelle, Usage prévu.',
+    );
+    expect(drawer.querySelector('#cr-birth')!.getAttribute('aria-invalid')).toBe('true');
+    expect(drawer.querySelector('#cr-line1')!.getAttribute('aria-invalid')).toBeNull();
 
     type(drawer, '#cr-birth', 'Kinshasa');
     type(drawer, '#cr-birthdate', '1994-05-12');
