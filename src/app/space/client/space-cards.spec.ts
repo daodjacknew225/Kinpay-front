@@ -189,7 +189,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
         },
       ]);
     await stable();
-    expect(norm(el.querySelector('.vc-moves__list')?.textContent)).toContain('Netflix');
+    expect(norm(el.querySelector('[data-moves]')?.textContent)).toContain('Netflix');
     expect(el.querySelector('[data-request]')).toBeNull();
 
     el.querySelector<HTMLButtonElement>('[data-freeze]')!.click();

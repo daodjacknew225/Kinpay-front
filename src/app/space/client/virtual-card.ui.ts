@@ -31,12 +31,24 @@ export function shortExpiry(e: string | null): string {
     >
       <div class="vc__top">
         <span class="vc__brand-name">KinPay</span>
-        <span class="vc__balance">
-          <small>Solde</small>
-          <strong class="tabular">{{ balance() }}</strong>
-        </span>
+        @if (!hideBalance()) {
+          <span class="vc__balance">
+            <small>Solde</small>
+            <strong class="tabular">{{ balance() }}</strong>
+          </span>
+        }
       </div>
-      <span class="vc__chip" aria-hidden="true"></span>
+      <span class="vc__middle" aria-hidden="true">
+        <span class="vc__chip"></span>
+        <svg class="vc__contactless" width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M8.5 7.5a6.5 6.5 0 0 1 0 9M12 5a10 10 0 0 1 0 14M15.5 2.5a13.5 13.5 0 0 1 0 19"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </span>
       <span class="vc__number tabular" aria-hidden="true"
         >•••• •••• •••• {{ card().last4 ?? '••••' }}</span
       >
@@ -109,6 +121,14 @@ export function shortExpiry(e: string | null): string {
       text-align: right;
       font-size: 18px;
     }
+    .vc__middle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .vc__contactless {
+      opacity: 0.8;
+    }
     .vc__chip {
       width: 42px;
       height: 32px;
@@ -157,6 +177,8 @@ export function shortExpiry(e: string | null): string {
 })
 export class VirtualCardComponent {
   readonly card = input.required<VirtualCardDto>();
+  /** Carte d'exemple (présentation) : pas de solde affiché. */
+  readonly hideBalance = input(false);
 
   readonly off = computed(() => ['TERMINATED', 'FAILED'].includes(this.card().status));
   readonly balance = computed(() => formatMoney(this.card().balance, 'USD', '$', 2));
