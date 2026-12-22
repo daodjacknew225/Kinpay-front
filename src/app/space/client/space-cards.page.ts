@@ -66,8 +66,11 @@ const FEATURES: readonly { icon: IconName; title: string; text: string }[] = [
 
 const STEPS: readonly { title: string; text: string }[] = [
   { title: 'Vos informations', text: 'Quelques questions pour vérifier votre identité.' },
-  { title: 'Premier chargement', text: 'Choisissez le montant et le portefeuille à débiter.' },
-  { title: 'Carte prête', text: 'Elle s’affiche ici, prête à payer en ligne.' },
+  { title: 'Activation', text: 'Seuls les frais d’activation sont prélevés.' },
+  {
+    title: 'Recharge',
+    text: 'Chargez-la ensuite du montant de votre choix, en dollars ou en francs.',
+  },
 ];
 
 /**
@@ -165,8 +168,8 @@ const STEPS: readonly { title: string; text: string }[] = [
                     <kp-icon name="plus" [size]="18" /> Activer ma carte
                   </button>
                   <span class="vx-hero__hint"
-                    >Premier chargement à partir de {{ usd(v.minIssueAmount) }} · frais affichés
-                    avant de valider</span
+                    >Frais d’activation affichés avant de valider · vous chargez la carte
+                    ensuite</span
                   >
                 }
               </div>
@@ -241,7 +244,12 @@ const STEPS: readonly { title: string; text: string }[] = [
                     >
                   }
 
-                  @if (c.pendingOperation; as op) {
+                  @if (c.pendingOperation?.kind === 'ISSUE') {
+                    <p class="vx-banner" data-pending>
+                      <kp-spinner />
+                      <span><strong>Création de votre carte</strong> en cours…</span>
+                    </p>
+                  } @else if (c.pendingOperation; as op) {
                     <p class="vx-banner" data-pending>
                       <kp-spinner />
                       <span
@@ -257,8 +265,23 @@ const STEPS: readonly { title: string; text: string }[] = [
                   }
                   @if (c.status === 'FAILED' && c.statusReason) {
                     <p class="alert alert--error" data-failed>
-                      {{ c.statusReason }} L’argent a été rendu sur votre portefeuille.
+                      {{ c.statusReason }} Les sommes prélevées ont été rendues sur votre
+                      portefeuille.
                     </p>
+                  }
+                  @if (c.status === 'ACTIVE' && !c.pendingOperation && isZero(c.balance)) {
+                    <div class="vx-banner vx-banner--empty" data-empty-card>
+                      <kp-icon name="card" [size]="18" />
+                      <span>Votre carte est prête : chargez-la pour payer en ligne.</span>
+                      <button
+                        type="button"
+                        class="btn btn--primary btn--sm"
+                        (click)="act(c, 'FUND')"
+                        data-fund-now
+                      >
+                        Recharger
+                      </button>
+                    </div>
                   }
                   @if (c.status === 'FROZEN') {
                     <p class="vx-banner vx-banner--frozen">
@@ -733,6 +756,9 @@ const STEPS: readonly { title: string; text: string }[] = [
       color: var(--primary-hover);
       background: var(--primary-soft);
     }
+    .vx-banner--empty span {
+      flex: 1;
+    }
     .vx-banner--frozen {
       color: var(--warning-text);
       background: var(--warning-bg);
@@ -963,6 +989,10 @@ export class SpaceCardsPage implements OnInit {
     return spaceMoney(v, 'USD');
   }
 
+  isZero(v: string): boolean {
+    return Number(v) === 0;
+  }
+
   opLabel(kind: keyof typeof VIRTUAL_CARD_OPERATION_LABELS): string {
     return VIRTUAL_CARD_OPERATION_LABELS[kind];
   }
@@ -1001,7 +1031,7 @@ export class SpaceCardsPage implements OnInit {
       if (!card) return;
       this.snackbar.success(
         card.status === 'ACTIVE'
-          ? 'Votre carte est activée.'
+          ? 'Votre carte est activée : rechargez-la pour l’utiliser.'
           : 'Votre carte est en cours de création.',
       );
       this.selectedId.set(card.id);

@@ -32,8 +32,9 @@ const REQUIRED = [
 
 /**
  * Activation d'une carte virtuelle (D51), dans un panneau à droite : 1) informations demandées par
- * l'émetteur pour vérifier l'identité (préremplies) ; 2) premier chargement en dollars, payé en
- * dollars ou en francs au cours KinPay, montants affichés puis confirmés par le code PIN.
+ * l'émetteur pour vérifier l'identité (préremplies) ; 2) frais d'activation seuls, payés en dollars
+ * ou en francs au cours KinPay, affichés puis confirmés par le code PIN. La carte est créée vide :
+ * le client la charge ensuite avec « Recharger ».
  */
 @Component({
   selector: 'kp-card-request-drawer',
@@ -133,42 +134,28 @@ const REQUIRED = [
           </div>
         </div>
       } @else {
-        <div class="dr__grid">
+        <p class="dr__intro">
+          L’activation crée votre carte avec un solde de 0 $. Une fois la carte prête, vous la
+          chargez du montant de votre choix avec « Recharger ».
+        </p>
+        @if (v.walletCurrencies.length > 1) {
           <div class="field">
-            <label for="cr-amount" class="field__label">Premier chargement (dollars)</label>
-            <input
-              id="cr-amount"
-              class="input"
-              inputmode="decimal"
-              autocomplete="off"
-              formControlName="amount"
-              (input)="quote.set(null)"
-            />
-            <span class="field__hint">Minimum {{ usd(v.minIssueAmount) }}.</span>
+            <label for="cr-currency" class="field__label">Payer les frais avec</label>
+            <select
+              id="cr-currency"
+              class="select"
+              formControlName="currency"
+              (change)="loadQuote()"
+            >
+              @for (c of v.walletCurrencies; track c) {
+                <option [value]="c">{{ c === 'USD' ? 'Dollars (USD)' : 'Francs (CDF)' }}</option>
+              }
+            </select>
           </div>
-          @if (v.walletCurrencies.length > 1) {
-            <div class="field">
-              <label for="cr-currency" class="field__label">Payer avec</label>
-              <select
-                id="cr-currency"
-                class="select"
-                formControlName="currency"
-                (change)="quote.set(null)"
-              >
-                @for (c of v.walletCurrencies; track c) {
-                  <option [value]="c">{{ c === 'USD' ? 'Dollars (USD)' : 'Francs (CDF)' }}</option>
-                }
-              </select>
-            </div>
-          }
-        </div>
+        }
         @if (quote(); as q) {
           <dl class="dr__summary" data-quote>
-            <div>
-              <dt>Chargé sur la carte</dt>
-              <dd class="tabular">{{ usd(q.cardAmount) }}</dd>
-            </div>
-            @if (q.currency !== 'USD') {
+            @if (q.currency !== 'USD' && !isZero(q.fee)) {
               <div>
                 <dt>Cours appliqué</dt>
                 <dd class="tabular">1 $ = {{ m(q.rate, q.currency) }}</dd>
@@ -176,7 +163,11 @@ const REQUIRED = [
             }
             <div>
               <dt>Frais d’activation</dt>
-              <dd class="tabular">{{ m(q.fee, q.currency) }}</dd>
+              <dd class="tabular">{{ isZero(q.fee) ? 'Gratuit' : m(q.fee, q.currency) }}</dd>
+            </div>
+            <div>
+              <dt>Solde de la carte à l’activation</dt>
+              <dd class="tabular">{{ usd('0') }}</dd>
             </div>
             <div class="dr__total">
               <dt>Total débité</dt>
@@ -199,10 +190,12 @@ const REQUIRED = [
               <kp-password-toggle [field]="pinInput" />
             </div>
           </div>
-          <p class="dr__note">
-            L’argent est réservé tout de suite. Si l’émetteur refuse votre identité ou la carte, il
-            vous est rendu automatiquement, frais compris.
-          </p>
+          @if (!isZero(q.fee)) {
+            <p class="dr__note">
+              Les frais sont prélevés tout de suite. Si l’émetteur refuse votre identité ou la
+              carte, ils vous sont rendus automatiquement.
+            </p>
+          }
         }
       }
       @if (error(); as e) {
@@ -216,7 +209,7 @@ const REQUIRED = [
           @if (busy()) {
             <kp-spinner />
           }
-          {{ step() === 'info' ? 'Continuer' : quote() ? 'Activer ma carte' : 'Voir les montants' }}
+          {{ step() === 'info' ? 'Continuer' : quote() ? 'Activer ma carte' : 'Voir les frais' }}
         </button>
       </div>
     </form>
@@ -356,7 +349,6 @@ export class CardRequestDrawer {
     city: [this.h?.city ?? this.v.prefill.city ?? 'Kinshasa'],
     state: [this.h?.state ?? 'Kinshasa'],
     postalCode: [this.h?.postalCode && this.h.postalCode !== '00000' ? this.h.postalCode : ''],
-    amount: [this.v.minIssueAmount],
     currency: [this.v.walletCurrencies[0] ?? 'USD'],
     pin: [''],
   });
@@ -373,6 +365,20 @@ export class CardRequestDrawer {
 
   m(v: string, currency: string): string {
     return spaceMoney(v, currency);
+  }
+
+  isZero(v: string): boolean {
+    return Number(v) === 0;
+  }
+
+  /** Frais d'activation dans la devise du portefeuille choisi. */
+  async loadQuote(): Promise<void> {
+    this.quote.set(null);
+    this.error.set(null);
+    const currency = this.form.controls.currency.value;
+    await this.run(async () =>
+      this.quote.set(await this.api.cardQuote({ kind: 'ISSUE', currency })),
+    );
   }
 
   back(): void {
@@ -395,17 +401,11 @@ export class CardRequestDrawer {
         return;
       }
       this.step.set('amount');
-      return;
-    }
-    const amount = f.amount.replace(/\s/g, '').replace(',', '.');
-    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-      this.error.set('Indiquez un montant en dollars (2 décimales au plus).');
+      await this.loadQuote();
       return;
     }
     if (!this.quote()) {
-      await this.run(async () =>
-        this.quote.set(await this.api.cardQuote({ kind: 'ISSUE', amount, currency: f.currency })),
-      );
+      await this.loadQuote();
       return;
     }
     if (!new RegExp(`^\\d{${PIN_LENGTH}}$`).test(f.pin)) {
@@ -425,7 +425,6 @@ export class CardRequestDrawer {
           state: f.state.trim(),
           postalCode: f.postalCode.trim(),
         },
-        amount,
         currency: f.currency as 'USD' | 'CDF',
         pin: f.pin,
         idempotencyKey: this.key,

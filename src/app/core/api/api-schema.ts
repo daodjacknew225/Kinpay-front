@@ -5207,7 +5207,7 @@ export interface paths {
     put?: never;
     /**
      * Espace client — activer une carte virtuelle, confirmé par le PIN (D51)
-     * @description KYC niveau 2 exigé. Le premier chargement (dollars) et les frais « Activation de carte virtuelle » sont réservés tout de suite sur le portefeuille choisi (USD, ou CDF au cours de vente KinPay du dollar). L'émetteur vérifie l'identité, puis crée la carte ; refus → remboursement automatique. Une carte à la fois, sauf option de la console.
+     * @description KYC niveau 2 exigé. Seuls les frais « Activation de carte virtuelle » sont prélevés tout de suite sur le portefeuille choisi (USD, ou CDF au cours de vente KinPay du dollar) ; la carte est créée vide et le client la charge ensuite (recharge). L'émetteur vérifie l'identité, puis crée la carte ; refus → remboursement automatique des frais. Une carte à la fois, sauf option de la console.
      */
     post: {
       parameters: {
@@ -5231,7 +5231,7 @@ export interface paths {
             'application/json': components['schemas']['VirtualCard'];
           };
         };
-        /** @description Montant sous le minimum (VIRTUAL_CARD_AMOUNT_TOO_LOW), PIN erroné */
+        /** @description Données invalides, PIN erroné */
         400: {
           headers: {
             [name: string]: unknown;
@@ -5278,8 +5278,8 @@ export interface paths {
       parameters: {
         query: {
           kind: components['schemas']['VirtualCardOperationKind'];
-          /** @description Montant de la carte, en dollars */
-          amount: components['schemas']['Decimal'];
+          /** @description Montant de la carte, en dollars ; obligatoire pour FUND et UNLOAD, ignoré pour ISSUE (activation : frais seuls) */
+          amount?: components['schemas']['Decimal'];
           /** @description Portefeuille débité ou crédité */
           currency?: 'USD' | 'CDF';
         };
@@ -7701,7 +7701,7 @@ export interface components {
      */
     VirtualCardStatus: 'PENDING' | 'ACTIVE' | 'FROZEN' | 'TERMINATED' | 'FAILED';
     /**
-     * @description Création avec premier chargement, recharge, retrait vers le portefeuille
+     * @description Création (frais d'activation seuls), recharge, retrait vers le portefeuille
      * @enum {string}
      */
     VirtualCardOperationKind: 'ISSUE' | 'FUND' | 'UNLOAD';
@@ -7808,7 +7808,6 @@ export interface components {
       requiredKycLevel: number;
       canRequest: boolean;
       multipleCards: boolean;
-      minIssueAmount: components['schemas']['Decimal'];
       minFundAmount: components['schemas']['Decimal'];
       currency: string;
       walletCurrencies: string[];
@@ -7823,8 +7822,8 @@ export interface components {
     };
     SpaceCardRequestInput: {
       holder: components['schemas']['CardHolderInput'];
-      amount: components['schemas']['LedgerAmount'];
       /**
+       * @description Portefeuille qui paie les frais d'activation
        * @default USD
        * @enum {string}
        */
@@ -7919,13 +7918,11 @@ export interface components {
     CardSettingsInput: {
       enabled: boolean;
       multipleCards: boolean;
-      minIssueAmount: components['schemas']['LedgerAmount'];
       minFundAmount: components['schemas']['LedgerAmount'];
     };
     CardSettings: {
       enabled: boolean;
       multipleCards: boolean;
-      minIssueAmount: components['schemas']['Decimal'];
       minFundAmount: components['schemas']['Decimal'];
       /** @description Clé ZiiroPay présente dans le .env du serveur */
       configured: boolean;

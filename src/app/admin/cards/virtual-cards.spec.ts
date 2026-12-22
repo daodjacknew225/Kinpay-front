@@ -18,7 +18,6 @@ const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').tr
 const SETTINGS: CardSettingsDto = {
   enabled: false,
   multipleCards: false,
-  minIssueAmount: '5',
   minFundAmount: '5',
   configured: true,
   sandbox: true,
@@ -123,8 +122,10 @@ describe('Console : cartes virtuelles (D51)', () => {
     expect(save.disabled).toBe(true);
     expect(norm(el.querySelector('[data-save-state]')?.textContent)).toBe('Réglages à jour');
 
+    // Plus de minimum pour l'activation : la carte est créée vide (22/12/2026)
+    expect(el.querySelector('#vcs-min-issue')).toBeNull();
     el.querySelector<HTMLInputElement>('[data-enabled]')!.click();
-    const min = el.querySelector<HTMLInputElement>('#vcs-min-issue')!;
+    const min = el.querySelector<HTMLInputElement>('#vcs-min-fund')!;
     min.value = '10';
     min.dispatchEvent(new Event('input'));
     await stable();
@@ -135,7 +136,7 @@ describe('Console : cartes virtuelles (D51)', () => {
     // Annuler revient aux valeurs enregistrées
     el.querySelector<HTMLButtonElement>('[data-reset]')!.click();
     await stable();
-    expect(el.querySelector<HTMLInputElement>('#vcs-min-issue')!.value).toBe('5');
+    expect(el.querySelector<HTMLInputElement>('#vcs-min-fund')!.value).toBe('5');
     expect(save.disabled).toBe(true);
 
     el.querySelector<HTMLInputElement>('[data-enabled]')!.click();
@@ -150,10 +151,9 @@ describe('Console : cartes virtuelles (D51)', () => {
     expect(put.request.body).toEqual({
       enabled: true,
       multipleCards: false,
-      minIssueAmount: '10',
-      minFundAmount: '5',
+      minFundAmount: '10',
     });
-    put.flush({ ...SETTINGS, enabled: true, minIssueAmount: '10' });
+    put.flush({ ...SETTINGS, enabled: true, minFundAmount: '10' });
     await stable();
     expect(save.disabled).toBe(true);
     expect(norm(el.querySelector('[data-service]')?.textContent)).toBe('Service ouvert');

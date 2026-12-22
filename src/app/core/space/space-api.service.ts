@@ -218,11 +218,12 @@ export class SpaceApiService {
     return firstValueFrom(this.http.get<SpaceCardsDto>('/api/me/cards'));
   }
 
-  cardQuote(q: {
-    kind: 'ISSUE' | 'FUND' | 'UNLOAD';
-    amount: string;
-    currency: string;
-  }): Promise<CardQuoteDto> {
+  /** Activation (ISSUE) : sans montant, frais seuls ; recharge et retrait : montant obligatoire. */
+  cardQuote(
+    q:
+      | { kind: 'ISSUE'; currency: string }
+      | { kind: 'FUND' | 'UNLOAD'; amount: string; currency: string },
+  ): Promise<CardQuoteDto> {
     return firstValueFrom(
       this.http.get<CardQuoteDto>('/api/me/cards/quote', {
         params: new HttpParams({ fromObject: q }),

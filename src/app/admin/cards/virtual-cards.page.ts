@@ -184,21 +184,8 @@ interface IssuerState {
               </fieldset>
 
               <fieldset class="block" [disabled]="!canEditSettings()">
-                <legend class="block__title">Montants minimums</legend>
+                <legend class="block__title">Montant minimum</legend>
                 <div class="block__fields">
-                  <div class="field">
-                    <label for="vcs-min-issue" class="field__label">Premier chargement</label>
-                    <span class="affix">
-                      <input
-                        id="vcs-min-issue"
-                        class="input affix__input"
-                        inputmode="decimal"
-                        [ngModel]="minIssue()"
-                        (ngModelChange)="minIssue.set($event)"
-                      />
-                      <span class="affix__unit" aria-hidden="true">$</span>
-                    </span>
-                  </div>
                   <div class="field">
                     <label for="vcs-min-fund" class="field__label">Recharge</label>
                     <span class="affix">
@@ -213,7 +200,10 @@ interface IssuerState {
                     </span>
                   </div>
                 </div>
-                <p class="block__hint">En dollars, chargés sur la carte, frais KinPay en plus.</p>
+                <p class="block__hint">
+                  En dollars, chargés sur la carte, frais KinPay en plus. L’activation ne prélève
+                  que ses frais : la carte est créée vide, puis rechargée par le client.
+                </p>
               </fieldset>
 
               <aside class="costs" aria-labelledby="vcs-costs-title">
@@ -836,7 +826,6 @@ export class VirtualCardsPage {
   readonly settings = signal<CardSettingsDto | null>(null);
   readonly enabled = signal(false);
   readonly multiple = signal(false);
-  readonly minIssue = signal('');
   readonly minFund = signal('');
   readonly saving = signal(false);
   readonly settingsError = signal<string | null>(null);
@@ -846,7 +835,6 @@ export class VirtualCardsPage {
       !!s &&
       (s.enabled !== this.enabled() ||
         s.multipleCards !== this.multiple() ||
-        s.minIssueAmount !== this.minIssue().trim() ||
         s.minFundAmount !== this.minFund().trim())
     );
   });
@@ -965,10 +953,9 @@ export class VirtualCardsPage {
   }
 
   async saveSettings(): Promise<void> {
-    const minIssueAmount = this.minIssue().trim().replace(',', '.');
     const minFundAmount = this.minFund().trim().replace(',', '.');
-    if (!AMOUNT.test(minIssueAmount) || !AMOUNT.test(minFundAmount)) {
-      this.settingsError.set('Indiquez les minimums en dollars (2 décimales au plus).');
+    if (!AMOUNT.test(minFundAmount)) {
+      this.settingsError.set('Indiquez le minimum en dollars (2 décimales au plus).');
       return;
     }
     this.settingsError.set(null);
@@ -978,7 +965,6 @@ export class VirtualCardsPage {
         await this.api.updateCardSettings({
           enabled: this.enabled(),
           multipleCards: this.multiple(),
-          minIssueAmount,
           minFundAmount,
         }),
       );
@@ -1003,7 +989,6 @@ export class VirtualCardsPage {
     this.settings.set(s);
     this.enabled.set(s.enabled);
     this.multiple.set(s.multipleCards);
-    this.minIssue.set(s.minIssueAmount);
     this.minFund.set(s.minFundAmount);
   }
 }

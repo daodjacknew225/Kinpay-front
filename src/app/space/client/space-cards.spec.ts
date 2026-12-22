@@ -34,7 +34,6 @@ const VIEW: SpaceCardsDto = {
   requiredKycLevel: 2,
   canRequest: true,
   multipleCards: false,
-  minIssueAmount: '5',
   minFundAmount: '5',
   currency: 'USD',
   walletCurrencies: ['USD', 'CDF'],
@@ -86,7 +85,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(kyc.querySelector('[data-sandbox]')).toBeNull(); // pas de bandeau « mode test » (22/12/2026)
   });
 
-  it('activation : informations du titulaire, montants, code PIN', async () => {
+  it('activation : informations du titulaire, frais d’activation seuls, code PIN', async () => {
     const el = await render(VIEW);
     expect(el.querySelector('[data-intro]')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('[data-request]')!.click();
@@ -111,36 +110,48 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(drawer.querySelector('#cr-volume')).toBeNull();
     drawer.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await stable();
-    expect(drawer.querySelector('#cr-amount')).not.toBeNull();
+    // Étape 2 : plus de montant à charger, frais d'activation lus tout de suite (dollars)
+    expect(drawer.querySelector('#cr-amount')).toBeNull();
+    const usdQuote = http().expectOne((r) => r.url === '/api/me/cards/quote');
+    expect(usdQuote.request.params.get('kind')).toBe('ISSUE');
+    expect(usdQuote.request.params.has('amount')).toBe(false);
+    expect(usdQuote.request.params.get('currency')).toBe('USD');
+    usdQuote.flush({
+      kind: 'ISSUE',
+      cardAmount: '0',
+      currency: 'USD',
+      amount: '0',
+      fee: '0',
+      accountAmount: '0',
+      rate: '1',
+    });
+    await stable();
+    expect(norm(drawer.querySelector('[data-quote]')?.textContent)).toContain('Gratuit');
 
-    // Montants en francs au cours KinPay
-    type(drawer, '#cr-amount', '10');
+    // Frais payés en francs au cours KinPay
     type(drawer, '#cr-currency', 'CDF', 'change');
-    drawer.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await stable();
     const quote = http().expectOne((r) => r.url === '/api/me/cards/quote');
-    expect(quote.request.params.get('kind')).toBe('ISSUE');
-    expect(quote.request.params.get('amount')).toBe('10');
     expect(quote.request.params.get('currency')).toBe('CDF');
     quote.flush({
       kind: 'ISSUE',
-      cardAmount: '10',
+      cardAmount: '0',
       currency: 'CDF',
-      amount: '29000',
-      fee: '1450',
-      accountAmount: '30450',
+      amount: '0',
+      fee: '7250',
+      accountAmount: '7250',
       rate: '2900',
     });
     await stable();
     expect(drawer.querySelector('[data-quote]')).not.toBeNull();
-    expect(norm(drawer.querySelector('[data-total]')?.textContent)).toContain('30');
+    expect(norm(drawer.querySelector('[data-total]')?.textContent)).toContain('7');
 
     type(drawer, '#cr-pin', '482915');
     drawer.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await stable();
     const post = http().expectOne((r) => r.method === 'POST' && r.url === '/api/me/cards');
     const body = post.request.body as Record<string, unknown>;
-    expect(body['amount']).toBe('10');
+    expect(body).not.toHaveProperty('amount');
     expect(body['currency']).toBe('CDF');
     expect(body['pin']).toBe('482915');
     expect(typeof body['idempotencyKey']).toBe('string');
@@ -184,6 +195,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     await stable();
     expect(norm(el.querySelector('[data-moves]')?.textContent)).toContain('Netflix');
     expect(el.querySelector('[data-request]')).toBeNull();
+    expect(el.querySelector('[data-empty-card]')).toBeNull();
 
     el.querySelector<HTMLButtonElement>('[data-freeze]')!.click();
     await stable();
@@ -228,5 +240,15 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(norm(el.querySelector('[data-pending]')?.textContent)).toContain(
       'Retrait vers le portefeuille',
     );
+  });
+
+  it('carte activée vide : invitation à la recharger', async () => {
+    const el = await render({ ...VIEW, canRequest: false, cards: [{ ...CARD, balance: '0.00' }] });
+    http().expectOne('/api/me/cards/card-1/transactions').flush([]);
+    await stable();
+    expect(norm(el.querySelector('[data-empty-card]')?.textContent)).toContain('chargez-la');
+    el.querySelector<HTMLButtonElement>('[data-fund-now]')!.click();
+    await stable();
+    expect(document.querySelector('kp-card-action-dialog #ca-amount')).not.toBeNull();
   });
 });
