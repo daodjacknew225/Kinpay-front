@@ -52,7 +52,7 @@ interface IssuerState {
     <kp-page-header
       icon="card"
       title="Cartes virtuelles"
-      subtitle="Cartes Visa en dollars émises par ZiiroPay · chaque action est inscrite au journal d'audit"
+      subtitle="Cartes Visa en dollars · chaque action est inscrite au journal d'audit"
     />
 
     <div class="page-body page-body--compact vcs">
@@ -87,7 +87,7 @@ interface IssuerState {
           @if (settings(); as s) {
             @if (!s.configured) {
               <p class="alert alert--error" data-not-configured>
-                Clé ZiiroPay absente du serveur (ZIIROPAY_SECRET_KEY) : le service reste fermé.
+                Clé de l’émetteur absente du serveur : le service reste fermé.
               </p>
             }
 
@@ -97,7 +97,7 @@ interface IssuerState {
                   ><kp-icon name="coins" [size]="20"
                 /></span>
                 <span class="tile__text">
-                  <span class="tile__label">Solde principal ZiiroPay</span>
+                  <span class="tile__label">Solde chez l’émetteur</span>
                   <strong
                     class="tile__value tabular"
                     [class.tile__value--muted]="s.mainBalance === null"
@@ -217,7 +217,9 @@ interface IssuerState {
               </fieldset>
 
               <aside class="costs" aria-labelledby="vcs-costs-title">
-                <h3 class="block__title" id="vcs-costs-title">Coûts ZiiroPay (forfait actuel)</h3>
+                <h3 class="block__title" id="vcs-costs-title">
+                  Coûts de l’émetteur (forfait actuel)
+                </h3>
                 <dl class="costs__list">
                   <div>
                     <dt>Création d’une carte</dt>
@@ -854,16 +856,16 @@ export class VirtualCardsPage {
     const s = this.settings();
     if (!s) return null;
     if (!s.configured) {
-      return { tone: 'danger', label: 'ZiiroPay : non configuré', hint: 'Clé absente du serveur' };
+      return { tone: 'danger', label: 'Émetteur : non configuré', hint: 'Clé absente du serveur' };
     }
     if (s.mainBalance === null) {
       return {
         tone: 'warn',
-        label: 'ZiiroPay : injoignable',
+        label: 'Émetteur : injoignable',
         hint: 'Solde illisible pour le moment : rechargez la page dans un instant',
       };
     }
-    return { tone: 'ok', label: 'ZiiroPay : connecté', hint: 'Clé acceptée par ZiiroPay' };
+    return { tone: 'ok', label: 'Émetteur : connecté', hint: 'Clé acceptée par l’émetteur' };
   });
 
   readonly status = signal<VirtualCardStatus | ''>('');
@@ -885,7 +887,7 @@ export class VirtualCardsPage {
     this.status() || this.pending() ? 'Aucune carte dans ce filtre' : 'Aucune carte pour l’instant',
   );
   readonly emptyText = computed(() => {
-    if (this.pending()) return 'Aucune opération n’attend de réponse de ZiiroPay.';
+    if (this.pending()) return 'Aucune opération n’attend de réponse de l’émetteur.';
     if (this.status()) return 'Choisissez un autre statut pour voir les autres cartes.';
     return 'Les cartes activées par les clients depuis leur espace apparaîtront ici.';
   });

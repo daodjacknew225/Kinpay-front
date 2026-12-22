@@ -111,7 +111,7 @@ describe('Console : cartes virtuelles (D51)', () => {
     expect(el.querySelector('[data-sandbox]')).toBeNull();
     expect(el.querySelector('[data-not-configured]')).toBeNull();
     // Pastilles d'état : ZiiroPay connecté (solde lu), service fermé
-    expect(norm(el.querySelector('[data-issuer]')?.textContent)).toBe('ZiiroPay : connecté');
+    expect(norm(el.querySelector('[data-issuer]')?.textContent)).toBe('Émetteur : connecté');
     expect(norm(el.querySelector('[data-service]')?.textContent)).toBe('Service fermé');
     // À régulariser en évidence dès qu'il y en a
     expect(el.querySelector('[data-to-resolve]')?.classList).toContain('tile--alert');
@@ -168,7 +168,7 @@ describe('Console : cartes virtuelles (D51)', () => {
       .expectOne((r) => r.url === '/api/admin/transactions/virtual-cards')
       .flush(list([]));
     await stable();
-    expect(norm(el.querySelector('[data-issuer]')?.textContent)).toBe('ZiiroPay : injoignable');
+    expect(norm(el.querySelector('[data-issuer]')?.textContent)).toBe('Émetteur : injoignable');
     expect(el.querySelector('[data-fees-link]')?.getAttribute('href')).toBe('/admin/parametres');
     expect(el.querySelector('[data-save]')).toBeNull();
   });

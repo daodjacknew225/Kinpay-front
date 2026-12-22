@@ -66,14 +66,14 @@ const TASK_TEXT = {
   terminate: {
     title: 'Résilier la carte',
     intro:
-      'Le solde de la carte est d’abord retiré vers le portefeuille en dollars du client, puis la carte est résiliée chez ZiiroPay. Action définitive.',
+      'Le solde de la carte est d’abord retiré vers le portefeuille en dollars du client, puis la carte est résiliée chez l’émetteur. Action définitive.',
     confirm: 'Résilier la carte',
     done: 'Carte résiliée.',
   },
   resolve: {
     title: 'Régulariser l’opération',
     intro:
-      'ZiiroPay n’a pas répondu. Vérifiez l’issue dans le tableau de bord ZiiroPay, puis indiquez-la : en échec, l’argent du client lui est rendu ; réussie, l’opération est confirmée.',
+      'L’émetteur n’a pas répondu. Vérifiez l’issue dans son tableau de bord, puis indiquez-la : en échec, l’argent du client lui est rendu ; réussie, l’opération est confirmée.',
     confirm: 'Enregistrer l’issue',
     done: 'Opération régularisée.',
   },
@@ -112,12 +112,12 @@ const TASK_TEXT = {
                 <dd class="tabular">{{ usd(t.op.cardAmount) }}</dd>
               </div>
               <div>
-                <dt>Envoyée à ZiiroPay</dt>
+                <dt>Envoyée à l’émetteur</dt>
                 <dd>{{ t.op.submittedAt ? formatDateTime(t.op.submittedAt) : 'Non' }}</dd>
               </div>
             </dl>
             <fieldset class="cd__outcome">
-              <legend class="field__label">Issue constatée chez ZiiroPay</legend>
+              <legend class="field__label">Issue constatée chez l’émetteur</legend>
               <label
                 ><input type="radio" name="outcome" value="SUCCESS" [(ngModel)]="outcome" />
                 Réussie</label
@@ -130,7 +130,7 @@ const TASK_TEXT = {
             @if (outcome === 'SUCCESS' && t.op.kind === 'ISSUE' && !c.providerId) {
               <div class="field">
                 <label for="cd-provider" class="field__label"
-                  >Identifiant de la carte chez ZiiroPay (card_id)</label
+                  >Identifiant de la carte chez l’émetteur (card_id)</label
                 >
                 <input
                   id="cd-provider"
@@ -173,11 +173,11 @@ const TASK_TEXT = {
               </dd>
             </div>
             <div>
-              <dt>Identité chez ZiiroPay</dt>
+              <dt>Identité chez l’émetteur</dt>
               <dd>{{ c.holderStatus ? holderLabels[c.holderStatus] : 'Non transmise' }}</dd>
             </div>
             <div>
-              <dt>Identifiant ZiiroPay</dt>
+              <dt>Identifiant chez l’émetteur</dt>
               <dd class="tabular">{{ c.providerId ?? '—' }}</dd>
             </div>
             <div>
@@ -264,7 +264,7 @@ const TASK_TEXT = {
           </div>
 
           @if (c.providerId) {
-            <h3 class="cd__subtitle">Mouvements chez ZiiroPay</h3>
+            <h3 class="cd__subtitle">Mouvements chez l’émetteur</h3>
             @if (moves(); as list) {
               @if (list.length === 0) {
                 <p class="muted">Aucun mouvement.</p>
@@ -539,7 +539,7 @@ export class CardDetailDialog {
       t.op.kind === 'ISSUE' &&
       !this.card()?.providerId;
     if (needsId && providerCardId.length < 8) {
-      this.error.set('Indiquez l’identifiant de la carte chez ZiiroPay.');
+      this.error.set('Indiquez l’identifiant de la carte chez l’émetteur.');
       return;
     }
     this.error.set(null);
