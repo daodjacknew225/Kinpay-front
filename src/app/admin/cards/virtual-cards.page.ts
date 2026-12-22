@@ -48,10 +48,6 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
               <p class="alert alert--error" data-not-configured>
                 Clé ZiiroPay absente du serveur (ZIIROPAY_SECRET_KEY) : le service reste fermé.
               </p>
-            } @else if (s.sandbox) {
-              <p class="alert alert--info" data-sandbox>
-                Mode test ZiiroPay (sandbox) : les cartes créées sont fictives.
-              </p>
             }
             <dl class="vcs__stats">
               <div>

@@ -105,7 +105,9 @@ describe('Console : cartes virtuelles (D51)', () => {
       .expectOne((r) => r.url === '/api/admin/transactions/virtual-cards')
       .flush(list([]));
     await stable();
-    expect(el.querySelector('[data-sandbox]')).not.toBeNull();
+    // Pas de mention du mode test dans la console (demande du porteur, 22/12/2026)
+    expect(el.querySelector('[data-sandbox]')).toBeNull();
+    expect(el.querySelector('[data-not-configured]')).toBeNull();
     expect(norm(el.querySelector('.vcs__stats')?.textContent)).toContain(
       'Opérations à régulariser',
     );
