@@ -70,11 +70,13 @@ const CARD: AdminVirtualCardDto = {
   ],
 };
 
-const list = (items: AdminVirtualCardDto[]): VirtualCardListResponse => ({
+const list = (items: AdminVirtualCardDto[], toResolve = 0): VirtualCardListResponse => ({
   items,
   page: 1,
   pageSize: 20,
   total: items.length,
+  counts: { PENDING: items.length, ACTIVE: 2, FROZEN: 0, TERMINATED: 1, FAILED: 0 },
+  toResolve,
 });
 
 const http = () => TestBed.inject(HttpTestingController);
@@ -108,11 +110,18 @@ describe('Console : cartes virtuelles (D51)', () => {
     // Pas de mention du mode test dans la console (demande du porteur, 22/12/2026)
     expect(el.querySelector('[data-sandbox]')).toBeNull();
     expect(el.querySelector('[data-not-configured]')).toBeNull();
-    expect(norm(el.querySelector('.vcs__stats')?.textContent)).toContain(
-      'Opérations à régulariser',
+    // Pastilles d'état : ZiiroPay connecté (solde lu), service fermé
+    expect(norm(el.querySelector('[data-issuer]')?.textContent)).toBe('ZiiroPay : connecté');
+    expect(norm(el.querySelector('[data-service]')?.textContent)).toBe('Service fermé');
+    // À régulariser en évidence dès qu'il y en a
+    expect(el.querySelector('[data-to-resolve]')?.classList).toContain('tile--alert');
+    expect(el.querySelector('[data-fees-link]')).toBeNull();
+    expect(norm(el.querySelector('[data-empty]')?.textContent)).toContain(
+      'Aucune carte pour l’instant',
     );
     const save = el.querySelector<HTMLButtonElement>('[data-save]')!;
     expect(save.disabled).toBe(true);
+    expect(norm(el.querySelector('[data-save-state]')?.textContent)).toBe('Réglages à jour');
 
     el.querySelector<HTMLInputElement>('[data-enabled]')!.click();
     const min = el.querySelector<HTMLInputElement>('#vcs-min-issue')!;
@@ -120,6 +129,19 @@ describe('Console : cartes virtuelles (D51)', () => {
     min.dispatchEvent(new Event('input'));
     await stable();
     expect(save.disabled).toBe(false);
+    expect(norm(el.querySelector('[data-save-state]')?.textContent)).toBe(
+      'Modifications non enregistrées',
+    );
+    // Annuler revient aux valeurs enregistrées
+    el.querySelector<HTMLButtonElement>('[data-reset]')!.click();
+    await stable();
+    expect(el.querySelector<HTMLInputElement>('#vcs-min-issue')!.value).toBe('5');
+    expect(save.disabled).toBe(true);
+
+    el.querySelector<HTMLInputElement>('[data-enabled]')!.click();
+    min.value = '10';
+    min.dispatchEvent(new Event('input'));
+    await stable();
     save.click();
     await stable();
     const put = http().expectOne(
@@ -134,6 +156,21 @@ describe('Console : cartes virtuelles (D51)', () => {
     put.flush({ ...SETTINGS, enabled: true, minIssueAmount: '10' });
     await stable();
     expect(save.disabled).toBe(true);
+    expect(norm(el.querySelector('[data-service]')?.textContent)).toBe('Service ouvert');
+  });
+
+  it('ZiiroPay injoignable (solde illisible) ; lien vers les frais avec « Frais »', async () => {
+    const el = await setup(['TRANSACTIONS:VIEW', 'MODULES:VIEW', 'FEES:VIEW']);
+    http()
+      .expectOne('/api/admin/settings/virtual-cards')
+      .flush({ ...SETTINGS, mainBalance: null });
+    http()
+      .expectOne((r) => r.url === '/api/admin/transactions/virtual-cards')
+      .flush(list([]));
+    await stable();
+    expect(norm(el.querySelector('[data-issuer]')?.textContent)).toBe('ZiiroPay : injoignable');
+    expect(el.querySelector('[data-fees-link]')?.getAttribute('href')).toBe('/admin/parametres');
+    expect(el.querySelector('[data-save]')).toBeNull();
   });
 
   it('sans « Modules » : pas de réglages ; filtre « À régulariser »', async () => {
@@ -141,10 +178,21 @@ describe('Console : cartes virtuelles (D51)', () => {
     http().expectNone('/api/admin/settings/virtual-cards');
     http()
       .expectOne((r) => r.url === '/api/admin/transactions/virtual-cards')
-      .flush(list([CARD]));
+      .flush(list([CARD], 1));
     await stable();
     expect(el.querySelector('.vcs__settings')).toBeNull();
     expect(norm(el.querySelector('tbody')?.textContent)).toContain('Jean Mukendi');
+    // Compteurs sur les filtres
+    const chips = [...el.querySelectorAll('.chip')].map((c) => norm(c.textContent));
+    expect(chips.slice(0, 4)).toEqual([
+      'Toutes 4',
+      'À régulariser 1',
+      'En cours de création 1',
+      'Active 2',
+    ]);
+    expect(norm(el.querySelector('#vcs-list-title + .vcs__lead')?.textContent)).toBe(
+      '4 cartes · 1 à régulariser',
+    );
 
     el.querySelector<HTMLButtonElement>('[data-pending-filter]')!.click();
     await stable();

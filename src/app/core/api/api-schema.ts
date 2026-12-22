@@ -7889,6 +7889,16 @@ export interface components {
       total: number;
       page: number;
       pageSize: number;
+      /** @description Cartes par statut (filtre du compte appliqué, pas celui du statut) */
+      counts: {
+        PENDING: number;
+        ACTIVE: number;
+        FROZEN: number;
+        TERMINATED: number;
+        FAILED: number;
+      };
+      /** @description Cartes ayant une opération en attente (« À régulariser ») */
+      toResolve: number;
     };
     AdminCardActionInput: {
       reason: string;
