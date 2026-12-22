@@ -80,7 +80,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
 
     const kyc = await render({ ...VIEW, kycLevel: 1, canRequest: false });
     expect(kyc.querySelector('[data-kyc]')).not.toBeNull();
-    expect(kyc.querySelector('[data-kyc] a')?.getAttribute('href')).toBe('/client/profil');
+    expect(kyc.querySelector('[data-kyc] a')?.getAttribute('href')).toBe('/client/identite');
     expect(kyc.querySelector('[data-request]')).toBeNull();
     expect(kyc.querySelector('[data-sandbox]')).toBeNull(); // pas de bandeau « mode test » (22/12/2026)
   });

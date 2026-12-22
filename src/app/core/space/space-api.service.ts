@@ -25,7 +25,9 @@ import type {
   SavedRecipientInput,
   SignupInput,
   SpaceHostedDepositInput,
+  SpaceKycDto,
   SpaceMeDto,
+  SpaceSubmitKycInput,
   SpaceMobileMoneyDepositInput,
   SpaceMobileMoneyWithdrawalInput,
   SpaceTransactionDetailDto,
@@ -61,6 +63,16 @@ export class SpaceApiService {
 
   changePin(input: ChangePinInput): Promise<void> {
     return firstValueFrom(this.http.put<void>('/api/me/pin', input));
+  }
+
+  /** Vérification d'identité (D52) : niveau, pièces demandées, dernier dossier. */
+  kyc(): Promise<SpaceKycDto> {
+    return firstValueFrom(this.http.get<SpaceKycDto>('/api/me/kyc'));
+  }
+
+  /** Dépôt du dossier KYC, ou du complément demandé, par le titulaire (D52). */
+  submitKyc(input: SpaceSubmitKycInput): Promise<SpaceKycDto> {
+    return firstValueFrom(this.http.post<SpaceKycDto>('/api/me/kyc', input));
   }
 
   wallets(): Promise<SpaceWalletsDto> {

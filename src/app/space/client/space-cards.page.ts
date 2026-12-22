@@ -149,7 +149,7 @@ const STEPS: readonly { title: string; text: string }[] = [
                       d’identité). Votre compte est au niveau {{ v.kycLevel }}.</span
                     >
                   </p>
-                  <a class="btn vx-hero__cta" [routerLink]="home() + '/profil'">
+                  <a class="btn vx-hero__cta" [routerLink]="home() + '/identite'" data-kyc-link>
                     Vérifier mon identité <kp-icon name="arrow-right" [size]="18" />
                   </a>
                 } @else {

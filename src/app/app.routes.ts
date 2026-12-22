@@ -128,6 +128,11 @@ function spaceRoute(type: AccountType): Route {
         title: `KinPay Cash · ${label} · Profil`,
         loadComponent: () => import('./space/space-profile.page').then((m) => m.SpaceProfilePage),
       },
+      {
+        path: 'identite',
+        title: `KinPay Cash · ${label} · Vérifier mon identité`,
+        loadComponent: () => import('./space/space-kyc.page').then((m) => m.SpaceKycPage),
+      },
       ...(type === 'CLIENT' ? clientRoutes(label) : []),
     ],
   };

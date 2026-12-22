@@ -19,7 +19,7 @@ import {
 import type { AccountType, IdType, KycDocumentKind, KycProfile } from '../../domain';
 import { AdminApi } from '../../core/api/admin-api.service';
 import { toApiError } from '../../core/api/api-error';
-import { downscaleImage } from '../../core/util/image';
+import { downscaleImage, toBase64 } from '../../core/util/image';
 import { DialogShellComponent } from '../../shared/ui/dialog-shell.component';
 import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { SpinnerComponent } from '../../shared/ui/spinner.component';
@@ -33,16 +33,6 @@ export interface SubmitKycData {
 interface Picked {
   file: File;
   preview: string;
-}
-
-/** Contenu base64 (sans le préfixe « data:… ») d'une image. */
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 /**

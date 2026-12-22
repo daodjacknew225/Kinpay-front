@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ACCOUNT_TYPE_LABELS, formatDate, formatPhone } from '../domain';
 import { toApiError } from '../core/api/api-error';
 import { SpaceStore } from '../core/space/space.store';
@@ -14,7 +15,13 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
 /** Profil du titulaire (D43) : ses informations, en lecture seule, et le changement du code PIN. */
 @Component({
   selector: 'kp-space-profile-page',
-  imports: [ReactiveFormsModule, PageHeaderComponent, PasswordToggleComponent, SpinnerComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    PageHeaderComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <kp-page-header icon="user" title="Mon profil" subtitle="Vos informations et votre code PIN." />
@@ -45,7 +52,12 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
               </div>
               <div>
                 <dt>Niveau de vérification</dt>
-                <dd>Niveau {{ m.kycLevel }}</dd>
+                <dd>
+                  Niveau {{ m.kycLevel }}
+                  <a class="sp-link" [routerLink]="home() + '/identite'" data-kyc-link>{{
+                    m.kycLevel < 2 ? 'Vérifier mon identité' : 'Voir ma vérification'
+                  }}</a>
+                </dd>
               </div>
               <div>
                 <dt>Inscrit le</dt>
@@ -154,6 +166,11 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
       margin: 2px 0 0;
       font-weight: 600;
     }
+    .sp-link {
+      margin-left: 8px;
+      font-weight: 600;
+      color: var(--primary);
+    }
     .sp-note {
       margin-top: 16px;
       font-size: 12.5px;
@@ -175,6 +192,7 @@ export class SpaceProfilePage implements OnInit {
   private readonly snackbar = inject(SnackbarService);
 
   readonly me = this.store.me;
+  readonly home = this.store.home;
   readonly phone = computed(() => {
     const me = this.me();
     return me ? formatPhone(me.phone) : '';

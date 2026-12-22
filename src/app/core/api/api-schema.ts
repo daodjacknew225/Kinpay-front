@@ -4445,6 +4445,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/kyc': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Vérification d'identité du titulaire — niveau, pièces demandées, dernier dossier (D52) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description État de la vérification (sans photos ni numéro complet) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceKyc'];
+          };
+        };
+        401: components['responses']['Error'];
+      };
+    };
+    put?: never;
+    /**
+     * Le titulaire dépose son dossier KYC, ou le complément demandé (D52) — photos en base64, 16 Mo au plus
+     * @description Mêmes règles que le dépôt par l'équipe (D36) : niveau au-dessus du sien pour un client (2 pour un agent ou un marchand), pièces recto, verso et selfie (RCCM pour un marchand), un seul dossier en attente. Un complément ne fournit que les photos à remplacer. Date de naissance obligatoire si le compte n'en a pas (KYC_BIRTH_DATE_REQUIRED), modifiable tant que le compte est au niveau 0. Le dossier arrive dans la file « Validation KYC » de la console ; journal « Dossier déposé par le titulaire ».
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SpaceSubmitKycInput'];
+        };
+      };
+      responses: {
+        /** @description Dossier en attente */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpaceKyc'];
+          };
+        };
+        400: components['responses']['ValidationError'];
+        401: components['responses']['Error'];
+        409: components['responses']['Error'];
+        413: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/transfers/preview': {
     parameters: {
       query?: never;
@@ -7010,6 +7078,44 @@ export interface components {
         /** @description Image en base64 (sans préfixe data:), 3 Mo au plus */
         data: string;
       }[];
+    };
+    SpaceSubmitKycInput: components['schemas']['SubmitKycInput'] & {
+      /**
+       * Format: date
+       * @description Obligatoire si le compte n'a pas de date de naissance (AAAA-MM-JJ)
+       */
+      birthDate?: string;
+    };
+    SpaceKycSubmission: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['KycStatus'];
+      requestedLevel: number;
+      idType: components['schemas']['IdType'];
+      idTypeLabel: string;
+      idNumberMasked: string;
+      reason: components['schemas']['KycReason'] | null;
+      reasonLabel: string | null;
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      reviewedAt: string | null;
+      documents: {
+        /** @enum {string} */
+        kind: 'ID_FRONT' | 'ID_BACK' | 'SELFIE' | 'RCCM';
+        label: string;
+      }[];
+    };
+    SpaceKyc: {
+      /** @enum {integer} */
+      kycLevel: 0 | 1 | 2;
+      /** @description Niveaux qui peuvent être demandés (vide si le niveau maximal est atteint) */
+      levels: (1 | 2)[];
+      requiredDocuments: ('ID_FRONT' | 'ID_BACK' | 'SELFIE' | 'RCCM')[];
+      birthDateRequired: boolean;
+      /** @description Un dossier ou un complément peut être déposé maintenant */
+      canSubmit: boolean;
+      submission: components['schemas']['SpaceKycSubmission'] | null;
     };
     /**
      * @description Dépôt, retrait (D42), approvisionnement et retrait d'agent, ajustement, contre-passation (D41), envoi entre clients (D44)

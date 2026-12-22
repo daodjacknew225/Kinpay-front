@@ -35,3 +35,13 @@ export async function downscaleImage(
     return file;
   }
 }
+
+/** Contenu base64 (sans le préfixe « data:… ») d'une image. */
+export function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}

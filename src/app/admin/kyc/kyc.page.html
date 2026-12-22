@@ -254,7 +254,10 @@
                   }
                 </span>
                 <span class="kyc__history-meta"
-                  >{{ h.author ?? 'Système' }} · {{ formatDateTime(h.createdAt) }}</span
+                  >{{
+                    h.author ?? (h.action.startsWith('KYC_SELF_') ? 'Le titulaire' : 'Système')
+                  }}
+                  · {{ formatDateTime(h.createdAt) }}</span
                 >
               </li>
             }
