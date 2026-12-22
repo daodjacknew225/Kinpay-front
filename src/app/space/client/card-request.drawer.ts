@@ -83,6 +83,19 @@ const REQUIRED = [
           <span class="field__hint">Les messages de l’émetteur de la carte y seront envoyés.</span>
         </div>
         <div class="dr__grid">
+          @if (v.birthDateRequired) {
+            <div class="field">
+              <label for="cr-birthdate" class="field__label">Date de naissance</label>
+              <input
+                id="cr-birthdate"
+                class="input"
+                type="date"
+                autocomplete="bday"
+                [max]="today"
+                formControlName="birthDate"
+              />
+            </div>
+          }
           <div class="field">
             <label for="cr-birth" class="field__label">Lieu de naissance</label>
             <input id="cr-birth" class="input" formControlName="placeOfBirth" />
@@ -337,6 +350,7 @@ export class CardRequestDrawer {
   readonly employment = options(CARD_EMPLOYMENT_STATUSES);
   readonly purposes = options(CARD_ACCOUNT_PURPOSES);
   readonly pinLength = PIN_LENGTH;
+  readonly today = new Date().toISOString().slice(0, 10);
 
   private readonly h = this.v.holder;
   readonly form = this.fb.group({
@@ -349,6 +363,7 @@ export class CardRequestDrawer {
     city: [this.h?.city ?? this.v.prefill.city ?? 'Kinshasa'],
     state: [this.h?.state ?? 'Kinshasa'],
     postalCode: [this.h?.postalCode && this.h.postalCode !== '00000' ? this.h.postalCode : ''],
+    birthDate: [''],
     currency: [this.v.walletCurrencies[0] ?? 'USD'],
     pin: [''],
   });
@@ -392,7 +407,7 @@ export class CardRequestDrawer {
     this.error.set(null);
     const f = this.form.getRawValue();
     if (this.step() === 'info') {
-      if (REQUIRED.some((k) => !f[k].trim())) {
+      if (REQUIRED.some((k) => !f[k].trim()) || (this.v.birthDateRequired && !f.birthDate)) {
         this.error.set('Complétez toutes les informations (seul le code postal est facultatif).');
         return;
       }
@@ -425,6 +440,7 @@ export class CardRequestDrawer {
           state: f.state.trim(),
           postalCode: f.postalCode.trim(),
         },
+        ...(this.v.birthDateRequired ? { birthDate: f.birthDate } : {}),
         currency: f.currency as 'USD' | 'CDF',
         pin: f.pin,
         idempotencyKey: this.key,

@@ -40,6 +40,7 @@ const VIEW: SpaceCardsDto = {
   testMaxAmount: null,
   holder: null,
   prefill: { email: 'jean@example.com', line1: '12 avenue du Commerce', city: 'Kinshasa' },
+  birthDateRequired: false,
   cards: [],
 };
 
@@ -86,7 +87,8 @@ describe('Rubrique « Mes cartes » (D51)', () => {
   });
 
   it('activation : informations du titulaire, frais d’activation seuls, code PIN', async () => {
-    const el = await render(VIEW);
+    // Compte inscrit en ligne : date de naissance demandée
+    const el = await render({ ...VIEW, birthDateRequired: true });
     expect(el.querySelector('[data-intro]')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('[data-request]')!.click();
     await stable();
@@ -102,6 +104,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(norm(drawer.querySelector('[role="alert"]')?.textContent)).toContain('Complétez');
 
     type(drawer, '#cr-birth', 'Kinshasa');
+    type(drawer, '#cr-birthdate', '1994-05-12');
     type(drawer, '#cr-occupation', 'Commerçant');
     type(drawer, '#cr-employment', 'self_employed', 'change');
     type(drawer, '#cr-purpose', 'online_shopping', 'change');
@@ -152,6 +155,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     const post = http().expectOne((r) => r.method === 'POST' && r.url === '/api/me/cards');
     const body = post.request.body as Record<string, unknown>;
     expect(body).not.toHaveProperty('amount');
+    expect(body['birthDate']).toBe('1994-05-12');
     expect(body['currency']).toBe('CDF');
     expect(body['pin']).toBe('482915');
     expect(typeof body['idempotencyKey']).toBe('string');

@@ -7924,10 +7924,17 @@ export interface components {
         line1: string | null;
         city: string | null;
       };
+      /** @description Le compte n'a pas de date de naissance — demandée à l'activation */
+      birthDateRequired: boolean;
       cards: components['schemas']['VirtualCard'][];
     };
     SpaceCardRequestInput: {
       holder: components['schemas']['CardHolderInput'];
+      /**
+       * Format: date
+       * @description Obligatoire si le compte n'a pas de date de naissance (VIRTUAL_CARD_BIRTH_DATE_MISSING) ; enregistrée sur le compte
+       */
+      birthDate?: string;
       /**
        * @description Portefeuille qui paie les frais d'activation
        * @default USD
