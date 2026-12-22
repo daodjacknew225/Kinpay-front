@@ -83,7 +83,7 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(kyc.querySelector('[data-kyc]')).not.toBeNull();
     expect(kyc.querySelector('[data-kyc] a')?.getAttribute('href')).toBe('/client/profil');
     expect(kyc.querySelector('[data-request]')).toBeNull();
-    expect(kyc.querySelector('[data-sandbox]')).not.toBeNull();
+    expect(kyc.querySelector('[data-sandbox]')).toBeNull(); // pas de bandeau « mode test » (22/12/2026)
   });
 
   it('activation : informations du titulaire, montants, code PIN', async () => {

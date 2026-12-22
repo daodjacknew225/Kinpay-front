@@ -124,12 +124,6 @@ const STEPS: readonly { title: string; text: string }[] = [
             <a class="btn btn--secondary" [routerLink]="home()">Retour à l’accueil</a>
           </section>
         } @else {
-          @if (v.sandbox) {
-            <p class="alert alert--info" data-sandbox>
-              Mode test : les cartes créées sont fictives et ne permettent pas de payer.
-            </p>
-          }
-
           @if (cards().length === 0) {
             <!-- Présentation, avant la première carte -->
             <section
