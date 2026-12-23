@@ -11,6 +11,13 @@
   overflow-x: auto;
 }
 
+// Dans le corps d'une fenêtre (colonne qui défile), le cadre garde la hauteur de ses lignes :
+// sans cela il s'écrase et seul l'en-tête du tableau reste visible
+.dlg__body .table-frame,
+.dlg__body .table-scroll {
+  flex-shrink: 0;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
