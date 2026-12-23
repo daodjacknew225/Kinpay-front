@@ -12,10 +12,9 @@ interface SpaceNavLink {
   icon: IconName;
 }
 
+/** « Ajouter de l'argent » et « Envoyer » : retirés du menu, déjà dans Mobile money et Crypto money. */
 const CLIENT_LINKS: SpaceNavLink[] = [
   { path: '', label: 'Accueil', icon: 'home' },
-  { path: '/ajouter', label: 'Ajouter de l’argent', icon: 'plus' },
-  { path: '/envoyer', label: 'Envoyer', icon: 'send' },
   { path: '/mobile-money', label: 'Mobile money', icon: 'phone' },
   { path: '/crypto', label: 'Crypto money', icon: 'bitcoin' },
   { path: '/cartes', label: 'Mes cartes', icon: 'card' },

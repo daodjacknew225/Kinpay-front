@@ -17,7 +17,7 @@ async function render(type: 'CLIENT' | 'AGENT') {
 }
 
 describe('Gabarit des espaces : menu latéral (D44)', () => {
-  it('client : menu à gauche avec Ajouter, Envoyer, mobile money, Recevoir et Mes destinataires', async () => {
+  it('client : menu à gauche avec mobile money, crypto, Recevoir et Mes destinataires', async () => {
     const { el } = await render('CLIENT');
     const links = [...el.querySelectorAll<HTMLAnchorElement>('a.sidebar__link')].map((a) => [
       a.textContent?.trim(),
@@ -25,8 +25,6 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
     ]);
     expect(links).toEqual([
       ['Accueil', '/client'],
-      ['Ajouter de l’argent', '/client/ajouter'],
-      ['Envoyer', '/client/envoyer'],
       ['Mobile money', '/client/mobile-money'],
       ['Crypto money', '/client/crypto'],
       ['Mes cartes', '/client/cartes'],
