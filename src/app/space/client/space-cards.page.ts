@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { VIRTUAL_CARD_OPERATION_LABELS, VIRTUAL_CARD_STATUS_LABELS } from '../../domain';
 import type {
   CardTransactionDto,
@@ -22,6 +23,8 @@ import { toApiError } from '../../core/api/api-error';
 import { SpaceApiService } from '../../core/space/space-api.service';
 import { SpaceStore } from '../../core/space/space.store';
 import { BadgeComponent } from '../../shared/ui/badge.component';
+import { ConfirmDialog } from '../../shared/ui/confirm.dialog';
+import type { ConfirmData } from '../../shared/ui/confirm.dialog';
 import type { BadgeVariant } from '../../shared/ui/badge.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import type { IconName } from '../../shared/ui/icon.component';
@@ -1127,6 +1130,19 @@ export class SpaceCardsPage implements OnInit {
 
   /** Carte non créée retirée de la liste (toujours visible dans la console). */
   async hide(card: VirtualCardDto): Promise<void> {
+    const ref = this.dialog.open<boolean, ConfirmData>(ConfirmDialog, {
+      data: {
+        title: 'Retirer cette carte de la liste ?',
+        message:
+          'Cette carte n’a pas été créée : elle ne sera plus affichée dans « Mes cartes ». Aucune somme n’est concernée.',
+        confirmLabel: 'Retirer',
+        icon: 'alert',
+        tone: 'danger',
+        danger: true,
+      },
+      panelClass: 'kp-dialog-panel',
+    });
+    if (!(await firstValueFrom(ref.closed))) return;
     this.busyId.set(card.id);
     try {
       await this.api.hideCard(card.id);

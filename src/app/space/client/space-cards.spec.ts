@@ -310,7 +310,20 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(norm(el.querySelector('[data-failed]')?.textContent)).toBe(
       'Régularisée : Pays refusé par l’émetteur. Les sommes prélevées ont été rendues sur votre portefeuille.',
     );
-    el.querySelector<HTMLButtonElement>('[data-hide-card]')!.click();
+    // Confirmation d'abord : « Annuler » ne fait rien
+    const hideButton = el.querySelector<HTMLButtonElement>('[data-hide-card]')!;
+    const confirmButtons = () => [...document.querySelectorAll('kp-confirm-dialog button')];
+    hideButton.click();
+    await stable();
+    expect(norm(document.querySelector('kp-confirm-dialog')?.textContent)).toContain(
+      'Retirer cette carte de la liste ?',
+    );
+    (confirmButtons().find((b) => norm(b.textContent) === 'Annuler') as HTMLButtonElement).click();
+    await stable();
+    http().expectNone((r) => r.url === '/api/me/cards/card-2/hide');
+    hideButton.click();
+    await stable();
+    (confirmButtons().find((b) => norm(b.textContent) === 'Retirer') as HTMLButtonElement).click();
     await stable();
     http()
       .expectOne((r) => r.method === 'POST' && r.url === '/api/me/cards/card-2/hide')
