@@ -7864,6 +7864,8 @@ export interface components {
       status: components['schemas']['CardHolderStatus'];
       email: string;
       rejectionReason: string | null;
+      /** @description Vérification en cours : lien (https) renvoyé par l'émetteur au dépôt du dossier, où le titulaire termine sa vérification ; null sinon */
+      completionLink: string | null;
       placeOfBirth: string;
       occupation: string;
       employmentStatus: string;

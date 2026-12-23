@@ -244,7 +244,24 @@ const STEPS: readonly { title: string; text: string }[] = [
                     >
                   }
 
-                  @if (c.pendingOperation?.kind === 'ISSUE') {
+                  @if (c.status === 'PENDING' && completionLink(); as link) {
+                    <div class="vx-banner vx-banner--action" data-complete-kyc>
+                      <kp-icon name="shield-check" [size]="20" />
+                      <span
+                        ><strong>Dernière étape :</strong> terminez la vérification de votre
+                        identité chez l’émetteur de la carte. Votre carte sera créée juste
+                        après.</span
+                      >
+                      <a
+                        class="btn btn--primary btn--sm"
+                        [href]="link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-complete-kyc-link
+                        >Terminer ma vérification</a
+                      >
+                    </div>
+                  } @else if (c.pendingOperation?.kind === 'ISSUE') {
                     <p class="vx-banner" data-pending>
                       <kp-spinner />
                       <span><strong>Création de votre carte</strong> en cours…</span>
@@ -756,8 +773,14 @@ const STEPS: readonly { title: string; text: string }[] = [
       color: var(--primary-hover);
       background: var(--primary-soft);
     }
-    .vx-banner--empty span {
+    .vx-banner--empty span,
+    .vx-banner--action span {
       flex: 1;
+    }
+    @media (max-width: 520px) {
+      .vx-banner--action {
+        flex-wrap: wrap;
+      }
     }
     .vx-banner--frozen {
       color: var(--warning-text);
@@ -988,6 +1011,12 @@ export class SpaceCardsPage implements OnInit {
   usd(v: string): string {
     return spaceMoney(v, 'USD');
   }
+
+  /** Vérification d'identité à terminer chez l'émetteur : lien renvoyé au dépôt du dossier. */
+  readonly completionLink = computed(() => {
+    const h = this.view()?.holder;
+    return h?.status === 'PENDING' ? h.completionLink : null;
+  });
 
   isZero(v: string): boolean {
     return Number(v) === 0;

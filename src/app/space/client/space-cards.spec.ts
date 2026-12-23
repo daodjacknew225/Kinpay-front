@@ -262,4 +262,36 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     await stable();
     expect(document.querySelector('kp-card-action-dialog #ca-amount')).not.toBeNull();
   });
+
+  it('vérification à terminer chez l’émetteur : bouton « Terminer ma vérification »', async () => {
+    const holder = {
+      status: 'PENDING' as const,
+      email: 'jean@example.com',
+      rejectionReason: null,
+      completionLink: 'https://verify.example.com/kyc/abc',
+      placeOfBirth: 'Kinshasa',
+      occupation: 'Commerçant',
+      employmentStatus: 'self_employed',
+      accountPurpose: 'online_shopping',
+      annualSalary: '0-5000',
+      expectedMonthlyVolume: '0-500',
+      line1: '12 avenue du Commerce',
+      city: 'Kinshasa',
+      state: 'Kinshasa',
+      postalCode: '00000',
+    };
+    const el = await render({
+      ...VIEW,
+      canRequest: false,
+      holder,
+      cards: [{ ...CARD, status: 'PENDING', last4: null, balance: '0.00' }],
+    });
+    await stable();
+    const link = el.querySelector<HTMLAnchorElement>('[data-complete-kyc-link]')!;
+    expect(link.getAttribute('href')).toBe('https://verify.example.com/kyc/abc');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener noreferrer');
+    expect(norm(el.querySelector('[data-complete-kyc]')?.textContent)).toContain('Dernière étape');
+    expect(el.querySelector('[data-pending]')).toBeNull();
+  });
 });
