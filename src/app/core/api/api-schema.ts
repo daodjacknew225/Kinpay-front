@@ -5661,6 +5661,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/cards/{id}/hide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Espace client — retirer une carte non créée de « Mes cartes » (D51)
+     * @description Seulement une carte non créée (FAILED). Elle reste visible dans la console ; le journal d'audit garde « Carte non créée retirée de la liste ». Sans effet si déjà retirée.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Carte retirée de la liste */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components['responses']['Error'];
+        409: components['responses']['Error'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/cards/{id}/transactions': {
     parameters: {
       query?: never;

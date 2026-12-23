@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { SpaceCardsDto, VirtualCardDto } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
+import { SnackbarService } from '../../shared/ui/snackbar.service';
 import { makeSpaceMe } from '../../testing/space-fixtures';
 import { SpaceCardsPage } from './space-cards.page';
 
@@ -293,5 +294,33 @@ describe('Rubrique « Mes cartes » (D51)', () => {
     expect(link.rel).toBe('noopener noreferrer');
     expect(norm(el.querySelector('[data-complete-kyc]')?.textContent)).toContain('Dernière étape');
     expect(el.querySelector('[data-pending]')).toBeNull();
+  });
+
+  it('carte non créée : motif terminé par un point, « Retirer de la liste »', async () => {
+    const failed: VirtualCardDto = {
+      ...CARD,
+      id: 'card-2',
+      status: 'FAILED',
+      last4: null,
+      balance: '0',
+      activatedAt: null,
+      statusReason: 'Régularisée : Pays refusé par l’émetteur',
+    };
+    const el = await render({ ...VIEW, cards: [failed] });
+    expect(norm(el.querySelector('[data-failed]')?.textContent)).toBe(
+      'Régularisée : Pays refusé par l’émetteur. Les sommes prélevées ont été rendues sur votre portefeuille.',
+    );
+    el.querySelector<HTMLButtonElement>('[data-hide-card]')!.click();
+    await stable();
+    http()
+      .expectOne((r) => r.method === 'POST' && r.url === '/api/me/cards/card-2/hide')
+      .flush(null);
+    await stable();
+    http()
+      .expectOne('/api/me/cards')
+      .flush({ ...VIEW, cards: [] });
+    await stable();
+    expect(el.querySelector('[data-hide-card]')).toBeNull();
+    expect(TestBed.inject(SnackbarService).current()?.text).toBe('Carte retirée de la liste.');
   });
 });

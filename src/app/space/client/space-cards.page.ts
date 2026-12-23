@@ -282,9 +282,22 @@ const STEPS: readonly { title: string; text: string }[] = [
                   }
                   @if (c.status === 'FAILED' && c.statusReason) {
                     <p class="alert alert--error" data-failed>
-                      {{ c.statusReason }} Les sommes prélevées ont été rendues sur votre
+                      {{ sentence(c.statusReason) }} Les sommes prélevées ont été rendues sur votre
                       portefeuille.
                     </p>
+                  }
+                  @if (c.status === 'FAILED') {
+                    <div class="vx-hide">
+                      <button
+                        type="button"
+                        class="btn btn--secondary btn--sm"
+                        [disabled]="busyId() === c.id"
+                        (click)="hide(c)"
+                        data-hide-card
+                      >
+                        <kp-icon name="trash" [size]="16" /> Retirer de la liste
+                      </button>
+                    </div>
                   }
                   @if (c.status === 'ACTIVE' && !c.pendingOperation && isZero(c.balance)) {
                     <div class="vx-banner vx-banner--empty" data-empty-card>
@@ -782,6 +795,11 @@ const STEPS: readonly { title: string; text: string }[] = [
         flex-wrap: wrap;
       }
     }
+    .vx-hide {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
     .vx-banner--frozen {
       color: var(--warning-text);
       background: var(--warning-bg);
@@ -1022,6 +1040,12 @@ export class SpaceCardsPage implements OnInit {
     return Number(v) === 0;
   }
 
+  /** Motif terminé par un point (saisi sans point en console, par exemple). */
+  sentence(text: string): string {
+    const t = text.trim();
+    return /[.!?…]$/.test(t) ? t : `${t}.`;
+  }
+
   opLabel(kind: keyof typeof VIRTUAL_CARD_OPERATION_LABELS): string {
     return VIRTUAL_CARD_OPERATION_LABELS[kind];
   }
@@ -1093,6 +1117,21 @@ export class SpaceCardsPage implements OnInit {
     try {
       await this.api.freezeCard(card.id);
       this.snackbar.success('Votre carte est gelée : aucun paiement n’est possible.');
+      await this.reload();
+    } catch (err) {
+      this.snackbar.error(toApiError(err).message);
+    } finally {
+      this.busyId.set(null);
+    }
+  }
+
+  /** Carte non créée retirée de la liste (toujours visible dans la console). */
+  async hide(card: VirtualCardDto): Promise<void> {
+    this.busyId.set(card.id);
+    try {
+      await this.api.hideCard(card.id);
+      this.snackbar.success('Carte retirée de la liste.');
+      if (this.selectedId() === card.id) this.selectedId.set(null);
       await this.reload();
     } catch (err) {
       this.snackbar.error(toApiError(err).message);

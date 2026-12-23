@@ -277,6 +277,11 @@ export class SpaceApiService {
     );
   }
 
+  /** Carte non créée retirée de « Mes cartes ». */
+  hideCard(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`/api/me/cards/${encodeURIComponent(id)}/hide`, {}));
+  }
+
   /** Numéro complet et CVV : jamais gardés au-delà de l'affichage. */
   revealCard(id: string, pin: string): Promise<CardRevealDto> {
     return firstValueFrom(
