@@ -19,6 +19,7 @@ export function makeSpaceMe(over: Partial<SpaceMeDto> = {}): SpaceMeDto {
     kycLevel: 1,
     createdAt: '2026-11-02T08:00:00.000Z',
     lastLoginAt: '2026-12-07T09:00:00.000Z',
+    photoUrl: null,
     ...over,
   };
 }

@@ -6,11 +6,11 @@ import { SpaceStore } from '../../core/space/space.store';
 import { makeSpaceMe } from '../../testing/space-fixtures';
 import { SpaceLayoutComponent } from './space-layout.component';
 
-async function render(type: 'CLIENT' | 'AGENT') {
+async function render(type: 'CLIENT' | 'AGENT', photoUrl: string | null = null) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
   });
-  TestBed.inject(SpaceStore).setMe(makeSpaceMe({ type }));
+  TestBed.inject(SpaceStore).setMe(makeSpaceMe({ type, photoUrl }));
   const fixture = TestBed.createComponent(SpaceLayoutComponent);
   await fixture.whenStable();
   return { fixture, el: fixture.nativeElement as HTMLElement };
@@ -58,6 +58,17 @@ describe('Gabarit des espaces : menu latéral (D44)', () => {
       'Profil',
     ]);
     expect(el.querySelector('.sp-hello')?.textContent).toContain('votre espace agent');
+  });
+
+  it('en-tête : photo du titulaire si la console en a une, sinon ses initiales', async () => {
+    const noPhoto = (await render('CLIENT')).el;
+    expect(noPhoto.querySelector('.sp-user__avatar img')).toBeNull();
+    expect(noPhoto.querySelector('.sp-user__avatar')?.textContent?.trim()).toBe('GM');
+    TestBed.resetTestingModule();
+
+    const url = '/api/files/accounts/acc-1.jpg?expires=1&signature=abc';
+    const { el } = await render('CLIENT', url);
+    expect(el.querySelector('.sp-user__avatar img')?.getAttribute('src')).toBe(url);
   });
 
   it('petit écran : le bouton « Menu » ouvre puis ferme le tiroir', async () => {

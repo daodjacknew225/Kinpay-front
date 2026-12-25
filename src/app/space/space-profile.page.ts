@@ -7,6 +7,7 @@ import { toApiError } from '../core/api/api-error';
 import { SpaceStore } from '../core/space/space.store';
 import { SpaceApiService } from '../core/space/space-api.service';
 import { PIN_HINT, matchesPin, newPinPolicy } from '../core/util/pin-validator';
+import { AvatarComponent } from '../shared/ui/avatar.component';
 import { PageHeaderComponent } from '../shared/ui/page-header.component';
 import { PasswordToggleComponent } from '../shared/ui/password-toggle.component';
 import { SnackbarService } from '../shared/ui/snackbar.service';
@@ -18,6 +19,7 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AvatarComponent,
     PageHeaderComponent,
     PasswordToggleComponent,
     SpinnerComponent,
@@ -32,6 +34,14 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
           <section class="card">
             <div class="card__head">
               <h2 class="card__title">Mes informations</h2>
+            </div>
+            <div class="sp-photo">
+              <kp-avatar
+                [src]="m.photoUrl"
+                [name]="m.displayName"
+                [size]="72"
+                [logo]="m.type === 'MERCHANT'"
+              />
             </div>
             <dl class="sp-kv">
               <div>
@@ -152,6 +162,10 @@ import { SpinnerComponent } from '../shared/ui/spinner.component';
     </div>
   `,
   styles: `
+    .sp-photo {
+      display: flex;
+      margin-bottom: 16px;
+    }
     .sp-kv {
       margin: 0;
       display: grid;

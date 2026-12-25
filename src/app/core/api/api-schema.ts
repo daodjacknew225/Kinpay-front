@@ -7475,6 +7475,8 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       lastLoginAt: string | null;
+      /** @description Photo de profil (lien signé de 5 min), la même que sur la console : téléversée par l'équipe, sinon selfie du dernier dossier KYC validé ; pour un marchand, son logo seulement (D33, D40). null = initiales. */
+      photoUrl: string | null;
     };
     SpaceLoginResponse: {
       accessToken: string;

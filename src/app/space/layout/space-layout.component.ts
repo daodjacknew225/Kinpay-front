@@ -14,6 +14,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { formatLongDate, formatPhone, formatTime } from '../../domain';
 import { SpaceStore } from '../../core/space/space.store';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SPACE_LABELS } from '../space-display';
 import { SpaceSidebarComponent } from './space-sidebar.component';
@@ -31,7 +32,7 @@ const CLOCK_MS = 30_000;
  */
 @Component({
   selector: 'kp-space-layout',
-  imports: [RouterOutlet, IconComponent, SpaceSidebarComponent],
+  imports: [RouterOutlet, AvatarComponent, IconComponent, SpaceSidebarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closeMenu(true)' },
   template: `
@@ -84,7 +85,13 @@ const CLOCK_MS = 30_000;
           </div>
 
           <div class="sp-user">
-            <span class="sp-user__avatar" aria-hidden="true">{{ initial() }}</span>
+            <kp-avatar
+              class="sp-user__avatar"
+              [src]="me()?.photoUrl ?? null"
+              [name]="me()?.displayName ?? ''"
+              [size]="40"
+              [logo]="me()?.type === 'MERCHANT'"
+            />
             <span class="sp-user__who">
               <strong>{{ me()?.displayName }}</strong>
               <span>{{ phone() }}</span>
@@ -202,18 +209,6 @@ const CLOCK_MS = 30_000;
       align-items: center;
       gap: 12px;
       min-width: 0;
-    }
-    .sp-user__avatar {
-      flex: none;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      color: #ffffff;
-      background: linear-gradient(135deg, #3b7bf0 0%, var(--primary) 60%);
     }
     .sp-user__who {
       display: flex;
@@ -394,7 +389,6 @@ export class SpaceLayoutComponent {
   readonly now = signal(new Date());
   readonly today = computed(() => formatLongDate(this.now()));
   readonly clock = computed(() => `${formatTime(this.now())} (UTC+1)`);
-  readonly initial = computed(() => (this.me()?.displayName ?? '').trim().charAt(0).toUpperCase());
 
   constructor() {
     // Le tiroir se ferme dès qu'on change de page.
